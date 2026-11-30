@@ -21,6 +21,13 @@ function showGate(html) {
 /* ---------- 1. 登入畫面 ---------- */
 
 function showAuthView() {
+  /* 一個班一個 Firebase 專案時,得先知道是哪一班才連得上資料庫 ——
+     連錯的話他會用自己的帳號在別班的資料庫裡建一個空班級。
+     沒設定多專案的話這一段永遠不會成立(見 js/00a-projects.js)。 */
+  if (typeof Projects !== 'undefined' && Projects.needsPick()) {
+    showGate(Projects.pickerHtml());
+    return;
+  }
   showGate(`
     <div class="gate-card">
       <div class="gate-title">守護獸學園</div>

@@ -46,7 +46,11 @@ Object.assign(StudentApp, {
       }
       if (running !== this._warTabShown) {
         this._warTabShown = running;
-        if (!running && this.tab === 'war') this.tab = 'pet';
+        if (!running && this.tab === 'war') {
+          this.tab = 'pet';
+          // 被踢回守護獸就不用再接戰況了(這條路沒走 setTab)
+          TerritoryGame.setLive(false);
+        }
         this.render();
         return;
       }

@@ -30,7 +30,11 @@ const Cloud = {
       return false;
     }
     try {
-      firebase.initializeApp(FIREBASE_CONFIG);
+      /* 一個班一個 Firebase 專案時,用網址上那一班的設定
+         (見 js/00a-projects.js)。沒設定多專案就是原本這一份。 */
+      const cfg = (typeof Projects !== 'undefined' && Projects.config())
+        || FIREBASE_CONFIG;
+      firebase.initializeApp(cfg);
       this.auth = firebase.auth();
       this.db = firebase.firestore();
       // 離線快取:網路斷線時仍可讀取先前資料

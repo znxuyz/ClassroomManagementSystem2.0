@@ -197,3 +197,11 @@
   word-break: break-all;
   user-select: all;
 }
+
+/* 一個班一個 Firebase 專案時的班級選擇(見 js/00a-projects.js)。
+   平常不會出現 —— 沒設定多專案的話這一段用不到。 */
+.proj-pick {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 10px;
+}

@@ -438,6 +438,9 @@ const StudentApp = {
     // 離開積木那一頁時把正在做的那一題收起來,回來才是乾淨的題目清單
     if (this.tab === 'blocks' && tab !== 'blocks') { this.bkTask = null; this.bkResult = null; }
     this.tab = tab;
+    /* 只有真的在看蜂巢戰紀的時候才接戰況。
+       不切的話,每個人一整天都在幫全班的每一次答對付讀取。 */
+    if (typeof TerritoryGame !== 'undefined') TerritoryGame.setLive(tab === 'war');
     /* 只有「真的切分頁」時才播滑動動畫。
        render() 在老師加分、戰況更新時也會跑,那些不該動。 */
     this._paneAnim = true;

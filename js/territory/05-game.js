@@ -47,12 +47,34 @@ const TerritoryGame = {
     this.ticker = setInterval(() => this.rebuild(), 1000);
   },
 
+  /* 學生端:現在是不是真的在看蜂巢戰紀。
+     老師端一律是 true —— 自動壓縮和失手補登都要靠他那一台。 */
+  _live: false,
+
+  /* 學生切到蜂巢戰紀才接戰況,切走就放掉。
+
+     這是整個系統讀取量最大的一筆:原本學生一登入就訂,然後**一整天掛著**
+     —— 他在看守護獸、做測驗、寫積木的時候,全班每答對一題,
+     他那台都要付一次讀取。一個 30 人的班,一節課幾百題,
+     光是「沒在看的人」就吃掉幾千次。
+
+     切回去要重讀一次壓縮點之後的事件(最多 150 筆,見 COMPACT_AT),
+     但那是一次性的,而且只有真的要看的人才付。 */
+  setLive(on) {
+    const want = !!on;
+    if (want === this._live) return;
+    this._live = want;
+    this.syncStreams();
+    if (want) this.rebuild();
+  },
+
   /* ---------- 只訂閱真的用得到的資料流 ----------
      每一台裝置都會把整個集合抓下來,所以每多訂一條,
      讀取量就要乘上全班人數。一局打下來事件數以千計,
      訂了卻用不到的那幾條,一天就能吃掉整個免費額度。
 
      · 還沒開過局(沒有 config):什麼都不用訂
+     · 學生沒在看蜂巢戰紀:戰況與失手紀錄都不用訂(見 setLive)
      · 沒開倒扣(預設就是 0):嘗試與失手紀錄在重播時會被整個丟掉
        (見 Territory.failedAttempts 的第一行),訂了純粹是浪費
      老師在遊戲中把倒扣打開,這裡就會補訂上去,所以功能不受影響。 */
@@ -71,7 +93,9 @@ const TerritoryGame = {
       this.events = []; this.attempts = []; this.fails = {};
     }
 
-    this._stream('unsubEvents', hasGame,
+    const watching = hasGame && (this.isTeacherSide() || this._live);
+
+    this._stream('unsubEvents', watching,
       () => Cloud.watchTerritoryEvents(cid, list => { this.events = list; this.rebuild(); }, since),
       () => { this.events = []; });
 
@@ -85,7 +109,7 @@ const TerritoryGame = {
       () => Cloud.watchTerritoryAttempts(cid, list => { this.attempts = list; this.rebuild(); }, since),
       () => { this.attempts = []; });
 
-    this._stream('unsubFails', needPenalty,
+    this._stream('unsubFails', needPenalty && (this.isTeacherSide() || this._live),
       () => Cloud.watchTerritoryFails(cid, m => { this.fails = m; this.rebuild(); }, since),
       () => { this.fails = {}; });
   },
