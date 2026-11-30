@@ -350,6 +350,9 @@ const StudentApp = {
     try {
       return await fn();
     } catch (e) {
+      /* 額度用完是另一回事:不是這一塊壞了,是整個專案今天不能再讀。
+         講成「這些功能暫時讀不到」會讓老師去找錯的地方。 */
+      if (Quota.note(e)) return fallback;
       console.warn(`[學生端] ${label} 讀取失敗:`, e.code || e.message);
       const why = e.code === 'permission-denied' ? '權限不足' : '讀取失敗';
       if (!this.degraded.some(d => d.label === label)) {

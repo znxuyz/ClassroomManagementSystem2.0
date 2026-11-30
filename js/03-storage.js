@@ -362,6 +362,8 @@ async function flushCloudSave(isRetry) {
   } catch (e) {
     console.error('[Cloud] 儲存失敗:', e.code || '', e.message, e);
     updateSyncStatus('error');
+    /* 額度用完就不要再往下診斷資料大小了 —— 那會讓老師以為是資料太大 */
+    if (Quota.note(e)) return;
 
     const { problems, bytes } = diagnoseSaveFailure(data);
 

@@ -213,11 +213,23 @@ function renderClassSwitcher() {
     `<option value="${c.id}" ${c.id === state.classId ? 'selected' : ''}>${escapeHtml(c.className)}</option>`
   ).join('');
 
+  /* 一個班一個 Firebase 專案時,別的班在**另一個資料庫**裡 ——
+     這裡列不出來,也沒辦法直接切過去(SDK 初始化之後換不了專案)。
+     所以把它們一起放進同一個下拉,選到就重新載入進那一班。
+     介面上看起來還是同一個切換選單,老師不必記住哪一班在哪裡。
+     沒設定多專案的話這一段完全不會出現。 */
+  const cur = (typeof Projects !== 'undefined' && Projects.current()) || null;
+  const others = (typeof Projects !== 'undefined' ? Projects.all() : [])
+    .filter(p => !cur || p.key !== cur.key);
+
   el.innerHTML = `
     <select class="class-switcher-select" title="切換班級"
             onchange="onClassSwitcherChange(this)">
       ${options}
-      ${many ? '<option disabled>──────────</option>' : ''}
+      ${others.length ? `<option disabled>──────────</option>
+        ${others.map(p => `<option value="__proj:${escapeHtml(p.key)}"
+          >${escapeHtml(p.name || p.key)}</option>`).join('')}` : ''}
+      ${many || others.length ? '<option disabled>──────────</option>' : ''}
       <option value="__manage">管理班級…</option>
     </select>
     <span id="syncStatus" class="sync-status synced">已同步</span>
@@ -225,6 +237,12 @@ function renderClassSwitcher() {
 }
 
 function onClassSwitcherChange(sel) {
+  /* 換到另一個 Firebase 專案 = 換資料庫,一定要重新載入整頁。
+     硬換的話會留下一堆指向舊專案的監聽。 */
+  if (sel.value.indexOf('__proj:') === 0) {
+    Projects.switchTo(sel.value.slice('__proj:'.length));
+    return;
+  }
   if (sel.value === '__manage') {
     sel.value = state.classId;        // 選單自己彈回目前班級
     showClassPicker();

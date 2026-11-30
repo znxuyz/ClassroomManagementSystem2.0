@@ -563,7 +563,7 @@ const Cloud = {
     return this.db.collection('classes').doc(classId)
       .collection('petChoices')
       .onSnapshot(snap => cb(snap.docs.map(d => ({ uid: d.id, ...d.data() }))),
-        err => console.warn('[守護獸] 選擇監聽中斷:', err.message));
+        err => { Quota.note(err); console.warn('[守護獸] 選擇監聽中斷:', err.message); });
   },
 
   async listPetChoices(classId) {
@@ -612,7 +612,7 @@ const Cloud = {
       .collection('purchases')
       .onSnapshot(snap => {
         cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      }, err => console.warn('[Cloud] 兌換監聽中斷:', err.message));
+      }, err => { Quota.note(err); console.warn('[Cloud] 兌換監聽中斷:', err.message); });
   },
 
   watchMyPurchases(classId, uid, cb) {
@@ -620,7 +620,7 @@ const Cloud = {
       .collection('purchases').where('uid', '==', uid)
       .onSnapshot(snap => {
         cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      }, err => console.warn('[Cloud] 兌換監聽中斷:', err.message));
+      }, err => { Quota.note(err); console.warn('[Cloud] 兌換監聽中斷:', err.message); });
   },
 
   /* ---------- 蜂巢戰紀 ----------
@@ -639,7 +639,7 @@ const Cloud = {
     return this.db.collection('classes').doc(classId)
       .collection('territory').doc('config')
       .onSnapshot(snap => cb(snap.exists ? snap.data() : null),
-        err => console.warn('[蜂巢戰紀] 設定監聽中斷:', err.message));
+        err => { Quota.note(err); console.warn('[蜂巢戰紀] 設定監聽中斷:', err.message); });
   },
 
   /* 一次寫兩份:給學生看的(不含答案)與給規則核對的(含答案) */
@@ -691,7 +691,7 @@ const Cloud = {
     return this.db.collection('classes').doc(classId)
       .collection('public').doc('blockTasks')
       .onSnapshot(snap => cb(snap.exists ? snap.data() : null),
-        err => console.warn('[積木] 題目監聽中斷:', err.message));
+        err => { Quota.note(err); console.warn('[積木] 題目監聽中斷:', err.message); });
   },
 
   /* 學生交出來的作品。一位學生一份文件(id 就是他的 uid),
@@ -713,7 +713,7 @@ const Cloud = {
     return this.db.collection('classes').doc(classId)
       .collection('blockWork')
       .onSnapshot(snap => cb(snap.docs.map(d => ({ uid: d.id, ...d.data() }))),
-        err => console.warn('[積木] 作品監聽中斷:', err.message));
+        err => { Quota.note(err); console.warn('[積木] 作品監聽中斷:', err.message); });
   },
 
   watchPublicRoster(classId, cb, onErr) {
@@ -790,7 +790,7 @@ const Cloud = {
     return this.db.collection('classes').doc(classId)
       .collection('territory').doc('questions')
       .onSnapshot(snap => cb(snap.exists ? (snap.data().questions || []) : []),
-        err => console.warn('[蜂巢戰紀] 題庫監聽中斷:', err.message));
+        err => { Quota.note(err); console.warn('[蜂巢戰紀] 題庫監聽中斷:', err.message); });
   },
 
   /* 送出一次攻擊。答錯的話會被安全規則擋下來,
@@ -908,7 +908,7 @@ const Cloud = {
     return this.db.collection('classes').doc(classId)
       .collection('skills').doc('grants')
       .onSnapshot(snap => cb(snap.exists ? snap.data() : null),
-        err => console.warn('[技能] 授權監聽中斷:', err.message));
+        err => { Quota.note(err); console.warn('[技能] 授權監聽中斷:', err.message); });
   },
 
   async saveSkillGrants(classId, grants) {
@@ -941,7 +941,7 @@ const Cloud = {
         return { id: d.id, ...v,
                  at: v.at && v.at.toMillis ? v.at.toMillis() : (v.at || Date.now()) };
       })),
-        err => console.warn('[技能] 使用紀錄監聽中斷:', err.message));
+        err => { Quota.note(err); console.warn('[技能] 使用紀錄監聽中斷:', err.message); });
   },
 
   /* 用掉一次技能。n 是「這一季的第幾次」,由呼叫端算好 ——
@@ -984,7 +984,7 @@ const Cloud = {
           out[d.id] = { id: d.id, ...data, at: data.at.toMillis() };
         });
         cb(out);
-      }, err => console.warn('[蜂巢戰紀] 失手監聽中斷:', err.message));
+      }, err => { Quota.note(err); console.warn('[蜂巢戰紀] 失手監聽中斷:', err.message); });
   },
 
   /* 連錯冷卻只需要「我最後一筆嘗試」,不需要整串。
@@ -1052,7 +1052,7 @@ const Cloud = {
         });
         list.sort((a, b) => a.at - b.at);
         cb(list);
-      }, err => console.warn('[蜂巢戰紀] 嘗試監聽中斷:', err.message));
+      }, err => { Quota.note(err); console.warn('[蜂巢戰紀] 嘗試監聽中斷:', err.message); });
   },
 
   /* 文件 id 固定為 {uid}_{題目id}:同一題每個人只能答一次。
@@ -1095,7 +1095,7 @@ const Cloud = {
           list.push({ id: d.id, ...data, at: data.at.toMillis() });
         });
         cb(list);
-      }, err => console.warn('[蜂巢戰紀] 事件監聽中斷:', err.message));
+      }, err => { Quota.note(err); console.warn('[蜂巢戰紀] 事件監聽中斷:', err.message); });
   },
 
   /* 重新開局時清掉上一局的事件與作答嘗試 */
@@ -1124,7 +1124,7 @@ const Cloud = {
       // 自己剛送出、還沒被伺服器確認的寫入不用理會,否則會自己蓋自己
       if (snap.metadata.hasPendingWrites) return;
       cb({ id: snap.id, ...snap.data() });
-    }, err => console.warn('[Cloud] 班級監聽中斷:', err.message));
+    }, err => { Quota.note(err); console.warn('[Cloud] 班級監聽中斷:', err.message); });
   },
 
   watchSubmissions(classId, quizId, cb, onError) {

@@ -153,5 +153,42 @@ ok('網址優先於記住的 —— 老師發 601 的連結,上次用 605 的人
 ok('網址帶了不存在的班級 → 回去問,不要連到別班的資料庫',
    p.unknownKey === true);
 
+/* ---------- 老師切班:介面不變,只是有些班在別的資料庫 ---------- */
+const sw = await page.evaluate(() => {
+  const out = {};
+  const keep = FIREBASE_PROJECTS.slice();
+  FIREBASE_PROJECTS.push(
+    { key: '601', name: '601 班', config: { projectId: 'p601' } },
+    { key: '605', name: '605 班', config: { projectId: 'p605' } });
+  Projects.remember('601');
+
+  window.__apply(window.__fixture({ students: 4, historyPer: 1, questions: 0 }));
+  state.myClasses = [{ id: state.classId, className: '601' }];
+  renderClassSwitcher();
+  const sel = document.querySelector('.class-switcher-select');
+  out.html = sel ? sel.innerHTML : '';
+  out.hasOther = /__proj:605/.test(out.html);
+  out.noSelf = !/__proj:601/.test(out.html);
+  out.stillManage = /__manage/.test(out.html);
+
+  let went = '';
+  const real = Projects.switchTo;
+  Projects.switchTo = k => { went = k; };
+  onClassSwitcherChange({ value: '__proj:605' });
+  out.went = went;
+  Projects.switchTo = real;
+
+  FIREBASE_PROJECTS.length = 0;
+  keep.forEach(x => FIREBASE_PROJECTS.push(x));
+  Projects.remember('');
+  return out;
+});
+
+ok('別的班也在同一個下拉裡(介面不變,老師不必記哪一班在哪個資料庫)',
+   sw.hasOther === true);
+ok('自己這一班不會重複出現', sw.noSelf === true);
+ok('「管理班級…」還在', sw.stillManage === true);
+ok('選到別的班就切過去(換資料庫,所以是重新載入)', sw.went === '605', sw.went);
+
 await close();
 process.exit(report('讀取量與多專案', lines, errors) ? 0 : 1);
