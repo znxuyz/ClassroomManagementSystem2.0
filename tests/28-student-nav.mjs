@@ -18,6 +18,9 @@
 ============================================ */
 import { loadPlaywright, openApp, prepare, report } from './lib.mjs';
 
+/* 注意:守護獸那一頁是全螢幕的房間,不在這一套的範圍 ——
+   它的 HUD 與圓鈕由 tests/46-room-page.mjs 盯。 */
+
 const chromium = await loadPlaywright();
 const { page, errors, close } = await openApp(chromium, { width: 1440, height: 1000 });
 await prepare(page);
@@ -51,6 +54,11 @@ await page.evaluate(() => {
 await page.waitForTimeout(2600);
 
 const frame = () => page.frames().find(f => f !== page.mainFrame());
+
+/* 守護獸那一頁現在是**全螢幕的房間**,沒有分頁列(去別的地方走下面那一排
+   圓鈕)。這一套要驗的是分頁列本身,所以先切到別的分頁。 */
+await frame().evaluate(() => StudentApp.setTab('rank'));
+await page.waitForTimeout(400);
 const read = () => frame().evaluate(() => ({
   top: [...document.querySelectorAll('.student-tab')].map(b => b.textContent.trim()),
   sub: [...document.querySelectorAll('.student-subtab')].map(b => b.textContent.trim()),
@@ -86,13 +94,22 @@ await page.evaluate(() => {
   StudentPreview.push();
 });
 await page.waitForTimeout(700);
+
+/* 戰紀收掉時學生正站在那一頁 —— 要退回守護獸。
+   守護獸現在是全螢幕的房間,所以退回去的樣子是 .room-page,
+   不是原本的 .student-pane。 */
+const kicked = await frame().evaluate(() =>
+  !!document.querySelector('.room-page') && StudentApp.tab === 'pet');
+ok('正在看的那一頁被收走時退回守護獸,不會留在空白上', kicked === true);
+
+// 分頁列要從別的分頁看
+await frame().evaluate(() => StudentApp.setTab('rank'));
+await page.waitForTimeout(400);
 const c = await read();
 ok('只剩測驗一項時不會多長一排',
    c.sub.length === 0, c.sub.length + ' 項');
 ok('沒有考卷時測驗仍然進得去(不把分頁整個收掉)',
    c.top.some(t => t.startsWith('挑戰')), c.top.join(' / '));
-ok('正在看的那一頁被收走時退回守護獸,不會留在空白上',
-   /pane-pet/.test(c.pane), c.pane);
 
 await close();
 process.exit(report('學生端兩排分頁', lines, errors) ? 0 : 1);

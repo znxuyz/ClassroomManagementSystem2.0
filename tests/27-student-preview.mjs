@@ -64,29 +64,38 @@ ok('老師端有「學生模擬」這一個大分類',
 const f = frame();
 ok('裡面載的是同一支程式(真的學生端)', !!f);
 
+/* 守護獸那一頁現在是**全螢幕的房間**:姓名、守護獸、積分收在左上角
+   那張毛玻璃小卡,去別的地方走下面那一排圓鈕。積分明細收進房間裡
+   那台電腦。 */
 const first = await f.evaluate(() => ({
-  name: (document.querySelector('.student-name') || {}).textContent || '',
-  pet: !!document.querySelector('.student-pet-card'),
-  tabs: [...document.querySelectorAll('.student-tab')].map(t => t.textContent.trim().slice(0, 3)),
-  points: (document.querySelector('.student-points-num') || {}).textContent
+  name: (document.querySelector('.hud-name') || {}).textContent || '',
+  room: !!document.querySelector('.room-page'),
+  pet: !!document.querySelector('.hud-pet-name'),
+  dock: [...document.querySelectorAll('.dock-label')].map(t => t.textContent.trim()),
+  points: (document.querySelector('.hud-points strong') || {}).textContent
 }));
 ok('看到的是指定那一位學生', first.name.includes('許伯瑋'), first.name.trim());
-ok('守護獸、分頁、積分都畫得出來',
-   first.pet && first.tabs.length >= 5 && first.points,
-   first.tabs.join('/') + ' · ' + first.points);
+ok('守護獸、去別處的按鈕、積分都畫得出來',
+   first.room && first.pet && first.dock.length >= 4 && first.points,
+   first.dock.join('/') + ' · ' + first.points);
 
 /* 明細是「只有本人看得到」的那一份 —— 預覽要連這個都對,
-   不然老師會以為學生看不到自己的扣分原因 */
-const detail = await f.evaluate(() =>
-  document.querySelectorAll('.student-history-row').length);
-ok('連「只有本人看得到」的積分明細都是真的', detail > 0, detail + ' 筆');
+   不然老師會以為學生看不到自己的扣分原因。
+   現在收在房間裡那台電腦的第三個分頁。 */
+const detail = await f.evaluate(() => {
+  StudentApp.openPc('log');
+  return document.querySelectorAll('.pc-body .student-history-row').length;
+});
+ok('連「只有本人看得到」的積分明細都是真的(在電腦的第三個分頁)',
+   detail > 0, detail + ' 筆');
+await f.evaluate(() => StudentApp.closePc());
 
 // ── 換學生:不重載,內容要跟著換 ──
 const before = await f.evaluate(() => performance.now());
 await page.evaluate(() => StudentPreview.pick('s1'));
 await page.waitForTimeout(500);
 const after = await frame().evaluate(() => ({
-  name: (document.querySelector('.student-name') || {}).textContent || '',
+  name: (document.querySelector('.hud-name') || {}).textContent || '',
   t: performance.now()
 }));
 ok('換一位學生,畫面跟著換', after.name.includes('蔡承恩'), after.name.trim());

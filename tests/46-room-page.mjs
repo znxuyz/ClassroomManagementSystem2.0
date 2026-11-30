@@ -1,0 +1,204 @@
+/* ============================================
+   全螢幕的守護獸房間
+   ────────────────────────────────────────────
+   守護獸那一頁本來是「左邊一張卡、右邊一堆區塊、下面一條長長的紀錄」。
+   房間做出來之後那個版面就不對了 —— 房間被擠成右邊一小格,
+   而它才是這一頁真正要看的東西。
+
+   改成:房間佔滿整個畫面,其餘收成兩塊懸浮 UI(左上角一張毛玻璃小卡、
+   下面一排圓鈕),細節收進房間裡那台電腦。
+
+   這一套盯住的,是這個改版最容易壞掉的幾個地方:
+
+     1. **分頁列收起來之後,路不能斷** —— 去別的地方只剩那一排圓鈕,
+        而且挑戰那一顆的紅點不能省,不然學生不會知道老師出了新東西。
+     2. **拖著轉房間不可以誤觸電腦** —— 電腦就在畫面中間,
+        不擋的話每轉一次就跳一個視窗出來。
+     3. **房間轉動時電腦要跟著走**,不然點的位置會和看到的位置差一截。
+     4. 電腦視窗裡,沒學會的技能**只寫還有幾個** ——
+        一個一個列出來會變成一面「你沒有的東西」的牆。
+     5. 積分明細在視窗裡**自己捲**,不要把整個視窗撐長到分頁被推出畫面。
+     6. 房間的圖還沒放進來時要退回原本的版面 ——
+        沒有房間的全螢幕畫面是一片空白。
+============================================ */
+import { readFileSync } from 'node:fs';
+import { loadPlaywright, openApp, prepare, report } from './lib.mjs';
+
+const chromium = await loadPlaywright();
+const { page, errors, close } = await openApp(chromium, { width: 1440, height: 1000 });
+await prepare(page);
+
+const lines = [];
+const ok = (n, c, e) => lines.push((c ? '✓ ' : '✗ ') + n + (e ? ' — ' + e : ''));
+
+await page.evaluate(() => {
+  window.__apply(window.__fixture({ students: 8, historyPer: 4, questions: 3 }));
+  const s = state.students[0];
+  s.pet = 'bear';
+  s.totalPoints = 420;
+  s.currentPoints = 56;
+  s.petName = '小黑';
+  s.starsEarned = 12;
+  s.inventory = [SkillEngine.fruitId(PET_SKILLS[0].id),
+                 SkillEngine.fruitId(PET_SKILLS[1].id)];
+  state.skills = { enabled: true, weeks: 1 };
+  // 有一份沒交的考卷 —— 挑戰那一顆才會有紅點
+  state.quizzes = [{ id: 'z1', title: '乘法小考', name: '乘法小考', status: 'open',
+    pointsPerQuestion: 2, scoreMode: 'all',
+    questions: [{ id: 'q1', type: 'choice', text: '3×3',
+                  options: ['9', '6'], answer: 0 }] }];
+  showApp();
+  navGoItem('preview', 'preview', '');
+});
+await page.waitForTimeout(2600);
+const f = () => page.frames().find(x => x !== page.mainFrame());
+await page.evaluate(() => { StudentPreview.setDevice('desktop'); });
+await page.waitForTimeout(1200);
+
+const a = await f().evaluate(() => {
+  const r = document.querySelector('.room-page');
+  const room = document.querySelector('.room-page .room');
+  return {
+    fullscreen: !!r,
+    noHeader: !document.querySelector('.student-header'),
+    noTabs: document.querySelectorAll('.student-tab').length,
+    noPane: !document.querySelector('.student-pane'),
+    roomFills: room ? Math.round(room.getBoundingClientRect().width) : 0,
+    viewport: Math.round(window.innerWidth),
+    name: (document.querySelector('.hud-name') || {}).textContent || '',
+    petName: (document.querySelector('.hud-pet-name') || {}).textContent || '',
+    points: (document.querySelector('.hud-points strong') || {}).textContent || '',
+    bar: (document.querySelector('.hud-bar i') || {}).style.width || '',
+    dock: [...document.querySelectorAll('.dock-label')].map(x => x.textContent.trim()),
+    badge: (document.querySelector('.dock-badge') || {}).textContent || ''
+  };
+});
+
+ok('守護獸那一頁是全螢幕的房間', a.fullscreen === true);
+ok('頁首、分頁列、下面那一長條都收起來了',
+   a.noHeader && a.noTabs === 0 && a.noPane,
+   `分頁 ${a.noTabs} 個`);
+ok('房間撐滿整個寬度', Math.abs(a.roomFills - a.viewport) <= 2,
+   `${a.roomFills} / ${a.viewport}`);
+
+ok('左上角那張卡上有班級姓名、守護獸、經驗值、可用積分',
+   a.name.includes('學生0') && a.petName.includes('小黑')
+   && a.points === '56' && /%/.test(a.bar),
+   `${a.name} · ${a.petName} · ${a.points} · ${a.bar}`);
+
+ok('**去別的地方的路還在**:擺設、挑戰、兌換、排行榜、說明',
+   ['擺設', '挑戰', '兌換', '排行榜', '說明'].every(x => a.dock.includes(x)),
+   a.dock.join('/'));
+ok('挑戰那一顆的紅點不能省(分頁列收起來之後只剩這裡會通知)',
+   Number(a.badge) > 0, a.badge);
+
+/* ---------- 電腦 ---------- */
+const b = await f().evaluate(() => {
+  const pc = document.getElementById('roomPc');
+  const box = pc ? pc.getBoundingClientRect() : null;
+  const out = {
+    exists: !!pc,
+    tag: pc ? (pc.textContent || '').trim() : '',
+    at: box ? [Math.round(box.left), Math.round(box.top)] : null
+  };
+
+  /* 拖著轉房間不可以誤觸。模擬:按下去、移開一段距離、再放開。 */
+  const fire = (type, x, y) => pc.dispatchEvent(new PointerEvent(type, {
+    clientX: x, clientY: y, bubbles: true }));
+  StudentApp.pcOpen = false;
+  fire('pointerdown', 400, 300);
+  pc.dispatchEvent(new MouseEvent('click', { clientX: 480, clientY: 300, bubbles: true }));
+  out.afterDrag = StudentApp.pcOpen;
+
+  // 原地點一下就要開
+  fire('pointerdown', 400, 300);
+  pc.dispatchEvent(new MouseEvent('click', { clientX: 401, clientY: 301, bubbles: true }));
+  out.afterTap = StudentApp.pcOpen;
+  return out;
+});
+
+ok('房間裡有一台電腦,而且上面寫著可以點', b.exists === true
+   && /點擊查看個人資料/.test(b.tag), b.tag);
+ok('**拖著轉房間不會誤觸** —— 不然每轉一次就跳一個視窗出來',
+   b.afterDrag === false);
+ok('原地點一下會開', b.afterTap === true);
+
+const c = await f().evaluate(() => {
+  const before = document.getElementById('roomPc').getBoundingClientRect().left;
+  StudentApp.closePc();
+  PetRoom.show(PetRoom.meta.frames.length - 1);
+  const after = document.getElementById('roomPc').getBoundingClientRect().left;
+  return { before: Math.round(before), after: Math.round(after) };
+});
+ok('房間轉動時電腦跟著走(不然點的位置會和看到的差一截)',
+   c.before !== c.after, `${c.before} → ${c.after}`);
+
+/* ---------- 電腦視窗的三個分頁 ---------- */
+const d = await f().evaluate(() => {
+  StudentApp.openPc('pet');
+  const out = {
+    tabs: [...document.querySelectorAll('.pc-tab')].map(x => x.textContent.trim()),
+    stage: (document.querySelector('.pc-pet-stage') || {}).textContent || '',
+    ownedShown: document.querySelectorAll('.pc-skill').length,
+    moreText: (document.querySelector('.pc-more') || {}).textContent || ''
+  };
+  // 沒學會的不可以一個一個列出來
+  out.listsAllSkills = document.querySelectorAll('.pc-skill').length >= PET_SKILLS.length;
+
+  StudentApp.setPcTab('week');
+  out.weekBars = document.querySelectorAll('.pc-body .week-bar, .pc-body .week-col').length;
+  out.hasWeek = /這禮拜/.test((document.querySelector('.pc-body') || {}).textContent || '');
+
+  StudentApp.setPcTab('log');
+  const body = document.querySelector('.pc-body');
+  out.logRows = document.querySelectorAll('.pc-body .student-history-row').length;
+  out.scrolls = body ? getComputedStyle(body).overflowY : '';
+
+  // 點背景關掉、點視窗裡面不要關
+  document.querySelector('.pc-win').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  out.stillOpenOnInside = StudentApp.pcOpen;
+  document.querySelector('.pc-back').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  out.closedOnBackdrop = !StudentApp.pcOpen;
+  return out;
+});
+
+ok('電腦視窗有三個分頁',
+   JSON.stringify(d.tabs) === JSON.stringify(['守護獸狀態', '本週積分', '積分紀錄']),
+   d.tabs.join('/'));
+ok('守護獸狀態寫得出進化階段', /獸|卵/.test(d.stage), d.stage);
+ok('已經學會的技能列得出來', d.ownedShown === 2, String(d.ownedShown));
+ok('**沒學會的只寫還有幾個**,不要列成一面「你沒有的東西」的牆',
+   d.listsAllSkills === false && /還有\s*\d+\s*個技能沒學會/.test(d.moreText),
+   d.moreText.trim().slice(0, 40));
+ok('本週積分那一頁是長條圖', d.hasWeek === true);
+ok('積分明細列得出來', d.logRows > 0, d.logRows + ' 筆');
+ok('明細在視窗裡自己捲(不要把分頁推出畫面)',
+   d.scrolls === 'auto' || d.scrolls === 'scroll', d.scrolls);
+ok('點視窗裡面不會關掉', d.stillOpenOnInside === true);
+ok('點旁邊的暗背景會關掉', d.closedOnBackdrop === true);
+
+/* ---------- 房間的圖還沒放進來 ---------- */
+const e = await f().evaluate(() => {
+  const keep = PetRoom.meta;
+  PetRoom.meta = false;
+  StudentApp.render();
+  const out = {
+    fellBack: !document.querySelector('.room-page')
+      && !!document.querySelector('.student-header')
+  };
+  PetRoom.meta = keep;
+  StudentApp.render();
+  return out;
+});
+ok('房間的圖還沒放進來時退回原本的版面(不是一片空白)',
+   e.fellBack === true);
+
+/* ---------- CSS 的兩個要求 ---------- */
+const css = readFileSync(new URL('../css/room-page.css', import.meta.url), 'utf8');
+ok('左上角那張卡是毛玻璃,而且不支援的瀏覽器也讀得到字',
+   /backdrop-filter:\s*blur/.test(css) && /rgba\(16, 20, 28/.test(css));
+ok('提示標籤在「減少動態」時不要一直浮',
+   /prefers-reduced-motion[\s\S]*room-pc-tag[\s\S]*animation:\s*none/.test(css));
+
+await close();
+process.exit(report('全螢幕的守護獸房間', lines, errors) ? 0 : 1);

@@ -372,6 +372,16 @@ const StudentApp = {
 
     const pending = this.quizzes.filter(q => !this.submissions[q.id]).length;
 
+    /* 守護獸這一頁改成全螢幕的房間:頁首、分頁列、下面那一長條
+       全部收起來,換成兩塊懸浮的 UI(見 js/student/09-room-hud.js)。
+       房間還沒放進來(老師還沒 git pull)就退回原本的版面 ——
+       沒有房間的全螢幕畫面是一片空白。 */
+    if (this.tab === 'pet' && this.student && this.student.pet
+        && typeof PetRoom !== 'undefined' && PetRoom.available()) {
+      this.renderRoomPage(pending);
+      return;
+    }
+
     document.getElementById('studentView').innerHTML = `
       <header class="student-header">
         <div>
@@ -416,8 +426,50 @@ const StudentApp = {
     `;
 
     if (this.tab === 'blocks' && this.bkTask) this.bkRemount();
-    /* 房間要等 HTML 掛上去才量得到寬高,所以位置在這裡算 */
-    if (this.tab === 'pet') PetRoom.mount();
+  },
+
+  /* ---------- 全螢幕的房間 ----------
+     這一頁刻意**不要**頁首和分頁列 —— 它們會把房間壓成一條細縫,
+     而房間才是這一頁唯一要看的東西。去別的地方走下面那一排圓鈕。 */
+  renderRoomPage(pending) {
+    const s = this.student;
+    document.getElementById('studentView').innerHTML = `
+      <div class="room-page">
+        ${PetRoom.html({ img: PetEngine.getImageSrc(s),
+                         name: s.petName || '守護獸' })}
+        ${this.roomHudHtml(s)}
+        ${this.roomPcHtml()}
+        ${PetRoom.editing
+          ? `<div class="room-trays">${this.roomTrayHtml(s)}</div>` : ''}
+        ${this.roomDockHtml(pending)}
+        <div class="room-topright">
+          <button class="btn btn-ghost btn-small" onclick="StudentApp.refresh()">重新整理</button>
+          <button class="btn btn-ghost btn-small" onclick="Session.signOut()">登出</button>
+        </div>
+        ${(this.degraded || []).length ? `
+          <div class="room-degraded">這些功能暫時讀不到:${
+            this.degraded.map(d => `${escapeHtml(d.label)}(${d.why})`).join('、')}</div>` : ''}
+        ${this.pcHtml(s)}
+      </div>`;
+    PetRoom.mount();
+    /* 房間轉動時電腦要跟著走。PetRoom 不認得學生端的東西,
+       所以用一個 hook 掛上去,而不是讓它去呼叫 StudentApp。 */
+    PetRoom.onFrame = () => this.syncRoomPc();
+
+    const pc = document.getElementById('roomPc');
+    if (pc) {
+      /* 拖著房間轉的時候**不可以**誤觸。
+         按下去記座標,放開時移動超過一點點就當成在轉房間,不是在點電腦。 */
+      let from = null;
+      pc.addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY }; });
+      pc.addEventListener('click', e => {
+        const moved = from
+          ? Math.hypot(e.clientX - from.x, e.clientY - from.y) : 0;
+        from = null;
+        if (moved > 6) return;        // 這是一次拖曳,不是點擊
+        this.openPc();
+      });
+    }
   },
 
   /* 積木那一頁的編輯器是程式掛上去的,不是 HTML 字串的一部分。

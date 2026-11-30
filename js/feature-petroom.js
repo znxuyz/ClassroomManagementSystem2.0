@@ -38,6 +38,7 @@ const PetRoom = {
   editing: false,
   _drag: null,
   onChange: null,     // 擺好之後要存起來(學生端接雲端)
+  onFrame: null,      // 轉到別的角度時通知外面(房間裡的熱區要跟著走)
 
   /* ---------- 載入 ----------
      資料從 assets/room/*-data.js 進來(index.html 用 <script> 載),
@@ -260,6 +261,7 @@ const PetRoom = {
       img.classList.toggle('on', k === i);
     });
     this.place();
+    if (this.onFrame) this.onFrame(i);
   },
 
   /* ---------- 操作 ---------- */

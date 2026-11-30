@@ -248,7 +248,32 @@ for dx, dz, sx, sz in ((0, WIN[1] / 2, WIN[0] + 0.20, 0.12),
                        (0, 0, 0.07, WIN[1] - 0.12)):
     frame.append(box((sx, 0.14, sz), (0.55 + dx, R / 2 - 0.08, WIN[2] + dz), TRIM))
 
-SHELL = floor_parts + [wall_back, wall_left, trim1, trim2, sky] + frame
+# ============================================================ 書桌與電腦
+# 房間裡固定有的東西,不是買來的家具 —— 學生拿不掉、也搬不動。
+# 它是「查看自己資料」的入口:點它會打開一個擬真的電腦視窗。
+#
+# 放在後牆左側(窗戶在 x=0.55,所以不會擋到),相機掃過的角度都看得到。
+DESK = mat('desk',  (0.46, 0.30, 0.17), 0.5)
+DARK = mat('dark',  (0.10, 0.10, 0.12), 0.4)
+GLOW = mat('scr',   (0.62, 0.84, 1.0), 0.15, emit=(0.50, 0.78, 1.0), strength=6)
+KEYS = mat('keys',  (0.80, 0.80, 0.83), 0.5)
+
+DX, DY = -1.45, 2.05          # 書桌在房間的哪裡
+desk_parts = [
+    box((1.5, 0.66, 0.07), (DX, DY, 0.74), DESK),                 # 桌面
+    box((0.08, 0.60, 0.74), (DX - 0.68, DY, 0.37), DESK),         # 左腳
+    box((0.08, 0.60, 0.74), (DX + 0.68, DY, 0.37), DESK),         # 右腳
+    box((0.46, 0.22, 0.04), (DX, DY - 0.02, 0.80), DARK),         # 螢幕底座
+    box((0.08, 0.08, 0.26), (DX, DY + 0.04, 0.93), DARK),         # 螢幕支架
+    box((0.92, 0.07, 0.58), (DX, DY + 0.09, 1.34), DARK),         # 螢幕外框
+    box((0.42, 0.12, 0.02), (DX, DY - 0.22, 0.79), KEYS),         # 鍵盤
+]
+# 螢幕本身。發光,所以夜晚的房間裡它會是最亮的一點 —— 一眼就知道可以點。
+screen = box((0.84, 0.03, 0.50), (DX, DY + 0.055, 1.34), GLOW)
+desk_parts.append(screen)
+
+SHELL = (floor_parts + [wall_back, wall_left, trim1, trim2, sky]
+         + frame + desk_parts)
 
 
 # ============================================================ 家具
@@ -429,6 +454,23 @@ def floor_matrix():
     return [[round(M[r][c], 6) for c in (0, 1, 3)] for r in rows]
 
 
+def screen_box():
+    """電腦螢幕在畫面上的範圍(0~1 的比例)。
+
+       網頁要知道「點哪裡算是點到電腦」。螢幕是一塊平面,把它的八個角
+       投影出來取外框就夠準 —— 比用地板座標加一個猜的大小可靠得多,
+       而且相機轉動時會自己跟著變。"""
+    from bpy_extras.object_utils import world_to_camera_view
+    xs, ys = [], []
+    for c in screen.bound_box:
+        w = screen.matrix_world @ Vector(c)
+        p = world_to_camera_view(sc, cam, w)
+        xs.append(p.x)
+        ys.append(1 - p.y)        # 網頁的 y 由上往下
+    return {'x': round(min(xs), 5), 'y': round(min(ys), 5),
+            'w': round(max(xs) - min(xs), 5), 'h': round(max(ys) - min(ys), 5)}
+
+
 def unit_at(p):
     """地面上 p 這一點,一個單位高投影出來佔畫面高的幾成。
        站得越後面這個數字越小 —— 拿它當縮放,透視就是對的。"""
@@ -469,7 +511,9 @@ if MODE == 'shell':
             'angle': round(math.degrees(angle_of(i)), 2),
             'H': floor_matrix(),
             'cam': [round(v, 4) for v in cam.location],
-            'unit0': round(unit_at((0, 0)), 6)
+            'unit0': round(unit_at((0, 0)), 6),
+            # 點哪裡算是點到房間裡那台電腦
+            'desk': screen_box()
         })
 
     only = sys.argv[5] if len(sys.argv) > 5 else None
