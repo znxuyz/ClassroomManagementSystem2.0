@@ -1307,6 +1307,8 @@
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
           <button class="btn btn-primary btn-small" onclick="renderBackupList()">查看備份</button>
           <button class="btn btn-ghost btn-small" onclick="exportClassBackup()">⤓ 下載完整備份</button>
+          <!-- 換 Firebase 專案時,舊專案下載的備份檔從這裡倒回來 -->
+          <button class="btn btn-ghost btn-small" onclick="pickBackupFile()">⤒ 從備份檔匯入</button>
         </div>
         <div id="backupList"></div>
       </div>

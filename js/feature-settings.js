@@ -307,3 +307,87 @@ async function exportClassBackup() {
   URL.revokeObjectURL(url);
   toast('備份已下載');
 }
+
+/* ============================================
+   從備份檔把一個班搬過來
+   ────────────────────────────────────────────
+   一個班一個 Firebase 專案的時候,舊專案裡那五個班得搬到新專案 ——
+   而「下載完整備份」本來只有下載、沒有倒回去的路,等於積分、守護獸、
+   技能、點名全部要重來。學期中這是不可能接受的。
+
+   所以這一支吃的就是「下載完整備份」存下來的那個 JSON:
+   在新專案建一個空班級,然後把檔案丟進來。
+
+   刻意**不自動建班級**:哪一班要覆蓋成哪一份,由老師自己確認 ——
+   搬錯班的代價太大,而且搬錯之後舊的已經被蓋掉了。
+============================================ */
+function pickBackupFile() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'application/json,.json';
+  input.onchange = () => {
+    const f = input.files && input.files[0];
+    if (f) restoreFromFile(f);
+  };
+  input.click();
+}
+
+async function restoreFromFile(file) {
+  if (!state.classId) { toast('請先建立或選擇一個班級'); return; }
+
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch (e) {
+    toast('這不是備份檔(讀不出 JSON)');
+    return;
+  }
+  const blob = data && data.blob;
+  if (!blob || !Array.isArray(blob.students)) {
+    toast('這個檔案裡沒有班級資料 —— 請用「下載完整備份」存下來的那一份');
+    return;
+  }
+
+  const from = data.班級 || blob.className || '(沒寫班級名稱)';
+  const when = (data.匯出時間 || '').slice(0, 10);
+  if (!confirm(
+    `要把「${from}」${when ? `(${when} 的備份)` : ''}` +
+    `整份寫進目前這一班「${state.className}」嗎?\n\n` +
+    `目前這一班的學生名單、積分、守護獸、技能、點名、分組、聯絡簿、` +
+    `作業、商店、測驗題目會被**整個取代**。\n\n` +
+    `(學生的交卷、蜂巢戰紀逐筆紀錄存在另一個地方,不會跟著搬過來)`
+  )) return;
+  if (!confirm(`最後確認:真的要用這個檔案覆蓋「${state.className}」嗎?`)) return;
+
+  try {
+    toast('寫入中…');
+    /* 覆蓋前先把現況另存一份 —— 搬錯班的話還有退路。
+       不能用 saveDailyBackup:它「今天已經有就不寫」,等於這層保險不會生效。 */
+    const d = new Date();
+    const p2 = n => String(n).padStart(2, '0');
+    const stamp = `匯入前-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`
+      + `-${p2(d.getHours())}${p2(d.getMinutes())}`;
+    await Cloud.saveBackup(state.classId, stamp, serializeStateForBackup()).catch(() => {});
+
+    /* 班級名稱沿用**目前這一班**的,不要被檔案蓋掉 ——
+       老師通常已經在新專案把班級取好名字了。 */
+    const merged = { ...blob, className: state.className };
+    await Cloud.saveClassBlob(state.classId, merged, {
+      className: state.className,
+      teacherName: blob.teacherName || state.teacherName
+    });
+    applyBlobToState(merged);
+
+    // 題庫在主文件裡,要重新寫回分片,不然和其他資料對不起來
+    if ('territoryQuestions' in merged) await publishTerritoryQuestions(true);
+    await Cloud.syncRosterIndex(state.classId, state.className, state.students)
+      .catch(e => console.warn('[匯入] 名冊索引同步失敗:', e.message));
+
+    renderAll();
+    renderActiveView();
+    toast(`✦ 已匯入「${from}」,共 ${state.students.length} 位學生`);
+  } catch (e) {
+    console.error(e);
+    toast('匯入失敗:' + e.message);
+  }
+}
