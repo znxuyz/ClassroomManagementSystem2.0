@@ -171,7 +171,11 @@ const PetRoom = {
                  : `data-src="${this.shellSrc(this.style, i)}"`}
                loading="${i === this.frame ? 'eager' : 'lazy'}" />`).join('')}
 
-        <div class="room-stage" id="roomStage" style="filter:${this.tint()}">
+        ${/* filter 一定要有值:空字串會變成無效的 `filter:`,
+             那一層就**不會**自己形成一個堆疊脈絡,
+             裡面家具與守護獸的 z-index(一千起跳)會跑出去和
+             電腦視窗比大小 —— 結果是守護獸畫在視窗上面(踩過)。 */''}
+        <div class="room-stage" id="roomStage" style="filter:${this.tint() || 'none'}">
           ${this.placed.map((p, i) => this.itemHtml(p, i)).join('')}
           <div class="room-pet" id="roomPet">
             <div class="room-shadow"></div>

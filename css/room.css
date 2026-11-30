@@ -120,6 +120,11 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* 自己關成一個堆疊脈絡。裡面的 z-index 是一千起跳的(用來排家具
+     和守護獸的前後),不關起來的話它們會跑出去和外面的東西比大小,
+     電腦視窗就會被守護獸蓋住。 */
+  isolation: isolate;
+  z-index: 1;
 }
 .room-stage > * { pointer-events: auto; }
 
