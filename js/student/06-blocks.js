@@ -28,7 +28,33 @@ Object.assign(StudentApp, {
     if (!Cloud.db) return;        // 單機 / 測試環境:沒有雲端就不接監聽
     this.unsubBlocks = Cloud.watchBlockTasks(this.classInfo.classId, data => {
       this.blockTasks = (data && data.tasks) || [];
-      if (!this.activeQuiz && this.tab === 'blocks' && !this.bkTask) this.render();
+      /* 已經進到題目裡面的人也要跟著更新。
+         bkTask 是進去那一刻抄下來的一份 —— 不更新的話,老師之後改的
+         題目敘述、提示、甚至「圖案自己畫」那個設定,他都拿不到。
+         他會對著舊考卷一直被判錯,而老師看自己的畫面是對的,
+         兩邊永遠對不起來(實際發生過:老師改了標題、勾了圖案自己畫,
+         學生那邊完全沒變,還一直卡在同一個地方)。
+
+         **只換考卷,不要碰他正在寫的程式** —— 程式在編輯器裡,
+         重新 mount 會把他的進度洗掉。 */
+      if (this.bkTask) {
+        const fresh = this.blockTasks.find(t => t.id === this.bkTask.id);
+        if (fresh) {
+          const sameJudge = JSON.stringify(fresh.script) === JSON.stringify(this.bkTask.script)
+            && fresh.drawFree === this.bkTask.drawFree;
+          this.bkTask = fresh;
+          // 判法變了,上一次的結果就不算數了
+          if (!sameJudge) this.bkResult = null;
+        } else {
+          // 老師把這一題收回去了
+          this.bkTask = null;
+          this.bkResult = null;
+          toast('老師把這一題收起來了');
+        }
+        if (!this.activeQuiz && this.tab === 'blocks') this.render();
+        return;
+      }
+      if (!this.activeQuiz && this.tab === 'blocks') this.render();
     });
   },
 
