@@ -1024,7 +1024,14 @@ const Cloud = {
     const snap = await this.db.collection('classes').doc(classId)
       .collection('tevents').where('uid', '==', uid).get();
     const out = {};
-    snap.docs.forEach(d => { out[d.data().questionId] = true; });
+    /* 值是「答對過幾次」,不是 true ——
+       題庫答完之後還要再跑第二輪,得知道下一次是第幾輪。
+       舊資料沒有 round 欄位,當成第 1 輪。 */
+    snap.docs.forEach(d => {
+      const v = d.data();
+      const n = Math.max(1, Number(v.round) || 1);
+      out[v.questionId] = Math.max(out[v.questionId] || 0, n);
+    });
     return out;
   },
 
@@ -1047,11 +1054,19 @@ const Cloud = {
   /* 文件 id 固定為 {uid}_{題目id}:同一題每個人只能答一次。
      用隨機 id 的話,學生記住答案後可以對同一題重複作答刷分,
      而且規則擋不住(每一次送出看起來都是合法的新事件)。 */
-  /* payload 必須含 attemptId,規則要靠它查這次作答的開始時間 */
+  /* payload 必須含 attemptId,規則要靠它查這次作答的開始時間。
+
+     round:第幾次答這一題。沒帶或 1 就是第一次,文件 id 照舊;
+     第二次以後 id 變成 {uid}_{題號}__r2、__r3…,而且只拿一半的分。
+     題庫被某個學生答完之後,他才走得到這條路(見 unusedQuestions)。
+     規則會逐輪往前查上一輪在不在,所以輪數跳不過去,也偽造不了。 */
   async sendTerritoryEvent(classId, uid, payload) {
+    const round = Math.max(1, Number(payload.round) || 1);
+    const suffix = round > 1 ? `__r${round}` : '';
     await this.db.collection('classes').doc(classId)
-      .collection('tevents').doc(`${uid}_${payload.questionId}`).set({
+      .collection('tevents').doc(`${uid}_${payload.questionId}${suffix}`).set({
         ...payload,
+        round,
         uid,
         at: firebase.firestore.FieldValue.serverTimestamp()
       });

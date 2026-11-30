@@ -223,6 +223,95 @@ await seed('/classes/C1/archives/2026-04-01', { at: 1 });
 s = await req('GET', '/classes/C1/archives/2026-04-01', 'kid0');
 ok('學生碰不到舊學期封存', s === DENY, 'HTTP ' + s);
 
+/* ── 蜂巢戰紀:題庫答完之後的「重複答一半分」 ──
+   真的有學生把整個題庫答完,然後再也按不動任何一格。
+   開了重複答的路,就一定要擋住「背答案重複刷滿分」——
+   而這一段用了整數相除和 string() 轉型,兩個都是我沒把握的語法,
+   所以非得用真的規則引擎跑過不可。 */
+await seed('/classes/C1/territory/config',
+  { status: 'running', answerSeconds: 0, memberGroup: { s0: 0 } });
+await seed('/classes/C1/territory/answers',
+  { key: { q1: { a: 2, p: 1 }, q4: { a: 2, p: 4 }, q5: { a: 2, p: 5 } } });
+
+/* at 必須等於 request.time,REST 沒辦法送 serverTimestamp,
+   所以用 commit 的 transform。比照系統實際的寫法。 */
+async function writeEvent(id, data) {
+  const fields = doc(data).fields;
+  const r = await fetch(`${BASE.replace('/documents', '')}/documents:commit`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + AS.kid0, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes: [{
+      update: { name: `projects/${PROJ}/databases/(default)/documents/classes/C1/tevents/${id}`,
+                fields },
+      updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }],
+      currentDocument: { exists: false }
+    }] })
+  });
+  return r.status;
+}
+
+// 先種一筆「點開題目」的紀錄,事件要指向它
+await seed('/classes/C1/tattempts/KID0_UID_1',
+  { uid: 'KID0_UID', questionId: 'q4', hexKey: '0,0', seq: 1, streak: 0 });
+
+const base4 = { questionId: 'q4', attemptId: 'KID0_UID_1' };
+
+s = await writeEvent('KID0_UID_q4', Object.assign({}, base4, {
+  uid: 'KID0_UID', studentId: 's0', studentName: '小明', groupIdx: 0,
+  hexKey: '0,0', answer: 2, points: 4, round: 1 }));
+ok('第一次答對:拿全額', s === ALLOW, 'HTTP ' + s);
+
+s = await writeEvent('KID0_UID_q4__r2', Object.assign({}, base4, {
+  uid: 'KID0_UID', studentId: 's0', studentName: '小明', groupIdx: 0,
+  hexKey: '0,0', answer: 2, points: 4, round: 2 }));
+ok('**第二次想拿全額 → 擋下來**(不然背答案就能無限刷分)',
+   s === DENY, 'HTTP ' + s);
+
+s = await writeEvent('KID0_UID_q4__r2', Object.assign({}, base4, {
+  uid: 'KID0_UID', studentId: 's0', studentName: '小明', groupIdx: 0,
+  hexKey: '0,0', answer: 2, points: 2, round: 2 }));
+ok('第二次拿一半 → 可以', s === ALLOW, 'HTTP ' + s);
+
+s = await writeEvent('KID0_UID_q4__r4', Object.assign({}, base4, {
+  uid: 'KID0_UID', studentId: 's0', studentName: '小明', groupIdx: 0,
+  hexKey: '0,0', answer: 2, points: 2, round: 4 }));
+ok('輪數跳號 → 擋下來(第 4 輪要先有第 3 輪)', s === DENY, 'HTTP ' + s);
+
+s = await writeEvent('KID0_UID_q4__r3', Object.assign({}, base4, {
+  uid: 'KID0_UID', studentId: 's0', studentName: '小明', groupIdx: 0,
+  hexKey: '0,0', answer: 2, points: 2, round: 3 }));
+ok('一輪一輪接上去就可以', s === ALLOW, 'HTTP ' + s);
+
+// 1 分的題目折半會變 0 —— 要保底 1 分,不然答對了什麼都沒有
+await seed('/classes/C1/tattempts/KID0_UID_2',
+  { uid: 'KID0_UID', questionId: 'q1', hexKey: '0,0', seq: 2, streak: 0 });
+const base1 = { questionId: 'q1', attemptId: 'KID0_UID_2',
+  uid: 'KID0_UID', studentId: 's0', studentName: '小明', groupIdx: 0,
+  hexKey: '0,0', answer: 2 };
+await writeEvent('KID0_UID_q1', Object.assign({}, base1, { points: 1, round: 1 }));
+s = await writeEvent('KID0_UID_q1__r2', Object.assign({}, base1, { points: 0, round: 2 }));
+ok('1 分的題目重複答不是 0 分 → 0 分擋下來', s === DENY, 'HTTP ' + s);
+s = await writeEvent('KID0_UID_q1__r2', Object.assign({}, base1, { points: 1, round: 2 }));
+ok('1 分的題目重複答保底 1 分', s === ALLOW, 'HTTP ' + s);
+
+// 5 分的題目:折半捨去 = 2
+await seed('/classes/C1/tattempts/KID0_UID_3',
+  { uid: 'KID0_UID', questionId: 'q5', hexKey: '0,0', seq: 3, streak: 0 });
+const base5 = { questionId: 'q5', attemptId: 'KID0_UID_3',
+  uid: 'KID0_UID', studentId: 's0', studentName: '小明', groupIdx: 0,
+  hexKey: '0,0', answer: 2 };
+await writeEvent('KID0_UID_q5', Object.assign({}, base5, { points: 5, round: 1 }));
+s = await writeEvent('KID0_UID_q5__r2', Object.assign({}, base5, { points: 3, round: 2 }));
+ok('奇數分折半是無條件捨去(5 → 2,不是 3)', s === DENY, 'HTTP ' + s);
+s = await writeEvent('KID0_UID_q5__r2', Object.assign({}, base5, { points: 2, round: 2 }));
+ok('5 分重複答拿 2 分', s === ALLOW, 'HTTP ' + s);
+
+// 別人的輪數不能借用
+s = await writeEvent('KID1_UID_q4__r2', Object.assign({}, base4, {
+  uid: 'KID0_UID', studentId: 's0', studentName: '小明', groupIdx: 0,
+  hexKey: '0,0', answer: 2, points: 2, round: 2 }));
+ok('文件 id 掛別人的 uid → 擋下來', s === DENY, 'HTTP ' + s);
+
 stop();
 cleanLog();
 process.exit(report('安全規則(真的規則引擎)', lines, []) ? 0 : 1);

@@ -210,6 +210,12 @@ Object.assign(StudentApp, {
   unusedQuestions(level) {
     const solved = this.tSolved || {};
     let pool = this.tQuestions.filter(q => !solved[q.id]);
+    /* 全部答完的人也要有得打。
+       真的有學生把 529 題全部答對,然後就再也按不動任何一格 ——
+       對一個每天在玩的孩子來說,那等於遊戲結束了。
+       所以沒有新題目時就從答過的裡面抽,**但只拿一半的佔領分**
+       (見 repeatPoints)—— 背答案重刷的誘因就壓下去了。 */
+    if (pool.length === 0) pool = this.tQuestions.slice();
     if (level) {
       const sameLevel = pool.filter(q => (q.difficulty || 'medium') === level);
       if (sameLevel.length > 0) pool = sameLevel;   // 該難度沒題目就退回全部
@@ -217,6 +223,15 @@ Object.assign(StudentApp, {
     const fresh = pool.filter(q => !this.tTried.has(q.id));
     return fresh.length > 0 ? fresh : pool;
   },
+
+  /* 這一題是第幾次答(1 = 還沒答對過) */
+  roundOf(qid) { return ((this.tSolved || {})[qid] || 0) + 1; },
+
+  isRepeat(qid) { return this.roundOf(qid) > 1; },
+
+  /* 重複答的分數:一半,無條件捨去,但至少 1 分。
+     安全規則用同一套算式核對,所以前端改不動真正拿到的分。 */
+  repeatPoints(base) { return Math.max(1, Math.floor(base / 2)); },
 
   /* 換題:往下一個難度換。難度降了,分數也跟著降 —— 代價就在這裡,
      所以不另外罰。還沒教到的單元,學生不會被卡死。 */
@@ -338,7 +353,7 @@ Object.assign(StudentApp, {
     if (!this._warHistoryLoaded) { this._warHistoryLoaded = true; await this.loadMyAttempts(); }
     const pool = this.unusedQuestions();
     if (pool.length === 0) {
-      toast(`題庫共 ${this.tQuestions.length} 題你都答對了,請找老師再出題`);
+      toast('題庫是空的,請找老師');
       return;
     }
     if (this.tOpening) return;
@@ -713,8 +728,13 @@ Object.assign(StudentApp, {
         </div>
 
         <div class="war-q-head">
+          ${/* 答過的題目只拿一半 —— 要先講,不然他答對了看到分數變少
+                會以為系統壞了 */''}
           <span class="war-q-diff" style="background:${d.color}">
-            ${d.label} · 答對 +${d.points} 佔領分</span>
+            ${d.label} · 答對 +${this.isRepeat(this.tQuestion.id)
+              ? this.repeatPoints(d.points) : d.points} 佔領分</span>
+          ${this.isRepeat(this.tQuestion.id)
+            ? '<span class="war-q-again">這一題你答過了,所以只拿一半</span>' : ''}
           ${(c.wrongPenalty || 0) > 0
             ? `<span class="war-q-penalty">答錯 −${c.wrongPenalty}</span>` : ''}
           ${this.tDeadline > 0 ? `<span class="war-q-timer" id="warCountdownBig">${
@@ -773,7 +793,10 @@ Object.assign(StudentApp, {
     this.render();
 
     const groupIdx = this.myGroupIdx();
-    const base = DIFFICULTY[this.tQuestion.difficulty].points;
+    /* 答過的題目只拿一半 */
+    const round = this.roundOf(this.tQuestion.id);
+    const raw = DIFFICULTY[this.tQuestion.difficulty].points;
+    const base = round > 1 ? this.repeatPoints(raw) : raw;
     // 猛擊:倍率看守護獸的階段。規則會拿技能紀錄上的強度核對,前端只是照著算
     const boosted = !!this.warPowerUse;
     const mult = boosted ? (this.warPowerMult || 1) : 1;
@@ -790,13 +813,15 @@ Object.assign(StudentApp, {
         attemptId: this.tAttemptId,
         answer: this.tPickedAnswer,
         points,
+        round,
         skillId: boosted ? 'war_power' : '',
         skillUseId: boosted ? this.warPowerUse : ''
       });
-      this.tSolved[this.tQuestion.id] = true;
+      this.tSolved[this.tQuestion.id] = round;
       if (typeof SFX !== 'undefined') SFX.play('correct');
       showWarResult(true, `為第 ${groupIdx + 1} 組拿下 ${points} 佔領分` +
-        (boosted ? `(⚔️ 猛擊 ×${mult})` : ''));
+        (boosted ? `(⚔️ 猛擊 ×${mult})` : '') +
+        (round > 1 ? '(這一題你答過了,只拿一半)' : ''));
     } catch (e) {
       if (e.code === 'permission-denied') {
         // 答案由安全規則在伺服器端比對,被拒絕就代表答錯

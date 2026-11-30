@@ -561,12 +561,48 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/classes/$(classId)).data.teacherUid == request.auth.uid;
         }
 
+        /* ---------- 第幾次答這一題 ----------
+           第一次:文件 id 是 {uid}_{題號},分數照題目難度給。
+           第二次以後:id 變成 {uid}_{題號}__r2、__r3…,**只拿一半**。
+
+           為什麼要開這條路:真的有學生把整個題庫(529 題)都答對了,
+           然後就再也按不動任何一格 —— 對一個每天在玩的孩子來說等於
+           遊戲結束。但全額重複給分等於背答案就能刷分,所以折一半。
+
+           輪數偽造不了:第 n 輪要求第 n-1 輪的那份文件存在,
+           所以必須一輪一輪累上去,跳不過去。 */
+        function roundN() {
+          return request.resource.data.get('round', 1);
+        }
+        function prevRoundId() {
+          return roundN() == 2
+            ? request.auth.uid + '_' + request.resource.data.questionId
+            : request.auth.uid + '_' + request.resource.data.questionId
+              + '__r' + string(roundN() - 1);
+        }
+        function idOk() {
+          return roundN() == 1
+            ? eventId == request.auth.uid + '_' + request.resource.data.questionId
+            : (eventId == request.auth.uid + '_' + request.resource.data.questionId
+                 + '__r' + string(roundN())
+               && exists(/databases/$(database)/documents/classes/$(classId)/tevents/$(prevRoundId())));
+        }
+        /* 重複答拿一半,無條件捨去,但至少 1 分。
+           規則裡的整數相除本來就是捨去,所以 / 2 就是一半。 */
+        function halfOf(p) {
+          return p / 2 < 1 ? 1 : p / 2;
+        }
+        function wantPoints(full) {
+          return roundN() == 1 ? full : halfOf(full);
+        }
+
         allow create: if signedIn()
           && request.resource.data.uid == request.auth.uid
-          // 文件 id 綁定「誰 + 哪一題」,所以同一題每人只能「答對」一次。
-          // 加上 update 一律禁止,背下答案也無法重複刷分。
+          // 文件 id 綁定「誰 + 哪一題 + 第幾輪」。加上 update 一律禁止,
+          // 所以同一輪只寫得進來一次,背下答案也只能一輪一輪慢慢折半。
           // (答錯則可以再試,見 tattempts)
-          && eventId == request.auth.uid + '_' + request.resource.data.questionId
+          && roundN() >= 1
+          && idOk()
           // 遊戲要在進行中
           && cfg().status == 'running'
           // 題目必須存在,而且答案要正確
@@ -579,11 +615,11 @@ service cloud.firestore {
              技能用幾次夠不夠,由 skilluses 自己的規則把關。 */
           && (
                request.resource.data.get('skillId', '') == ''
-                 ? request.resource.data.points == q().p
+                 ? request.resource.data.points == wantPoints(q().p)
                  : (
                      request.resource.data.skillId == 'war_power'
                      // 倍率以技能紀錄上的強度為準(那個欄位已經被核對過)
-                     && request.resource.data.points == q().p * skillUse().power
+                     && request.resource.data.points == wantPoints(q().p * skillUse().power)
                      && exists(/databases/$(database)/documents/classes/$(classId)/skilluses/$(request.resource.data.skillUseId))
                      && skillUse().uid == request.auth.uid
                      && skillUse().skillId == 'war_power'

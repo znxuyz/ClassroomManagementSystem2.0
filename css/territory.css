@@ -907,3 +907,13 @@
   font-size: 12px;
   line-height: 1.7;
 }
+
+/* 題庫答完之後會抽到答過的題目,只拿一半的分 —— 要先講清楚,
+   不然學生答對了看到分數變少,會以為系統壞了。 */
+.war-q-again {
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--paper-shadow);
+  color: var(--ink-soft);
+}
