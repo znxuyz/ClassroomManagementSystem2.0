@@ -191,6 +191,16 @@ Object.assign(StudentApp, {
           </div>
         </div>
 
+        ${/* 四階階梯。只寫「成獸」看不出那是第幾階、後面還有沒有 ——
+             這一塊在改版時差點被弄丟,是測試抓回來的。 */''}
+        <div class="pet-ladder" aria-hidden="true">
+          ${STAGE_NAMES.map((n, i) => `
+            <span class="pet-ladder-step ${i < stage ? 'done' : ''} ${i === stage ? 'now' : ''}">
+              <span class="pet-ladder-dot"></span>
+              <span class="pet-ladder-name">${escapeHtml(n)}</span>
+            </span>`).join('')}
+        </div>
+
         <div class="pc-sec-title">學會的技能
           <small>${owned.length} / ${PET_SKILLS.length}</small></div>
         ${owned.length ? `

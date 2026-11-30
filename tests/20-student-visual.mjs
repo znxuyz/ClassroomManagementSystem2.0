@@ -38,9 +38,11 @@ const r = await page.evaluate(async () => {
   await StudentApp.enter({ classId: 'C1', className: '601',
                            studentId: me.id, name: me.name, seatNumber: '7' });
 
-  // ── 守護獸:四階階梯 ──
+  /* 守護獸那一頁現在是**全螢幕的房間**:階梯與積分紀錄收進房間裡
+     那台電腦(改版時這兩塊差點被弄丟,是這一套抓回來的)。 */
   StudentApp.setTab('pet');
-  const steps = document.querySelectorAll('.pet-ladder-step');
+  StudentApp.openPc('pet');
+  const steps = document.querySelectorAll('.pc-body .pet-ladder-step');
   out.ladderCount = steps.length;
   out.ladderNames = [...steps].map(s => s.querySelector('.pet-ladder-name').textContent.trim());
   const nowIdx = [...steps].findIndex(s => s.classList.contains('now'));
@@ -48,7 +50,8 @@ const r = await page.evaluate(async () => {
   out.ladderDone = [...steps].filter(s => s.classList.contains('done')).length;
 
   // ── 積分紀錄:按日分組 ──
-  const heads = [...document.querySelectorAll('.student-history-day')];
+  StudentApp.setPcTab('log');
+  const heads = [...document.querySelectorAll('.pc-body .student-history-day')];
   out.days = heads.map(h => h.querySelector('.student-history-date').textContent.trim());
   out.sums = heads.map(h => h.querySelector('.student-history-sum').textContent.trim());
   out.rowCount = document.querySelectorAll('.student-history-row').length;
@@ -74,14 +77,14 @@ const r = await page.evaluate(async () => {
     { time: start + 3600000,        points: 2, reason: '這禮拜一' },
     { time: start + 3600000,        points: -1, reason: '這禮拜一扣分' }
   ];
-  StudentApp.setTab('pet');
-  const wc = document.querySelector('.week-card');
+  StudentApp.setPcTab('week');
+  const wc = document.querySelector('.pc-body .week-card');
   out.week = wc ? [wc.querySelector('.week-card-num').textContent.trim(),
                    wc.querySelector('.week-card-trend').textContent.trim(),
                    wc.querySelectorAll('.week-bar-col').length,
                    wc.querySelectorAll('.week-bar-col.today').length] : null;
   // 星期一那一根是這週唯一有分的日子
-  const cols = [...document.querySelectorAll('.week-bar-col')];
+  const cols = [...document.querySelectorAll('.pc-body .week-bar-col')];
   out.weekMonBar = cols[0].querySelector('.week-bar').className.includes('pos');
 
   /* 被扣分的那天要往**下**長。只靠顏色不行 —— 綠配紅在紅綠色弱的
