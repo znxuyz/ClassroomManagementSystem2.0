@@ -176,42 +176,59 @@ const BlocklyBridge = {
   defineLedField() {
     if (Blockly.FieldLeds) return;
 
-    class FieldLeds extends Blockly.Field {
+    /* 做成「圖片欄位」而不是自己畫 SVG。
+       自己畫的版本會被 zelos 渲染器的白色底板蓋住 —— 看起來是一格白方塊,
+       燈完全看不到。圖片欄位沒有那層底板,而且縮放、存檔都是現成的。 */
+    class FieldLeds extends Blockly.FieldImage {
       constructor(value) {
-        super(value || '0'.repeat(25));
+        super(FieldLeds.uri(value || '0'.repeat(25)), 54, 54, '指示燈');
+        this.value_ = value || '0'.repeat(25);
         this.SERIALIZABLE = true;
+        this.EDITABLE = true;
         this.CURSOR = 'pointer';
       }
       static fromJson(options) { return new FieldLeds(options.value); }
+
+      /* 5×5 畫成一張 SVG。深色底板 + 亮的白、暗的半透明白 ——
+         沒有底板的話,沒亮的燈在藍色積木上幾乎看不見。 */
+      static uri(v) {
+        let cells = '';
+        for (let i = 0; i < 25; i++) {
+          const on = v[i] === '1';
+          cells += `<rect x="${(i % 5) * 10 + 3}" y="${Math.floor(i / 5) * 10 + 3}"`
+            + ` width="8" height="8" rx="2"`
+            + ` fill="${on ? '#ffffff' : 'rgba(255,255,255,.18)'}"/>`;
+        }
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="54" height="54">`
+          + `<rect width="54" height="54" rx="6" fill="rgba(0,0,0,.34)"/>${cells}</svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
 
       doClassValidation_(v) {
         const s = String(v == null ? '' : v);
         return /^[01]{25}$/.test(s) ? s : null;
       }
 
-      /* 積木上的縮圖。用 SVG 畫,跟著積木一起縮放、一起存檔。 */
-      initView() {
-        this.cells_ = [];
-        for (let i = 0; i < 25; i++) {
-          const r = Blockly.utils.dom.createSvgElement('rect', {
-            x: (i % 5) * 7 + 2, y: Math.floor(i / 5) * 7 + 2,
-            width: 5, height: 5, rx: 1
-          }, this.fieldGroup_);
-          this.cells_.push(r);
+      /* **不要**呼叫 super:FieldImage 把「值」當成圖片網址,
+         而我們的值是那 25 格字串 —— 交給它會直接拿去當 src,
+         畫出來是一張破圖(第一版就是這樣)。
+         所以值自己存,圖片自己換。 */
+      doValueUpdate_(v) {
+        this.value_ = v;
+        if (this.imageElement) {
+          this.imageElement.setAttribute('href', FieldLeds.uri(v));
+          this.imageElement.setAttributeNS(
+            Blockly.utils.dom.XLINK_NS, 'xlink:href', FieldLeds.uri(v));
         }
-        this.updateSize_();
       }
-      render_() {
-        const v = this.getValue() || '';
-        this.cells_.forEach((c, i) => {
-          c.setAttribute('fill', v[i] === '1' ? '#fff' : 'rgba(0,0,0,.28)');
-        });
-        this.updateSize_();
+
+      /* 初始化時 FieldImage 會用 value 去設 src,所以掛好之後再換一次 */
+      initView() {
+        super.initView();
+        this.doValueUpdate_(this.value_);
       }
-      updateSize_() {
-        this.size_.width = 39;
-        this.size_.height = 39;
-      }
+
+      getValue() { return this.value_; }
 
       /* 點開之後的編輯器:可以點的 5×5 */
       showEditor_() {
@@ -423,3 +440,124 @@ const BlocklyBridge = {
     return node;
   }
 };
+
+
+/* ============================================================
+   工具箱與掛載
+   ============================================================ */
+Object.assign(BlocklyBridge, {
+
+  /* 左邊那排分類。顏色、順序、名稱都沿用 BLOCK_CATS —— 和舊編輯器一致,
+     也和 MakeCode 一致。
+
+     palette:這一題只開放哪幾塊(老師可以限制)。沒給就是全部。 */
+  toolbox(palette) {
+    const allow = palette && palette.length ? new Set(palette) : null;
+    const contents = [];
+
+    BLOCK_CATS.forEach(cat => {
+      const blocks = BLOCK_DEFS.filter(d => d.cat === cat.id
+        && (!allow || allow.has(d.t)));
+      if (!blocks.length) return;
+
+      const items = [];
+      if (cat.id === 'var') {
+        /* 變數那一類照 MakeCode:最上面是「建立一個變數…」。
+           按鈕的行為在 mount() 裡註冊。 */
+        items.push({ kind: 'button', text: '建立一個變數…', callbackKey: 'newVar' });
+      }
+
+      blocks.forEach(d => {
+        if (d.t === 'if') {
+          // 如果/否則如果用 Blockly 內建的(自帶那顆 ⊕)
+          items.push({ kind: 'block', type: 'controls_if' });
+          items.push({ kind: 'block', type: 'controls_if',
+                       extraState: { hasElse: true } });
+          return;
+        }
+        const item = { kind: 'block',
+                       type: 'g_' + d.t + (d.variant ? '_' + d.variant : '') };
+        /* 數字與文字的格子要帶影子積木進來,不然拖出來是一個空洞 ——
+           MakeCode 的白色小格就是影子積木。 */
+        const inputs = {};
+        (d.args || []).forEach(a => {
+          const sh = this.shadowFor(a);
+          if (sh) inputs[this.slot(a.name)] = { shadow: sh };
+        });
+        if (Object.keys(inputs).length) item.inputs = inputs;
+        items.push(item);
+      });
+
+      contents.push({
+        kind: 'category', name: cat.name, colour: cat.color, contents: items
+      });
+    });
+
+    return { kind: 'categoryToolbox', contents };
+  },
+
+  /* 掛一個工作區上去。
+     回傳 Blockly 的 workspace,外面只需要 value() / setProgram()。 */
+  mount(el, opt) {
+    const o = opt || {};
+    this.defineAll();
+    this.setVars(o.vars && o.vars.length ? o.vars : blockVars(o.program || []));
+
+    const host = typeof el === 'string' ? document.getElementById(el) : el;
+    if (!host) return null;
+    if (this.ws) { try { this.ws.dispose(); } catch (e) { /* 已經沒了 */ } }
+
+    const ws = Blockly.inject(host, {
+      toolbox: this.toolbox(o.palette),
+      theme: this.theme(),
+      renderer: 'zelos',               // MakeCode 用的就是這一套
+      readOnly: !!o.readonly,
+      trashcan: true,
+      sounds: false,
+      media: 'vendor/blockly/media/',
+      move: { scrollbars: true, drag: true, wheel: true },
+      zoom: { controls: true, wheel: false, startScale: 0.85,
+              minScale: 0.4, maxScale: 1.6 },
+      grid: { spacing: 28, length: 2, colour: '#e3e6ec', snap: false }
+    });
+    this.ws = ws;
+
+    // 「建立一個變數…」
+    ws.registerButtonCallback('newVar', () => {
+      const name = (prompt('變數的名字(例:步數)') || '').trim();
+      if (!name) return;
+      if (name.length > 10) { toast('名字太長了,十個字以內'); return; }
+      if (!this._vars.includes(name)) this._vars.push(name);
+      ws.refreshToolboxSelection();
+    });
+
+    if (o.program && o.program.length) {
+      Blockly.serialization.workspaces.load(this.toJson(o.program), ws);
+      /* 自己排一次。我們的模型沒有存座標(本來就不需要),
+         所以載進來的時候每一塊都要給位置 —— 用固定間距的話,
+         長一點的事件就會疊在下一塊上面(第一版四塊疊成一團)。
+         cleanUp() 會依實際高度排成一直排。 */
+      ws.cleanUp();
+      ws.scrollCenter();
+    }
+
+    if (o.onChange) {
+      ws.addChangeListener(e => {
+        // 只有真的改到程式才回報 —— 捲動、選取、打開工具箱都不算
+        if (e.isUiEvent || !ws.isDragging || ws.isDragging()) return;
+        o.onChange(this.fromWorkspace(ws));
+      });
+    }
+    return ws;
+  },
+
+  value() { return this.ws ? this.fromWorkspace(this.ws) : []; },
+
+  setProgram(program) {
+    if (!this.ws) return;
+    this.ws.clear();
+    if (program && program.length) {
+      Blockly.serialization.workspaces.load(this.toJson(program), this.ws);
+    }
+  }
+});
