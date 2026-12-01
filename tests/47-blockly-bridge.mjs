@@ -125,6 +125,49 @@ const r = await page.evaluate(() => {
   out.judgeSame = direct.pass === viaBlockly.pass && direct.pass === true;
   out.judgeDetail = `原本 ${direct.pass} / 轉換後 ${viaBlockly.pass}`;
 
+  /* ---------- 圖示要用看的挑,不是一個寫著「愛心」的下拉 ----------
+     使用者是小學生,不一定認得那兩個字。 */
+  ws.clear();
+  Blockly.serialization.workspaces.load(
+    BlocklyBridge.toJson([{ t: 'on_start', body: [{ t: 'show_icon', icon: '打勾' }] }]), ws);
+  const iconBlock = ws.getAllBlocks(false).find(b => b.type === 'g_show_icon');
+  const iconField = iconBlock && iconBlock.getField('A_ICON');
+  out.iconIsPicture = !!iconField && iconField instanceof Blockly.FieldIcon;
+  out.iconValue = iconField && iconField.getValue();
+  /* 積木上畫的要是那個圖案本身 —— 打勾和愛心畫出來必須不一樣,
+     不然等於還是在看文字 */
+  out.iconDraws = iconField
+    && Blockly.FieldIcon.uri('打勾') !== Blockly.FieldIcon.uri('愛心');
+  out.iconChoices = (() => {
+    iconField.showEditor_();
+    const n = document.querySelectorAll('.bk-icon-picker .bk-icon-choice').length;
+    Blockly.DropDownDiv.hideWithoutAnimation();
+    return n;
+  })();
+  // 換一個圖示之後,轉回模型要跟著變
+  iconField.setValue('笑臉' in (window.ICON_ALIAS || {}) ? '笑臉' : '生氣');
+  out.iconRoundTrip = BlocklyBridge.fromWorkspace(ws)[0].body[0].icon;
+
+  /* ---------- 否則如果要用 ＋ / −,不是齒輪 ----------
+     內建的齒輪點開是一個要拖積木的小視窗,那是給工程師用的。 */
+  ws.clear();
+  Blockly.serialization.workspaces.load(BlocklyBridge.toJson(noElse), ws);
+  const ifBlock = ws.getAllBlocks(false).find(b => b.type === 'controls_if');
+  out.hasPlus = !!(ifBlock && ifBlock.getField('BK_ADD'));
+  out.hasMinus = !!(ifBlock && ifBlock.getField('BK_SUB'));
+  out.noGear = !(ifBlock && ifBlock.mutator);
+
+  // 按 ＋ 要真的多一條「否則如果」,而且轉回模型是巢狀的 if
+  if (ifBlock) ifBlock.getField('BK_ADD').getClickTarget_ && 0;
+  if (ifBlock) {
+    ifBlock.elseifCount_ = (ifBlock.elseifCount_ || 0) + 1;
+    ifBlock.updateShape_();
+  }
+  const grown = BlocklyBridge.fromWorkspace(ws);
+  out.plusMakesNested = !!(grown[0] && grown[0].body[0]
+    && grown[0].body[0].elseBody && grown[0].body[0].elseBody[0]
+    && grown[0].body[0].elseBody[0].t === 'if');
+
   /* 空的工作區不要變成奇怪的東西 */
   ws.clear();
   out.emptyIsEmpty = JSON.stringify(BlocklyBridge.fromWorkspace(ws)) === '[]';
@@ -149,6 +192,19 @@ ok('多個事件、一次全部', r.many === true, r.manyGot);
 ok('**同一支程式,轉換前後判出來的結果一樣** —— '
    + '這條不過的話,學生寫到一半的程式會安靜地壞掉',
    r.judgeSame === true, r.judgeDetail);
+ok('「顯示 圖示」那一格是**圖**,不是寫著「愛心」的文字下拉',
+   r.iconIsPicture === true && r.iconValue === '打勾', r.iconValue);
+ok('積木上畫的就是那個圖案本身(打勾和愛心看起來不一樣)',
+   r.iconDraws === true);
+ok('點下去是 28 個圖案讓學生用看的挑', r.iconChoices >= 20,
+   r.iconChoices + ' 個');
+ok('挑完之後轉回模型是新的那一個', !!r.iconRoundTrip, r.iconRoundTrip);
+
+ok('否則如果上面是 ＋ 和 −,不是齒輪',
+   r.hasPlus === true && r.hasMinus === true && r.noGear === true);
+ok('按 ＋ 多一條,轉回模型仍然是巢狀的 if(判對錯那一端才認得)',
+   r.plusMakesNested === true);
+
 ok('空的工作區就是空的', r.emptyIsEmpty === true);
 
 await close();

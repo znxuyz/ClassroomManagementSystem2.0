@@ -66,9 +66,10 @@ const BlocklyBridge = {
         return { type: 'field_dropdown', name,
                  options: (a.options || []).map(o => [String(o), String(o)]) };
       case 'icon':
-        return { type: 'field_dropdown', name,
-                 options: (typeof ICON_LIST !== 'undefined' ? ICON_LIST : ['愛心'])
-                   .map(o => [String(o), String(o)]) };
+        /* **不要**用文字下拉。原本點下去會跳出 28 個 LED 圖案讓學生用看的挑,
+           換成一個寫著「愛心」的下拉,對不認得字的孩子差很多 ——
+           而這個系統的使用者是小學生。 */
+        return { type: 'field_icon', name, value: a.def };
       case 'var':
         /* 變數清單是會變的(學生自己新增),所以要動態的下拉。
            JSON 裡塞不進函式,所以註冊成一個自己的欄位型別(見 defineVarField)。
@@ -146,7 +147,10 @@ const BlocklyBridge = {
     if (this._defined) return;
     this._defined = true;
     this.defineLedField();
+    this.defineIconField();
     this.defineVarField();
+
+    this.patchIfBlock();
 
     const defs = BLOCK_DEFS
       // 如果 / 否則如果 / 否則用 Blockly 內建的 controls_if(自帶那顆 ⊕)
@@ -559,5 +563,187 @@ Object.assign(BlocklyBridge, {
     if (program && program.length) {
       Blockly.serialization.workspaces.load(this.toJson(program), this.ws);
     }
+  }
+});
+
+
+/* ============================================================
+   圖示欄位
+   ────────────────────────────────────────────
+   「顯示 圖示」那一格。積木上直接畫出那個圖案長什麼樣子,
+   點下去展開 28 個圖案讓學生**用看的**挑 ——
+   不是一個寫著「愛心」的文字下拉。使用者是小學生,不一定認得那兩個字。
+   ============================================================ */
+Object.assign(BlocklyBridge, {
+  defineIconField() {
+    if (Blockly.FieldIcon) return;
+    const B = BlocklyBridge;
+
+    class FieldIcon extends Blockly.FieldImage {
+      constructor(value) {
+        const v = value || (typeof ICON_LIST !== 'undefined' ? ICON_LIST[0] : '愛心');
+        super(FieldIcon.uri(v), 40, 40, '圖示');
+        this.value_ = v;
+        this.SERIALIZABLE = true;
+        this.EDITABLE = true;
+        this.CURSOR = 'pointer';
+      }
+      static fromJson(options) { return new FieldIcon(options.value); }
+
+      static gridOf(name) {
+        const m = (typeof LED_ICONS !== 'undefined') ? LED_ICONS : {};
+        const key = (typeof ICON_ALIAS !== 'undefined' && ICON_ALIAS[name]) || name;
+        return m[key] || m[name] || '0'.repeat(25);
+      }
+
+      /* solid:選擇器裡要用**不透明**的深色底。
+         積木上是藍色的,半透明黑疊上去剛好;但選擇器的面板是白的,
+         半透明黑變成淺灰,亮著的白燈就整片糊掉 —— 等於看不出是什麼圖案。 */
+      static uri(name, size, solid) {
+        const g = FieldIcon.gridOf(name);
+        const s = size || 40;
+        const cell = (s - 6) / 5;
+        const off = solid ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.18)';
+        let cells = '';
+        for (let i = 0; i < 25; i++) {
+          cells += `<rect x="${(i % 5) * cell + 3}" y="${Math.floor(i / 5) * cell + 3}"`
+            + ` width="${cell - 1.6}" height="${cell - 1.6}" rx="1.5"`
+            + ` fill="${g[i] === '1' ? '#ffffff' : off}"/>`;
+        }
+        const bg = solid ? '#1b1f27' : 'rgba(0,0,0,.34)';
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}">`
+          + `<rect width="${s}" height="${s}" rx="5" fill="${bg}"/>${cells}</svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      doClassValidation_(v) {
+        const name = String(v == null ? '' : v);
+        return FieldIcon.gridOf(name) ? name : null;
+      }
+
+      /* 和指示燈同一個理由:FieldImage 把「值」當成圖片網址,
+         交給 super 會直接拿圖示的名字去當 src,畫出來是破圖。 */
+      doValueUpdate_(v) {
+        this.value_ = v;
+        if (this.imageElement) {
+          this.imageElement.setAttribute('href', FieldIcon.uri(v));
+          this.imageElement.setAttributeNS(
+            Blockly.utils.dom.XLINK_NS, 'xlink:href', FieldIcon.uri(v));
+        }
+      }
+      initView() {
+        super.initView();
+        this.doValueUpdate_(this.value_);
+      }
+      getValue() { return this.value_; }
+
+      showEditor_() {
+        const box = document.createElement('div');
+        box.className = 'bk-icon-picker';
+        const list = (typeof ICON_LIST !== 'undefined') ? ICON_LIST : ['愛心'];
+        list.forEach(name => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'bk-icon-choice' + (name === this.getValue() ? ' on' : '');
+          b.title = name;                      // 認得字的孩子看得到名字
+          const img = document.createElement('img');
+          img.src = FieldIcon.uri(name, 34, true);
+          img.alt = name;
+          b.appendChild(img);
+          b.onclick = () => {
+            this.setValue(name);
+            Blockly.DropDownDiv.hideIfOwner(this);
+          };
+          box.appendChild(b);
+        });
+        Blockly.DropDownDiv.getContentDiv().appendChild(box);
+        Blockly.DropDownDiv.showPositionedByField(this);
+      }
+    }
+    Blockly.FieldIcon = FieldIcon;
+    Blockly.fieldRegistry.register('field_icon', FieldIcon);
+  }
+});
+
+
+/* ============================================================
+   否則如果的 ⊕ / ⊖
+   ────────────────────────────────────────────
+   Blockly 內建的 controls_if 是用**齒輪**改條件數:點開是一個小視窗,
+   裡面要把「否則如果」的小積木拖進一個容器裡 —— 那是給工程師用的,
+   小學生看到只會卡住。MakeCode 是直接在積木上放一顆 ＋ 和一顆 −。
+
+   做法:把內建的 mutator 換掉,改成兩顆按鈕欄位。
+   資料結構完全不動(還是 elseIfCount / hasElse),所以存檔、轉換、
+   判對錯那一端都不受影響。
+   ============================================================ */
+Object.assign(BlocklyBridge, {
+
+  /* 按鈕畫成一個圓圈加號,和 MakeCode 一樣用看的就懂 */
+  plusUri(sign) {
+    const bar = sign === '+'
+      ? '<rect x="9" y="5" width="2" height="10" rx="1" fill="#fff"/>' : '';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">'
+      + '<circle cx="10" cy="10" r="9" fill="rgba(255,255,255,.28)"/>'
+      + '<rect x="5" y="9" width="10" height="2" rx="1" fill="#fff"/>'
+      + bar + '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  },
+
+  /* 換掉內建的齒輪。重複呼叫沒關係。 */
+  patchIfBlock() {
+    if (this._ifPatched) return;
+    this._ifPatched = true;
+    const B = BlocklyBridge;
+
+    const extend = {
+      /* 內建的 mutator 由 Blockly 的 extension 掛上去;這裡在積木建好之後
+         把齒輪拿掉,改掛兩顆按鈕。 */
+      bkAddButtons() {
+        if (this.getField('BK_ADD')) return;
+        this.setMutator(null);           // 把齒輪收起來
+
+        const plus = new Blockly.FieldImage(
+          B.plusUri('+'), 20, 20, '多一個「否則如果」', () => {
+            Blockly.Events.setGroup(true);
+            const n = (this.elseifCount_ || 0) + 1;
+            this.elseifCount_ = n;
+            this.updateShape_();
+            Blockly.Events.setGroup(false);
+          });
+        const minus = new Blockly.FieldImage(
+          B.plusUri('-'), 20, 20, '少一個「否則如果」', () => {
+            if (!(this.elseifCount_ > 0)) return;
+            Blockly.Events.setGroup(true);
+            /* 拿掉之前先把裡面的積木放回工作區 —— 直接刪的話,
+               學生寫在那一條裡面的東西會跟著不見。 */
+            const i = this.elseifCount_;
+            [('IF' + i), ('DO' + i)].forEach(name => {
+              const input = this.getInput(name);
+              const b = input && input.connection && input.connection.targetBlock();
+              if (b) b.unplug(true);
+            });
+            this.elseifCount_ = i - 1;
+            this.updateShape_();
+            Blockly.Events.setGroup(false);
+          });
+
+        /* 放在積木最前面,和 MakeCode 一樣 */
+        const first = this.inputList[0];
+        if (first) {
+          first.insertFieldAt(0, minus, 'BK_SUB');
+          first.insertFieldAt(0, plus, 'BK_ADD');
+        }
+      }
+    };
+
+    const Ctl = Blockly.Blocks.controls_if;
+    if (!Ctl) return;
+    const oldInit = Ctl.init;
+    Ctl.init = function () {
+      oldInit.call(this);
+      Object.assign(this, extend);
+      this.bkAddButtons();
+    };
   }
 });

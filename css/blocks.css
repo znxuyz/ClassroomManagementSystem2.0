@@ -1737,3 +1737,57 @@ select.bk-field { field-sizing: content; }
 }
 
 .bk-else.is-add { display: flex; align-items: center; gap: 6px; }
+
+/* ============================================
+   Blockly 版編輯器的兩個自訂欄位
+   ────────────────────────────────────────────
+   都是點開之後的那個面板。積木上的樣子是 SVG,在 12-blockly.js 裡畫。
+============================================ */
+
+/* 5×5 指示燈:點開之後可以一格一格點 */
+.bk-led-editor {
+  display: grid;
+  grid-template-columns: repeat(5, 30px);
+  gap: 4px;
+  padding: 10px;
+}
+.bk-led-editor .bk-led {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, .28);
+  cursor: pointer;
+}
+.bk-led-editor .bk-led.on { background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, .7); }
+
+/* 圖示:28 個用看的挑。
+   小學生不一定認得「打勾」「困惑」那幾個字,所以畫面上要是圖案本身,
+   名字放在 title(滑過去看得到),不是唯一的辨識方式。 */
+.bk-icon-picker {
+  display: grid;
+  grid-template-columns: repeat(7, 42px);
+  gap: 4px;
+  padding: 10px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.bk-icon-choice {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.bk-icon-choice:hover { background: rgba(255, 255, 255, .12); }
+.bk-icon-choice.on { border-color: var(--gold); }
+.bk-icon-choice img { width: 34px; height: 34px; display: block; }
+
+@media (max-width: 520px) {
+  .bk-icon-picker { grid-template-columns: repeat(5, 40px); }
+}
