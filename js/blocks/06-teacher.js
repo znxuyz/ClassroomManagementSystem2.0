@@ -111,7 +111,7 @@ const BlockTasks = {
   tryRun() {
     const t = this.byId(this.editing);
     if (!t) return;
-    t.solution = BlockEditor.value();
+    t.solution = BlockEdit.value();
     save();
     const paper = BlockJudge.compile(t);
     this._judge = paper.error
@@ -269,7 +269,7 @@ const BlockTasks = {
 
       ${this.renderHints(t)}`;
 
-    BlockEditor.mount('bkEditorHost', {
+    BlockEdit.mount('bkEditorHost', {
       program: t.solution,
       onChange: p => this.onEditorChange(p)
     });
@@ -384,7 +384,7 @@ const BlockTasks = {
         <span class="${r.pass ? 'ok' : 'no'}">${r.pass ? '通過' : BlockJudge.explain(r)}</span>
       </div>
       <div id="bkWorkEditor"></div>`;
-    BlockEditor.mount('bkWorkEditor', { program: w.program, readonly: true });
+    BlockEdit.mount('bkWorkEditor', { program: w.program, readonly: true });
   },
 
   closeWork() { this._viewing = null; this.render(); },

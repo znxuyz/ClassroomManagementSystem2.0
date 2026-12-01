@@ -17,6 +17,7 @@
    最後一條最重要:**同一支程式,用舊模型和轉換過的模型去判,
    結果要一樣**。那才是學生真正會碰到的事。
 ============================================ */
+import { readFileSync } from 'node:fs';
 import { loadPlaywright, openApp, prepare, report } from './lib.mjs';
 
 const chromium = await loadPlaywright();
@@ -206,6 +207,42 @@ ok('按 ＋ 多一條,轉回模型仍然是巢狀的 if(判對錯那一端才認
    r.plusMakesNested === true);
 
 ok('空的工作區就是空的', r.emptyIsEmpty === true);
+
+/* ---------- 開關:預設必須是舊的 ----------
+   五個班一百四十三個學生正在用,新編輯器不可以因為程式推上去就自己生效。 */
+const sw = await page.evaluate(() => {
+  const out = {};
+  try { localStorage.removeItem(BlockEdit.STORAGE); } catch (e) { /* 無痕 */ }
+  out.defaultsOld = BlockEdit.useBlockly();
+  out.available = BlockEdit.available();
+
+  BlockEdit.setBlockly(true);
+  out.canTurnOn = BlockEdit.useBlockly();
+  BlockEdit.setBlockly(false);
+  out.canTurnOff = BlockEdit.useBlockly();
+
+  /* 開關只住在這台裝置,不可以寫進班級資料 ——
+     老師自己試的時候不該影響學生。 */
+  BlockEdit.setBlockly(true);
+  out.inState = JSON.stringify(state).includes('guardian-editor-blockly');
+  BlockEdit.setBlockly(false);
+  return out;
+});
+
+ok('新編輯器載得進來', sw.available === true);
+ok('**預設是舊的** —— 推上去不會自己生效,學生那邊不受影響',
+   sw.defaultsOld === false);
+ok('老師開得起來、也關得掉', sw.canTurnOn === true && sw.canTurnOff === false);
+ok('開關只住在這台裝置,不會寫進班級資料', sw.inState === false);
+
+/* 呼叫端都要走開關,不可以有人直接叫舊的 */
+const srcs = ['../js/blocks/06-teacher.js', '../js/student/06-blocks.js',
+              '../js/student/01-app.js'];
+const stray = srcs.filter(f =>
+  /BlockEditor\.(mount|value)\(/.test(
+    readFileSync(new URL(f, import.meta.url), 'utf8')));
+ok('學生端與老師端都走同一個開關,沒有人繞過去直接叫舊的',
+   stray.length === 0, stray.join(', '));
 
 await close();
 process.exit(report('Blockly 與積木模型的轉換', lines, errors) ? 0 : 1);

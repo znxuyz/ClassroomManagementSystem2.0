@@ -479,9 +479,9 @@ const StudentApp = {
     const host = document.getElementById('bkStuEditor');
     if (!host || host.children.length) return;
     const saved = this.myBlockWork[this.bkTask.id];
-    const keep = (BlockEditor.program && BlockEditor.program.length)
-      ? BlockEditor.value() : ((saved && saved.program) || []);
-    BlockEditor.mount('bkStuEditor', {
+    const keep = (BlockEdit.program() || []).length
+      ? BlockEdit.value() : ((saved && saved.program) || []);
+    BlockEdit.mount('bkStuEditor', {
       program: keep,
       palette: this.bkTask.palette || null,
       onChange: p => { BlockSim.setProgram(p); this.bkResult = null; this.bkSyncButtons(); }

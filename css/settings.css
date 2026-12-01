@@ -203,3 +203,16 @@
   color: var(--ink-muted);
   white-space: nowrap;
 }
+
+/* 積木編輯器的新舊切換(見 js/feature-settings.js) */
+.editor-note {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--ink-soft);
+}
+.editor-pick {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}

@@ -142,12 +142,12 @@ Object.assign(StudentApp, {
     this.render();
     if (!this.bkTask) return;
     const saved = this.myBlockWork[id];
-    BlockEditor.mount('bkStuEditor', {
+    BlockEdit.mount('bkStuEditor', {
       program: (saved && saved.program) || [],
       palette: this.bkTask.palette || null,
       onChange: p => { BlockSim.setProgram(p); this.bkResult = null; this.bkSyncButtons(); }
     });
-    BlockSim.mount('bkStuSim', BlockEditor.value());
+    BlockSim.mount('bkStuSim', BlockEdit.value());
   },
 
   bkClose() {
@@ -166,7 +166,7 @@ Object.assign(StudentApp, {
   bkCheck() {
     const t = this.bkTask;
     if (!t) return;
-    const program = BlockEditor.value();
+    const program = BlockEdit.value();
     const bad = BlockJudge.precheck(program);
     if (bad) { this.bkResult = { kind: 'hint', text: bad }; this.bkSyncButtons(); return; }
 
@@ -188,7 +188,7 @@ Object.assign(StudentApp, {
   async bkSubmit() {
     const t = this.bkTask;
     if (!t) return;
-    const program = BlockEditor.value();
+    const program = BlockEdit.value();
     try {
       await Cloud.saveBlockWork(this.classInfo.classId, Cloud.uid, {
         uid: Cloud.uid,

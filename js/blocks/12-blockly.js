@@ -747,3 +747,53 @@ Object.assign(BlocklyBridge, {
     };
   }
 });
+
+
+/* ============================================================
+   接回系統:一個開關,兩套編輯器
+   ────────────────────────────────────────────
+   Blockly 要接到學生端與老師端,但**預設是關的**。
+
+   理由:這是 863 行的改寫,而五個班、一百四十三個學生正在用。
+   資料模型沒變(轉換層是無損的,見 tests/47),但「好不好用」只有
+   真的上課才知道 —— 先讓老師自己開來試,覺得對了再開給全班。
+
+   開關放在 localStorage(這台裝置的選擇),不寫進班級資料 ——
+   老師在自己的電腦上試,不會影響學生。要全班換的時候再改預設值。
+
+   外面的呼叫端完全不必改:BlockEdit.mount / value 會照開關
+   decide 要掛哪一套。
+   ============================================================ */
+const BlockEdit = {
+  STORAGE: 'guardian-editor-blockly',
+
+  /* 現在用哪一套。沒設定過、或 Blockly 沒載進來,就是舊的。 */
+  useBlockly() {
+    if (typeof Blockly === 'undefined') return false;
+    try { return localStorage.getItem(this.STORAGE) === '1'; }
+    catch (e) { return false; }
+  },
+
+  setBlockly(on) {
+    try {
+      if (on) localStorage.setItem(this.STORAGE, '1');
+      else localStorage.removeItem(this.STORAGE);
+    } catch (e) { /* 無痕模式:這一次有效,下次回到預設 */ }
+  },
+
+  available() { return typeof Blockly !== 'undefined'; },
+
+  mount(el, opt) {
+    return this.useBlockly()
+      ? BlocklyBridge.mount(el, opt)
+      : BlockEditor.mount(el, opt);
+  },
+
+  value() {
+    return this.useBlockly() ? BlocklyBridge.value() : BlockEditor.value();
+  },
+
+  /* 舊編輯器把程式放在 BlockEditor.program;Blockly 放在工作區。
+     外面只想知道「現在編輯器裡是什麼」,所以統一從這裡問。 */
+  program() { return this.value(); }
+};
