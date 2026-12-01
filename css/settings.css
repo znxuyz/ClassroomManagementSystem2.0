@@ -216,3 +216,8 @@
   flex-wrap: wrap;
   margin: 12px 0;
 }
+
+
+/* 新加的面板和下一張卡之間要留空隙 —— .panel-card 自己沒有 margin,
+   靠外層的版面給,而這幾張是直接塞在子分頁下面的。 */
+#editorPanel { margin-bottom: 16px; }

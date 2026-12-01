@@ -41,7 +41,15 @@ export async function openApp(chromium, { width = 1440, height = 900 } = {}) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width, height } });
   const errors = [];
-  page.on('pageerror', e => errors.push('未捕捉例外: ' + e.message));
+  /* 外部 CDN(firebase 的 gstatic、Excel 的 sheetjs)在測試環境連不到。
+     大部分時候那會變成 console 的 net:: 錯誤,被下面那一行濾掉;
+     但偶爾會以「Failed to fetch」的未捕捉例外冒出來 ——
+     同一件事,只是換個形狀,一樣和程式無關。
+     只濾這一句,其他未捕捉例外照樣要算失敗。 */
+  page.on('pageerror', e => {
+    if (/Failed to fetch|NetworkError|ERR_/.test(e.message)) return;
+    errors.push('未捕捉例外: ' + e.message);
+  });
   page.on('console', m => {
     if (m.type() === 'error' && !m.text().includes('net::')) {
       errors.push('console: ' + m.text());
