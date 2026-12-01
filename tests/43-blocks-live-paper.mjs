@@ -57,7 +57,10 @@ const r = await page.evaluate(async () => {
   /* 學生寫了一半的程式 */
   BlockEditor.program = [{ id: 'b1', t: 'on_start', body: [
     { id: 'b2', t: 'show_number', v: 7 }] }];
-  const mine = JSON.stringify(BlockEditor.value());
+  /* x / y 是「放在畫布的哪裡」,不是程式的一部分 —— 比的時候要拿掉 */
+  const noXY = o => JSON.stringify(o, (k, v) =>
+    (k === 'x' || k === 'y') ? undefined : v);
+  const mine = noXY(BlockEditor.value());
   StudentApp.bkResult = { pass: false, steps: [] };
 
   /* 老師改了標題、敘述,而且勾了「圖案自己畫」 */
@@ -71,7 +74,7 @@ const r = await page.evaluate(async () => {
   out.hints = (StudentApp.bkTask.hints || []).length;
   out.drawFree = StudentApp.bkTask.drawFree;
   out.resultCleared = StudentApp.bkResult === null;
-  out.programKept = JSON.stringify(BlockEditor.value()) === mine;
+  out.programKept = noXY(BlockEditor.value()) === mine;
 
   /* 只改敘述、判法沒變的話,上一次的結果不該被清掉 ——
      學生剛按完檢查,畫面上那句回饋不要無緣無故消失 */

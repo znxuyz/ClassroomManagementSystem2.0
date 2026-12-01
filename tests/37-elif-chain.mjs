@@ -94,10 +94,14 @@ const r = await page.evaluate(async () => {
   broken[0].body[1].elseBody[0].body[0].v = 11;
   out.brokenCaught = BlockJudge.runCompiled(paper, broken).pass;
 
-  /* 畫面把這一串拉平之後,value() 吐出來的樹要**原封不動** */
-  const before = JSON.stringify(chain);
+  /* 畫面把這一串拉平之後,value() 吐出來的樹要**原封不動**。
+     x / y 除外 —— 那是「放在畫布的哪裡」,是版面資訊,不是程式
+     (判對錯也不看它,見 tests/49)。 */
+  const noXY = o => JSON.stringify(o, (k, v) =>
+    (k === 'x' || k === 'y') ? undefined : v);
+  const before = noXY(chain);
   BlockEditor.mount(document.createElement('div'), { program: chain });
-  const after = JSON.stringify(BlockEditor.value());
+  const after = noXY(BlockEditor.value());
   out.treeKept = before === after;
   /* 這一串是 if(g=1) → 否則如果(g=2) → 否則,所以**兩塊** if 串在一起
      (最後那個「否則」不是 if,它是最後一塊的 elseBody) */

@@ -55,6 +55,10 @@ const BlockEditor = {
       document.addEventListener('pointerdown', e => this.onPointerDown(e));
       this._wired = true;
     }
+    /* 選取、複製貼上、右鍵選單(見檔案最後面)。
+       和上面那一組一樣只掛一次。 */
+    this.wireEdit();
+    this.sel = null;
   },
 
   ensureIds(list) {
@@ -259,6 +263,9 @@ const BlockEditor = {
     const g = this.drag.ghost;
     g.style.left = (e.clientX - this.drag.offX) + 'px';
     g.style.top = (e.clientY - this.drag.offY) + 'px';
+    // 放開時要知道放在哪裡(見 finishDrag 的自由擺放)
+    this.drag.lastX = e.clientX;
+    this.drag.lastY = e.clientY;
     this.highlightTarget(e.clientX, e.clientY);
   },
 
@@ -291,6 +298,10 @@ const BlockEditor = {
         from = { list: hit.list, index: hit.index };
         hit.list.splice(hit.index, 1);
       }
+      /* 接進別人肚子裡的時候,舊的畫布座標就沒意義了 ——
+         留著的話,之後再拖回畫布會跳回很久以前的位置。 */
+      delete blk.x;
+      delete blk.y;
     } else {
       blk = this.makeBlock(src.t, src.varName);
       if (!blk) return false;
@@ -398,7 +409,25 @@ const BlockEditor = {
       }
     }
 
-    // 沒接到:原本就在樹上的放回去,從面板拖出來的就算了
+    /* 沒接到任何插入點 —— 以前是「放回原位」或「丟掉」,
+       現在是**就放在放開的地方**。這正是老師要的:
+       積木可以散在畫布上,不必排成直直一排。
+
+       運算式(橢圓、六邊形)例外:它一定要塞在某個格子裡才有意義,
+       單獨放在畫布上既不會執行也看不懂,所以照舊放回去。 */
+    if (wasDrag.kind !== 'expr' && this.el) {
+      const work = this.el.querySelector('.bk-work');
+      if (work) {
+        const r = work.getBoundingClientRect();
+        blk.x = Math.max(0, wasDrag.lastX - r.left + work.scrollLeft - wasDrag.offX);
+        blk.y = Math.max(0, wasDrag.lastY - r.top + work.scrollTop - wasDrag.offY);
+        if (!this.program.includes(blk)) this.program.push(blk);
+        this.changed();
+        return;
+      }
+    }
+
+    // 運算式沒接到:原本就在樹上的放回去,從面板拖出來的就算了
     if (from) {
       if (from.slotOf) from.slotOf[from.arg] = blk;
       else from.list.splice(Math.min(from.index, from.list.length), 0, blk);
@@ -520,7 +549,7 @@ const BlockEditor = {
       <div class="bk-editor ${this.readonly ? 'is-readonly' : ''}">
         ${this.readonly ? '' : this.renderPalette()}
         <div class="bk-work">
-          ${this.renderList(this.program, null, 'body')}
+          ${this.renderTop()}
         </div>
       </div>`;
     keep.forEach(([cls, top, left]) => {
@@ -632,6 +661,44 @@ const BlockEditor = {
        「程式裡的某一塊」(那塊根本不在程式裡),整個拖曳就不會發生。
        面板上那一塊只是**圖**,所有互動都由外面那層 .bk-chip 負責。 */
     return html.replace(/\sdata-(id|bk|arg|index|which)="[^"]*"/g, '');
+  },
+
+  /* ---------- 最外層:想放哪就放哪 ----------
+     本來最外層是一個由上往下的清單,積木只能排成直直一排。
+     老師說那和 MakeCode 差太多 —— 真正的 micro:bit 編輯器是一張畫布,
+     事件積木各放各的。
+
+     所以每一塊最外層的積木記住自己的 x / y,畫的時候用絕對定位。
+     沒有座標的(以前存的程式、剛從面板拖出來的)就自動排成一排,
+     所以舊資料照樣打得開。 */
+  AUTO_GAP: 24,
+
+  layout() {
+    let y = 16;
+    (this.program || []).forEach(b => {
+      if (typeof b.x !== 'number' || typeof b.y !== 'number') {
+        b.x = 16;
+        b.y = y;
+      }
+      y = Math.max(y, b.y) + 120 + this.AUTO_GAP;
+    });
+  },
+
+  renderTop() {
+    this.layout();
+    const maxX = Math.max(0, ...(this.program || []).map(b => b.x || 0));
+    const maxY = Math.max(0, ...(this.program || []).map(b => b.y || 0));
+    return (this.program || []).map(b => `
+      <div class="bk-top" data-top="${b.id}"
+           style="left:${Math.max(0, b.x)}px; top:${Math.max(0, b.y)}px">
+        ${this.renderBlock(b)}
+      </div>`).join('')
+      /* 絕對定位的積木撐不開捲動範圍 —— 沒有這塊看不見的墊片,
+         畫布永遠只有最小高度,第二塊積木就被切掉了(踩過)。
+         多留一塊空白,放開的地方永遠有地方可放。 */
+      + `<div class="bk-canvas-pad" style="width:${maxX + 760}px;`
+      + ` height:${maxY + 420}px"></div>`
+      + '<div class="bk-canvas-hint">積木可以放在任何地方</div>';
   },
 
   renderList(list, parentId, which) {
@@ -861,3 +928,172 @@ const BlockEditor = {
     </span>`;
   }
 };
+
+
+/* ============================================================
+   選取、複製、貼上、右鍵選單
+   ────────────────────────────────────────────
+   老師指名要的三件事之一:**可以複製貼上積木**。
+
+   做同一件事做五次(剪刀石頭布那種題目每一支都要擺一塊「顯示指示燈」
+   再點二十五顆燈),沒有複製就是把同樣的動作做五遍。
+
+   鍵盤:Ctrl+C 複製、Ctrl+V 貼上、Delete 刪掉。
+   右鍵:複製 / 刪除 —— 不會用快捷鍵的孩子也要有路可走。
+   ============================================================ */
+Object.assign(BlockEditor, {
+
+  sel: null,         // 選到的那一塊(id)
+  clip: null,        // 剪貼簿(已經去掉 id 的乾淨副本)
+
+  select(id) {
+    this.sel = id || null;
+    if (!this.el) return;
+    this.el.querySelectorAll('.bk-blk.is-sel')
+      .forEach(n => n.classList.remove('is-sel'));
+    if (!id) return;
+    const n = this.el.querySelector(`.bk-blk[data-id="${id}"]`);
+    if (n) n.classList.add('is-sel');
+  },
+
+  /* 去掉 id 的乾淨副本。id 要重發 —— 原樣複製的話兩塊會共用同一個 id,
+     之後點哪一塊都會找到同一個,改一邊另一邊跟著變。 */
+  cloneClean(blk) {
+    const strip = b => {
+      const out = {};
+      Object.keys(b).forEach(k => {
+        if (k === 'id') return;
+        const v = b[k];
+        if (Array.isArray(v)) out[k] = v.map(strip);
+        else if (v && typeof v === 'object' && v.t) out[k] = strip(v);
+        else out[k] = v;
+      });
+      return out;
+    };
+    return strip(blk);
+  },
+
+  copy() {
+    if (!this.sel) return false;
+    const hit = this.find(this.sel);
+    if (!hit) return false;
+    this.clip = this.cloneClean(hit.block);
+    toast('已複製');
+    return true;
+  },
+
+  /* 貼在原來那一塊的右下方一點點 —— 疊在正上方的話,
+     學生會以為沒有反應(兩塊完全重合,看起來只有一塊)。 */
+  paste() {
+    if (!this.clip || this.readonly) return false;
+    const blk = JSON.parse(JSON.stringify(this.clip));
+    this.ensureIds([blk]);
+
+    const base = this.sel && this.find(this.sel);
+    const ref = base && !base.slotOf
+      ? (this.program.find(b => b.id === this.sel) || null) : null;
+    blk.x = (ref && typeof ref.x === 'number' ? ref.x : 24) + 28;
+    blk.y = (ref && typeof ref.y === 'number' ? ref.y : 24) + 28;
+
+    /* 運算式不能單獨放在畫布上(它一定要塞在某個格子裡),
+       所以貼出來的是一塊最外層積木時才放得了。 */
+    const d = blockDef(blk.t);
+    if (d && d.kind === 'expr') { toast('這一塊要拖進格子裡才有用'); return false; }
+
+    this.program.push(blk);
+    this.changed();
+    this.select(blk.id);
+    return true;
+  },
+
+  removeSelected() {
+    if (!this.sel || this.readonly) return false;
+    this.removeBlock(this.sel);
+    this.sel = null;
+    return true;
+  },
+
+  /* ---------- 右鍵選單 ---------- */
+  closeMenu() {
+    const m = document.getElementById('bkMenu');
+    if (m) m.remove();
+  },
+
+  showMenu(x, y, id) {
+    this.closeMenu();
+    this.select(id);
+    const m = document.createElement('div');
+    m.id = 'bkMenu';
+    m.className = 'bk-menu';
+    m.innerHTML = `
+      <button type="button" data-do="copy">複製</button>
+      <button type="button" data-do="paste" ${this.clip ? '' : 'disabled'}>貼上</button>
+      <button type="button" data-do="del">刪除</button>`;
+    m.style.left = x + 'px';
+    m.style.top = y + 'px';
+    m.addEventListener('pointerdown', e => e.stopPropagation());
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-do]');
+      if (!b) return;
+      if (b.dataset.do === 'copy') { this.copy(); this.paste(); }
+      if (b.dataset.do === 'paste') this.paste();
+      if (b.dataset.do === 'del') this.removeSelected();
+      this.closeMenu();
+    });
+    document.body.appendChild(m);
+
+    // 把選單移進畫面內
+    const r = m.getBoundingClientRect();
+    if (r.right > innerWidth) m.style.left = (innerWidth - r.width - 8) + 'px';
+    if (r.bottom > innerHeight) m.style.top = (innerHeight - r.height - 8) + 'px';
+  },
+
+  /* ---------- 掛事件 ----------
+     mount() 裡那一組只掛一次(_wired),所以這一組也放在同一個地方。 */
+  wireEdit() {
+    if (this._editWired) return;
+    this._editWired = true;
+
+    document.addEventListener('pointerdown', e => {
+      if (!e.target.closest('#bkMenu')) this.closeMenu();
+      if (!this.el || !this.el.contains(e.target)) return;
+      const b = e.target.closest('.bk-blk');
+      this.select(b ? b.dataset.id : null);
+    });
+
+    document.addEventListener('contextmenu', e => {
+      if (!this.el || !this.el.contains(e.target) || this.readonly) return;
+      const b = e.target.closest('.bk-blk');
+      if (!b) return;
+      e.preventDefault();
+      this.showMenu(e.clientX, e.clientY, b.dataset.id);
+    });
+
+    document.addEventListener('keydown', e => {
+      if (!this.el || this.readonly) return;
+      /* 正在格子裡打字的時候不要搶快捷鍵 —— 在數字格按 Ctrl+C
+         應該是複製那個數字,不是複製整塊積木。 */
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'
+                || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      // 滑鼠不在編輯器上就不要攔(同一頁可能還有別的東西)
+      if (!this._hover) return;
+
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (ctrl && (e.key === 'c' || e.key === 'C')) {
+        if (this.copy()) e.preventDefault();
+      } else if (ctrl && (e.key === 'v' || e.key === 'V')) {
+        if (this.paste()) e.preventDefault();
+      } else if (ctrl && (e.key === 'd' || e.key === 'D')) {
+        // MakeCode 的「再來一塊」:複製並貼上
+        if (this.copy()) { this.paste(); e.preventDefault(); }
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (this.removeSelected()) e.preventDefault();
+      }
+    });
+
+    document.addEventListener('pointerover', e => {
+      this._hover = !!(this.el && this.el.contains(e.target));
+    });
+  }
+});

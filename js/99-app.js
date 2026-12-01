@@ -43,5 +43,18 @@ document.addEventListener('DOMContentLoaded', () => {
   /* 「我在跑的是不是最新版」。學生模擬的 iframe 不必查 ——
      它和父視窗是同一份 index.html,查了只會跳兩次提示。 */
   if (typeof Version !== 'undefined') Version.start();
+
+  /* 積木的解答是停手 1.2 秒才存的(見 BlockTasks.saveSoon)。
+     關頁面或切到別的分頁時,那一筆還沒存的要先送出去。
+     visibilitychange 比 beforeunload 可靠 —— 手機上關分頁常常
+     不會觸發 beforeunload。 */
+  const flush = () => {
+    if (typeof BlockTasks !== 'undefined' && BlockTasks.flushSave) BlockTasks.flushSave();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flush();
+  });
+  window.addEventListener('pagehide', flush);
+
   Session.boot();
 });

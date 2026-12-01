@@ -146,10 +146,10 @@
   --bk-canvas: var(--paper);
 }
 
+/* 工作區是一張畫布,不是一個由上往下的清單 ——
+   最外層的積木各有自己的座標(見 BlockEditor.renderTop)。 */
 .bk-work {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  position: relative;
   min-height: 220px;
   max-height: 62vh;
   overflow: auto;
@@ -1791,3 +1791,59 @@ select.bk-field { field-sizing: content; }
 @media (max-width: 520px) {
   .bk-icon-picker { grid-template-columns: repeat(5, 40px); }
 }
+
+
+/* ---------- 畫布上的一塊(最外層) ---------- */
+.bk-top {
+  position: absolute;
+  /* 寬度由內容決定,不要被畫布撐開 */
+  width: max-content;
+}
+.bk-canvas-pad {
+  pointer-events: none;
+}
+.bk-canvas-hint {
+  position: sticky;
+  float: right;
+  right: 10px;
+  bottom: 8px;
+  font-size: 11px;
+  color: var(--ink-muted);
+  pointer-events: none;
+  opacity: .7;
+}
+
+/* ---------- 選到的那一塊 ---------- */
+.bk-blk.is-sel {
+  outline: 3px solid var(--gold);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+/* ---------- 右鍵選單 ----------
+   快捷鍵不是每個孩子都會用,所以同樣的事要有一條用點的路。 */
+.bk-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 120px;
+  padding: 4px;
+  border-radius: var(--r-tile);
+  background: var(--paper);
+  border: 1px solid var(--paper-shadow);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .2);
+}
+.bk-menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.bk-menu button:hover:not(:disabled) { background: var(--paper-shadow); }
+.bk-menu button:disabled { opacity: .4; cursor: default; }

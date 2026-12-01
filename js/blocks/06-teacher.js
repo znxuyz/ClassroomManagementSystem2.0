@@ -63,6 +63,7 @@ const BlockTasks = {
   },
 
   closeEdit() {
+    this.flushSave();          // 還沒存的先存掉,不然最後那幾下會不見
     this.editing = null;
     this.render();
   },
@@ -128,6 +129,29 @@ const BlockTasks = {
     BlockSim.setProgram(program);
     // 改了答案,剛才那次試跑就不算數了
     this._judge = null;
+    this.saveSoon();
+  },
+
+  /* 存檔要等他停手再做。
+     每挪一塊積木就存一次的代價不只是一次雲端寫入 ——
+     save() 會把**所有開放中的題目重新編譯一遍考卷**(每題三種亂數、
+     每種跑十步),題目一多就會卡,拖曳起來一頓一頓的。
+     老師說的「一直刷新畫面」就是這個。
+
+     1.2 秒:比一般人調整積木的停頓長,又短到離開頁面前一定存得到。 */
+  SAVE_WAIT: 1200,
+
+  saveSoon() {
+    clearTimeout(this._saveT);
+    this._saveT = setTimeout(() => { this._saveT = null; save(); }, this.SAVE_WAIT);
+  },
+
+  /* 還沒存的先存掉。離開題目、切分頁、關頁面之前都要叫一次 ——
+     不然最後那幾下編輯會不見。 */
+  flushSave() {
+    if (!this._saveT) return;
+    clearTimeout(this._saveT);
+    this._saveT = null;
     save();
   },
 
@@ -466,7 +490,12 @@ Object.assign(BlockTasks, {
     }
   },
 
-  reset() { this._lastPublished = null; this.editing = null; this._judge = null; }
+  reset() {
+    this.flushSave();
+    this._lastPublished = null;
+    this.editing = null;
+    this._judge = null;
+  }
 });
 
 /* 切到這一頁時才畫(和其他頁一樣的規矩) */
