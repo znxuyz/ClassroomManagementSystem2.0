@@ -10,6 +10,19 @@ function renderSettings() {
   renderThemeChoice();
   if (typeof renderDriveSettings === 'function') renderDriveSettings();
   if (typeof renderEditorChoice === 'function') renderEditorChoice();
+  if (typeof renderVersion === 'function') renderVersion();
+}
+
+/* 版本。程式修好了卻沒生效的時候,這一行是唯一看得出原因的東西。 */
+function renderVersion() {
+  const box = document.getElementById('verBox');
+  if (!box || typeof Version === 'undefined') return;
+  Version.describe().then(text => {
+    box.innerHTML = escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      + (text.includes('舊版')
+          ? ' <button class="btn btn-accent btn-small" onclick="Version.update()">立刻更新</button>'
+          : '');
+  });
 }
 
 /* ============================================

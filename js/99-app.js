@@ -40,5 +40,8 @@ document.addEventListener('DOMContentLoaded', () => {
   /* 學生模擬模式:這一份 index.html 是被老師那一頁用 iframe 載進來的,
      不要去連雲端、不要跑登入流程 —— 資料會由父視窗送進來。 */
   if (StudentPreviewFrame.isPreview()) { StudentPreviewFrame.boot(); return; }
+  /* 「我在跑的是不是最新版」。學生模擬的 iframe 不必查 ——
+     它和父視窗是同一份 index.html,查了只會跳兩次提示。 */
+  if (typeof Version !== 'undefined') Version.start();
   Session.boot();
 });

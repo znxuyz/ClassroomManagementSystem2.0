@@ -1332,6 +1332,10 @@
 
       <div id="setLookSubView" class="sub-view">
       <!-- 積木編輯器:新舊兩套,預設是舊的(見 js/blocks/12-blockly.js) -->
+      <div class="panel-card" id="verPanel">
+        <div class="panel-title">版本</div>
+        <div id="verBox" class="editor-note">檢查中…</div>
+      </div>
       <div class="panel-card" id="editorPanel">
         <div class="panel-title">積木冒險的編輯器</div>
         <div id="editorBox"></div>
@@ -1425,6 +1429,7 @@
 <!-- 應用程式邏輯(載入順序很重要) -->
 <script src="js/00a-projects.js?v=20261130a"></script>
 <script src="js/00d-quota.js?v=20261130a"></script>
+<script src="js/00e-version.js?v=20261130a"></script>
 <script src="js/00-firebase.js?v=20261130a"></script>
 <script src="js/00b-session.js?v=20261130a"></script>
 <script src="js/00c-auth-ui.js?v=20261130a"></script>
