@@ -170,7 +170,14 @@ Object.assign(StudentApp, {
     const bad = BlockJudge.precheck(program);
     if (bad) { this.bkResult = { kind: 'hint', text: bad }; this.bkSyncButtons(); return; }
 
-    const r = BlockJudge.runCompiled({ script: t.script, expect: t.expect }, program);
+    /* **整份考卷都要傳進去。**
+       這裡本來是自己重組一份 { script, expect } —— 結果把 drawFree、
+       expectAll、seeds 全部丟掉了:
+         · drawFree 沒了 → 「圖案自己畫」完全沒生效。橫幅照樣顯示
+           (那是讀題目畫的),但判定嚴格比對每一張圖,學生畫得再對也過不了。
+         · expectAll / seeds 沒了 → 只用一種亂數判,少寫一支的作品會矇混過關。
+       老師改的設定要生效,就不能在這裡挑欄位。 */
+    const r = BlockJudge.runCompiled(t, program);
     const stars = starsFor(t, program, {
       pass: r.pass, hintsUsed: this.bkHints,
       hintFree: this.bkHintFree(t.id), limitBonus: this.bkLimitBonus(t.id) });
