@@ -68,7 +68,7 @@ const PetRoom = {
   /* 守護獸站哪裡。相機在正中央,所以**不能是 (0,0)** ——
      那是鏡頭所在的位置,牠會糊在臉上。放在面向書桌那一側的中距離,
      一進房間就看得到牠,而且不會擋住桌上那台電腦。 */
-  petSpot: { x: 0.85, y: 1.45 },
+  petSpot: { x: 0.9, y: 2.7 },
   el: null,
   editing: false,
   _drag: null,
@@ -99,7 +99,10 @@ const PetRoom = {
         && data.stations[0].frames.length && data.ref) {
       this.meta = data;
       this.station = 0;
-      this.frame = Math.floor((data.stations[0].frames.length - 1) / 2);   // 從正面開始
+      /* 一進來面向書桌那一面(第 0 格:窗戶、書桌、電腦都在這裡),
+         守護獸就站在前面。以前從第 8 格開始,而守護獸站在背後 ——
+         牠會走、會被收起來之後,一進房間就看不到牠了。 */
+      this.frame = 0;
       this.items = (typeof window !== 'undefined' && window.PET_ROOM_ITEMS) || [];
       this.styles = (typeof window !== 'undefined' && window.PET_ROOM_STYLES) || [];
       if (!this.styleById(this.style) && this.styles.length) {
@@ -213,7 +216,10 @@ const PetRoom = {
     const c = f.cam;
     const d = Math.hypot(c[0] - x, c[1] - y, c[2]);
     const ref = this.meta.ref;
-    const d0 = Math.hypot(c[0], c[1] - ref.x, c[2]);
+    /* 參考距離是「**正中央**的相機到參考位置」—— 家具是在那裡算的。
+       用現在這個站點的相機去算的話,走到別的站點之後
+       所有東西都會被放大一倍(站點 3 到參考位置有 4.6 公尺)。 */
+    const d0 = Math.hypot(ref.x, c[2]);
     return d0 / Math.max(0.35, d);     // 太靠近鏡頭的話會爆掉,夾一下
   },
 
@@ -262,8 +268,13 @@ const PetRoom = {
   },
 
   /* 守護獸只要離**現在的鏡頭**夠遠:牠會走,而站點是空地,
-     走過別的站點沒有關係。太近的話牠會大到蓋滿整個畫面。 */
-  PET_R: 1.2,
+     走過別的站點沒有關係。
+
+     為什麼是 1.9 公尺:鏡頭只往下壓 10 度,寬螢幕上畫面的下緣大約是
+     往下 30 度 —— 站得比 2.5 公尺近,腳就跑到畫面外面,看起來是一隻
+     大到蓋滿畫面、又被切掉一半的獸(老師的截圖就是這樣)。
+     再近一點的部分交給 keepPetInView() 自動往下看。 */
+  PET_R: 1.9,
   PET_H: 1.1,
 
   clampPet(p) {
@@ -349,6 +360,7 @@ const PetRoom = {
     this.el = document.getElementById('petRoom');
     if (!this.el) return;
     this.place();
+    this.keepPetInView();
     this.wire();
   },
 
@@ -685,7 +697,21 @@ const PetRoom = {
     this.petSpot = next;
     this.place();
     if (fb || lr) this.follow();
+    this.keepPetInView();
     return true;
+  },
+
+  /* 守護獸的腳要在畫面裡。走近的時候鏡頭自動往下看(只往下,不往上拉 ——
+     學生自己抬頭看天花板的時候不要被拉回來)。 */
+  keepPetInView() {
+    const b = this.box();
+    const f = this.cur();
+    if (!b || !b.slack || !this.el) return;
+    if (this.behind(f, this.petSpot.x, this.petSpot.y)) return;
+    const ch = this.el.clientHeight || 1;
+    const s = this.toScreen(f, this.petSpot.x, this.petSpot.y);
+    const want = (ch * 0.94 - (ch - b.h) / 2 - s.y * b.h) / b.slack;
+    if (want < this.pan) this.setPan(Math.max(-1, want));
   },
 
   /* 守護獸走到畫面邊緣時鏡頭跟著轉一格。
@@ -739,9 +765,10 @@ const PetRoom = {
     if (Math.hypot(pet.x - st.x, pet.y - st.y) < this.PET_R + 0.05) {
       this.petSpot = this.clampPet(pet);
       const a = (this.cur().angle || 0) * Math.PI / 180;
-      this.petGo(st.x - Math.sin(a) * 1.8, st.y + Math.cos(a) * 1.8);
+      this.petGo(st.x - Math.sin(a) * 2.6, st.y + Math.cos(a) * 2.6);
     }
     this.place();
+    this.keepPetInView();
     this.preload();
     if (this.onFrame) this.onFrame(this.frame);
     return true;

@@ -418,7 +418,9 @@ const w = await page.evaluate(async () => {
     err = Math.max(err, Math.hypot(back.x - p[0], back.y - p[1]));
   }
   out.roundTrip = err;
-  /* 站點本身投影到畫面上是鏡頭腳下 → 在相機正下方的話是畫面外 */
+  /* 同樣的距離、不同的站點,大小要一樣(縮放的基準是正中央那台相機) */
+  out.sameSize = Math.abs(PetRoom.scaleAt(stations[0].frames[0], 0, 2.5)
+                          - PetRoom.scaleAt(stations[3].frames[0], 0, 0.1));
   out.newPaths = PetRoom.shellSrc('wood', 3, 2);
 
   const host = document.createElement('div');
@@ -511,6 +513,8 @@ const w = await page.evaluate(async () => {
 
 ok('站點不在正中央時,擺上去再算回來也回到同一點',
    w.roundTrip < 1e-6, w.roundTrip.toExponential(1));
+ok('走到別的站點,同樣距離的東西一樣大(不會被放大一倍)',
+   w.sameSize < 1e-9, w.sameSize.toExponential(1));
 ok('每一個站點各有一疊圖', w.newPaths === 'assets/room/shells/wood/2/03.webp', w.newPaths);
 ok('家具不能壓在任何一個站點上(走過去會糊在臉上)',
    w.itemOffStations >= 1.09, w.itemOffStations.toFixed(2));
@@ -519,7 +523,7 @@ ok('看得到前面的腳印,背後的與自己腳下的不畫',
 ok('腳印是按鈕,而且有說明(鍵盤和報讀器都用得到)', w.spotIsButton);
 ok('點地板,守護獸就走到那裡', w.petArrived < 0.05, w.petArrived.toFixed(3));
 ok('叫牠走到鏡頭腳下,牠會停在外面(太近會蓋滿整個畫面)',
-   w.petKeptAway >= 1.19, w.petKeptAway.toFixed(2));
+   w.petKeptAway >= 1.89, w.petKeptAway.toFixed(2));
 ok('守護獸走不出房間', w.petInRoom <= 4.5, w.petInRoom.toFixed(2));
 ok('W 是往前走(鏡頭看出去的方向)', w.wForward > 0.5, w.wForward.toFixed(2));
 ok('D 是往畫面的右邊走', w.dRight > 0.5, w.dRight.toFixed(2));
@@ -530,7 +534,7 @@ ok('點腳印就走到那個站點', w.went === true && w.station === 1);
 ok('走過去之後還是看著同一個方向,而且通知外面(電腦熱區要跟著換)',
    w.keptHeading === true);
 ok('走過去之後換成那個站點的圖', /shells\/wood\/1\/01\.webp$/.test(w.bgPath), w.bgPath);
-ok('守護獸剛好站在那個站點上的話會讓開', w.petMovedOff >= 1.19, w.petMovedOff.toFixed(2));
+ok('守護獸剛好站在那個站點上的話會讓開', w.petMovedOff >= 1.89, w.petMovedOff.toFixed(2));
 ok('站到那裡之後,那裡的腳印收起來', w.selfSpotHidden === true);
 ok('走到自己站的地方、或不存在的站點,什麼都不做', w.goSame === false && w.goBad === false);
 ok('擺設模式下腳印收起來(點地板是在搬家具)', w.spotsHiddenEditing === true);

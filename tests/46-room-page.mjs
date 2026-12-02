@@ -156,6 +156,21 @@ ok('房間轉動時電腦跟著走,轉到背後就整個收起來',
    不直接呼叫 petGo / go —— 那樣測不到中間「點一下 vs 拖曳」的判斷,
    也測不到腳印按鈕有沒有真的接上。踩過一次:測試直接呼叫底層,
    學生按的那顆按鈕卻把設定丟掉了,活了四天。 */
+/* 一進房間就要看得到牠,而且腳在畫面裡。
+   踩過兩次:一開始的方向背對著牠(會走之後背後的東西要收起來,
+   於是一進來就找不到牠);站得太近,腳在畫面外,只剩一顆大頭蓋滿畫面。 */
+const first = await f().evaluate(() => {
+  const pet = document.getElementById('roomPet');
+  const room = document.getElementById('petRoom');
+  return { hidden: pet.style.visibility === 'hidden',
+           feet: parseFloat(pet.style.top), h: room.clientHeight,
+           tall: parseFloat(pet.style.getPropertyValue('--h')) };
+});
+ok('一進房間就看得到守護獸', first.hidden === false);
+ok('牠的腳在畫面裡(不是一顆被切掉的大頭)',
+   first.feet <= first.h && first.tall < first.h * 0.8,
+   `腳 ${Math.round(first.feet)} / 畫面 ${first.h},身高 ${Math.round(first.tall)}`);
+
 const wk = await f().evaluate(async () => {
   StudentApp.closePc();
   PetRoom.show(0);
