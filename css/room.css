@@ -142,12 +142,10 @@
   position: absolute;
   will-change: transform;
 }
+/* 位置與大小由 box 給(見 feature-petroom.js):圖是裁過的,
+   拉滿整格的話家具會變形,而且站錯地方。 */
 .room-item-img {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
   opacity: 0;
 }
 .room-item-img.on { opacity: 1; }

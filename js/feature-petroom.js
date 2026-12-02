@@ -272,11 +272,18 @@ const PetRoom = {
     if (!it) return '';
     /* 一件家具**一張圖**。相機站在房間正中央,看出去永遠是同一側
        對著自己,所以同一張搬到哪一格、哪個位置都還是對的。
-       (相機在外面繞圈的那一版做不到,那時一件家具要存一整圈。) */
+       (相機在外面繞圈的那一版做不到,那時一件家具要存一整圈。)
+
+       圖是**裁過**的(整張畫面幾乎都是透明的,留著只是浪費)。
+       box 記著那一塊原本在畫面的哪個位置,照著擺回去就和沒裁一樣 ——
+       不照著擺的話會被拉滿整格,家具又變形又站錯地方。 */
+    const b = it.box || [0, 0, 1, 1];
     return `
       <div class="room-item" data-idx="${i}" title="${escapeHtml(it.name)}">
         <img class="room-item-img on" alt="${escapeHtml(it.name)}"
              draggable="false"
+             style="left:${b[0] * 100}%;top:${b[1] * 100}%;
+                    width:${b[2] * 100}%;height:${b[3] * 100}%"
              src="${this.BASE}items/${escapeHtml(p.id)}/00.webp" />
       </div>`;
   },

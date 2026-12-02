@@ -95,6 +95,12 @@ if (existsSync(ITEMS)) {
     !existsSync(new URL('../assets/room/items/' + i.id + '/00.webp', import.meta.url)));
   ok('每一件家具的圖都算好了', missing.length === 0,
      missing.map(i => i.id).join(','));
+  /* 裁過的圖要帶著「原本在畫面的哪一塊」,不然擺回去會變形又站錯地方。
+     一件一張,所以 box 是一組四個數字 —— 不是一個角度一組。 */
+  ok('每一件都只有一張圖,而且記著它原本在畫面的哪一塊',
+     list.every(i => Array.isArray(i.box) && i.box.length === 4
+                     && i.box.every(v => typeof v === 'number')),
+     JSON.stringify((list[0] || {}).box));
 } else {
   ok('家具型錄有名稱、說明與兩種價錢', false, '還沒算圖');
 }

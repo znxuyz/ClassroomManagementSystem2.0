@@ -373,8 +373,8 @@ const StudentApp = {
     const pending = this.quizzes.filter(q => !this.submissions[q.id]).length;
     const s = this.student;
 
-    /* 守護獸這一頁改成全螢幕的房間:頁首、分頁列、下面那一長條
-       全部收起來,換成兩塊懸浮的 UI(見 js/student/09-room-hud.js)。
+    /* 守護獸這一頁是全螢幕的房間:頁首和下面那一長條收起來,
+       只留左邊那條選單(見 js/student/09-room-hud.js)。
        房間還沒放進來(老師還沒 git pull)就退回原本的版面 ——
        沒有房間的全螢幕畫面是一片空白。 */
     if (this.tab === 'pet' && this.student && this.student.pet
@@ -416,8 +416,8 @@ const StudentApp = {
   },
 
   /* ---------- 全螢幕的房間 ----------
-     這一頁刻意**不要**頁首和分頁列 —— 它們會把房間壓成一條細縫,
-     而房間才是這一頁唯一要看的東西。去別的地方走下面那一排圓鈕。 */
+     這一頁刻意**不要**頁首 —— 它會把房間壓成一條細縫,而房間才是
+     這一頁唯一要看的東西。去別的地方走左邊那條選單,和其他頁同一條。 */
   renderRoomPage(pending) {
     const s = this.student;
     document.getElementById('studentView').innerHTML = `
