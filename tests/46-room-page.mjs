@@ -123,15 +123,34 @@ ok('**拖著轉房間不會誤觸** —— 不然每轉一次就跳一個視窗�
    b.afterDrag === false);
 ok('原地點一下會開', b.afterTap === true);
 
+/* 電腦的熱區是**算出來的**:desk 是圖上的比例,而圖會放大到蓋滿容器、
+   還會因為上下看而上下滑動。算錯的話點的位置會和看到的差一截。
+
+   轉頭之後有兩種正確結果:書桌還看得到就要移位置,轉到背後去就要
+   整個收起來(不收的話畫面邊緣會有一塊看不見卻點得到的東西)。 */
 const c = await f().evaluate(() => {
-  const before = document.getElementById('roomPc').getBoundingClientRect().left;
   StudentApp.closePc();
-  PetRoom.show(PetRoom.meta.frames.length - 1);
-  const after = document.getElementById('roomPc').getBoundingClientRect().left;
-  return { before: Math.round(before), after: Math.round(after) };
+  const el = () => document.getElementById('roomPc');
+  const read = () => ({ hidden: el().style.display === 'none',
+                        left: Math.round(el().getBoundingClientRect().left),
+                        top: Math.round(el().getBoundingClientRect().top) });
+  PetRoom.show(0);
+  PetRoom.setPan(0);
+  const before = read();
+  PetRoom.show(1);
+  const turned = read();
+  PetRoom.show(0);
+  PetRoom.setPan(-1);
+  const panned = read();
+  PetRoom.setPan(0);
+  return { before, turned, panned };
 });
-ok('房間轉動時電腦跟著走(不然點的位置會和看到的差一截)',
-   c.before !== c.after, `${c.before} → ${c.after}`);
+ok('上下看的時候電腦也跟著走(熱區是算出來的,不是固定的百分比)',
+   !c.panned.hidden && c.panned.top !== c.before.top,
+   c.before.top + ' → ' + c.panned.top);
+ok('房間轉動時電腦跟著走,轉到背後就整個收起來',
+   c.turned.hidden || c.turned.left !== c.before.left,
+   c.turned.hidden ? '收起來了' : `${c.before.left} → ${c.turned.left}`);
 
 /* ---------- 電腦視窗的三個分頁 ---------- */
 const d = await f().evaluate(() => {
@@ -183,8 +202,11 @@ const e = await f().evaluate(() => {
   PetRoom.meta = false;
   StudentApp.render();
   const out = {
+    /* 退回去的樣子:不是全螢幕房間,而是原本那個有內容區的版面。
+       頁首已經不存在了(全站共用左邊那條選單),所以看的是內容區。 */
     fellBack: !document.querySelector('.room-page')
-      && !!document.querySelector('.student-header')
+      && !!document.querySelector('.student-main')
+      && !!document.querySelector('.side-rail')
   };
   PetRoom.meta = keep;
   StudentApp.render();

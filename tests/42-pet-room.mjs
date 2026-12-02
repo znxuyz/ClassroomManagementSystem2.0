@@ -1,7 +1,7 @@
 /* ============================================
-   守護獸的房間(2.5D)+ 可以擺的家具
+   守護獸的房間:站在裡面環顧四周 + 可以擺的家具
    ────────────────────────────────────────────
-   房間是 Blender 預先算好的一圈圖,拖曳換圖。守護獸是那 32 張插畫,
+   相機站在房間正中央原地轉一圈,每個角度一張圖。守護獸是那 32 張插畫,
    家具也是預先算好的圖。要讓它成立,只有一件事真的難:
 
      **2D 的東西要真的待在 3D 的地板上。**
@@ -10,7 +10,16 @@
    算圖時從相機矩陣精確取出來(room-data.js 裡的 H)。這一套就是在盯
    那個矩陣有沒有被正確使用 —— 算錯的話家具會黏在手指旁邊而不是地板上。
 
-   盯的事:
+   搬進房間裡之後多了四件只會在這個做法下出事的:
+
+     · 圖會放大到蓋滿容器,**所以 0~1 不等於容器的百分比**。
+       直接當百分比用的話,家具會整排離開地板浮在半空中。
+     · 轉動會繞回來。轉到最後一格卻停住,學生會以為卡住了。
+     · 中間不能擺東西 —— 相機就站在那裡,擺上去會糊在鏡頭上。
+     · 轉到背後的東西要收起來。單應矩陣對相機後面的點照樣算得出
+       一個座標,那個座標是鏡像的,畫出來是一件憑空黏在牆上的家具。
+
+   原本就在盯的:
      1. 兩個方向都要準:擺上去 → 拖走 → 再算回來,要回到同一點
      2. 轉動時東西跟著走,站得越遠畫得越小
      3. 近的要蓋住遠的(不然守護獸會站在睡墊後面卻畫在上面)
@@ -35,9 +44,22 @@ if (existsSync(META)) {
   const m = JSON.parse(readFileSync(META, 'utf8'));
   const good = m.frames.every(f =>
     Array.isArray(f.H) && f.H.length === 3 && f.H.every(r => r.length === 3)
-    && Array.isArray(f.cam) && f.cam.length === 3 && f.unit0 > 0);
+    && Array.isArray(f.cam) && f.cam.length === 3 && f.unit > 0);
   ok('算好的 room.json 每一格都有相機矩陣與縮放基準',
-     m.frames.length >= 3 && good, m.frames.length + ' 格');
+     m.frames.length >= 8 && good, m.frames.length + ' 格');
+  ok('家具是在一個參考位置算的,而且那個位置一起存下來了 —— '
+     + '少了它,家具只能擺在房間正中央(那是鏡頭所在的位置)',
+     !!(m.ref && m.ref.x > 0 && m.ref.unit > 0
+        && Array.isArray(m.ref.screen) && m.ref.screen.length === 2));
+  ok('算出來的畫面比要顯示的高,多出來的留給上下看',
+     m.view > 0.3 && m.view < 1, String(m.view));
+  /* 這兩個是「站在房間裡」的定義。視野太窄會像從管子裡看出去,
+     相機不在房間裡就又變回在外面看娃娃屋了。 */
+  ok('視野是廣角(站在房間裡要看得寬)', m.fov >= 60 && m.fov <= 90, m.fov + '°');
+  ok('相機**站在房間裡面**,而且在人的視線高度',
+     Math.hypot(m.frames[0].cam[0], m.frames[0].cam[1]) < m.room / 2 - 1
+     && m.frames[0].cam[2] > 1 && m.frames[0].cam[2] < 2,
+     m.frames[0].cam.join(', '));
   ok('每一種房間風格的圖都算好了', (() => {
     const src = readFileSync(new URL('../assets/room/shells-data.js', import.meta.url), 'utf8');
     const styles = JSON.parse(src.slice(src.indexOf('['), src.lastIndexOf(']') + 1));
@@ -46,11 +68,17 @@ if (existsSync(META)) {
         existsSync(new URL(`../assets/room/shells/${st.id}/${String(i).padStart(2, '0')}.webp`,
                            import.meta.url))));
   })());
-  // 相機真的有繞 —— 每一格都一樣的話就是沒在轉
-  const xs = m.frames.map(f => f.cam[0]);
-  ok('相機真的繞了一圈(不是每一格都同一個位置)',
-     Math.max(...xs) - Math.min(...xs) > 1,
-     xs.map(v => v.toFixed(1)).join(' '));
+  /* 相機**不可以移動** —— 這一版是站在原地轉頭,不是繞著房間走。
+     會動的話走到牆邊就會穿出去,而且家具一張圖就不夠用了。 */
+  const moved = Math.max(...m.frames.map(f =>
+    Math.hypot(f.cam[0] - m.frames[0].cam[0], f.cam[1] - m.frames[0].cam[1])));
+  ok('相機站在原地沒有移動(是轉頭,不是繞著房間走)', moved < 1e-6,
+     moved.toExponential(1));
+  // 但角度要真的轉完一圈
+  const angs = m.frames.map(f => f.angle);
+  ok('而且角度轉完一整圈(可以一直轉下去)',
+     Math.max(...angs) - Math.min(...angs) > 300,
+     angs[0] + '° → ' + angs[angs.length - 1] + '°');
 } else {
   ok('算好的 room.json 每一格都有相機矩陣與縮放基準', false, '還沒算圖');
 }
@@ -77,28 +105,44 @@ if (existsSync(ITEMS)) {
    矩陣用一個真的相機算出來的值,不是亂填的。 */
 const r = await page.evaluate(async () => {
   const out = {};
-  const N = 7;
+  const N = 12;
+  const EYE = 1.45, FOV = 70 * Math.PI / 180, PITCH = 10 * Math.PI / 180;
+  const W = 840, H = 1050, VIEW = 0.72 / 1.25, REF_R = 2.0;
+  const tx = Math.tan(FOV / 2);
+  const ty = tx * H / W;
+
+  /* 一台**真的**針孔相機:站在正中央 (0, 0, EYE),原地轉一圈、往下壓 10 度。
+     投影矩陣照定義推出來,不是湊一個「看起來會變」的矩陣 ——
+     這樣這一套就同時在驗產品程式的幾何算得對不對。 */
+  const mk = (a) => {
+    const cp = Math.cos(PITCH), sp = Math.sin(PITCH);
+    const F = [-Math.sin(a) * cp, Math.cos(a) * cp, -sp];   // 看出去的方向
+    const R = [Math.cos(a), Math.sin(a), 0];                 // 右手邊
+    const U = [R[1] * F[2] - R[2] * F[1],                    // 上 = 右 × 前
+               R[2] * F[0] - R[0] * F[2],
+               R[0] * F[1] - R[1] * F[0]];
+    /* 地板上的點 (x, y, 0) 到相機座標:z 那一項固定是 -EYE,
+       所以第三行就是它貢獻的常數。 */
+    return [[R[0] / tx, R[1] / tx, -EYE * R[2] / tx],
+            [U[0] / ty, U[1] / ty, -EYE * U[2] / ty],
+            [F[0], F[1], -EYE * F[2]]];
+  };
+
   const frames = Array.from({ length: N }, (_, i) => {
-    const a = (-44 + 88 * i / (N - 1)) * Math.PI / 180;
-    const d = 10.2, h = 4.2;
-    const cx = Math.sin(a) * d, cy = -Math.cos(a) * d;
-    /* 一個簡化但**行為正確**的投影:繞著原點看,近大遠小。
-       真的那一份由 Blender 導出,這裡只要有「會隨角度變、可逆」的矩陣就夠。 */
-    const s = Math.sin(a), c = Math.cos(a);
-    return {
-      file: 'f' + i + '.webp',
-      angle: -44 + 88 * i / (N - 1),
-      H: [[2.5 * c, -2.5 * s, 0], [0.9 * s, 0.9 * c, -4.2], [0.9 * s, 0.9 * c, 10.9]],
-      cam: [cx, cy, h],
-      unit0: 0.1546
-    };
+    const deg = 360 * i / N;
+    return { angle: deg, H: mk(deg * Math.PI / 180), cam: [0, 0, EYE],
+             unit: 0.18, desk: { x: 0.3, y: 0.37, w: 0.09, h: 0.07 } };
   });
 
   const host = document.createElement('div');
   host.style.width = '800px';
+  host.style.height = '500px';
   document.body.appendChild(host);
 
-  window.PET_ROOM = { width: 800, height: 576, room: 5, frames };
+  window.PET_ROOM = { width: W, height: H, view: VIEW, fov: 70, eye: EYE,
+                      room: 6, wallH: 3,
+                      ref: { x: REF_R, screen: [0.5, 0.62], unit: 0.18 },
+                      frames };
   window.PET_ROOM_STYLES = [
     { id: 'wood', name: '原木', desc: 'a', price: 0, star: 0, free: true, tint: '' },
     { id: 'night', name: '夜晚', desc: 'b', price: 90, star: 30,
@@ -111,6 +155,7 @@ const r = await page.evaluate(async () => {
   PetRoom.meta = null;
   await PetRoom.load();
   PetRoom.frame = 3;
+  PetRoom.pan = 0;
 
   /* 1. 兩個方向要對得起來 */
   const f = PetRoom.meta.frames[3];
@@ -122,17 +167,23 @@ const r = await page.evaluate(async () => {
   }
   out.roundTrip = Math.max(...round);
 
-  /* 2. 遠的要小 */
-  out.nearScale = PetRoom.scaleAt(f, 0, -2);     // 靠近相機
-  out.farScale = PetRoom.scaleAt(f, 0, 2);       // 靠近後牆
+  /* 2. 遠的要小。相機在正中央,所以「遠近」是離中心多遠 */
+  out.nearScale = PetRoom.scaleAt(f, 0, -1.4);
+  out.farScale = PetRoom.scaleAt(f, 0, 2.6);
+  // 參考位置本身要剛好是原尺寸(家具就是在那裡算的)
+  out.refScale = PetRoom.scaleAt(f, 0, 2.0);
 
   /* 3. 近的要畫在上面 */
-  out.nearDepth = PetRoom.depthAt(f, 0, -2);
-  out.farDepth = PetRoom.depthAt(f, 0, 2);
+  out.nearDepth = PetRoom.depthAt(f, 0, -1.4);
+  out.farDepth = PetRoom.depthAt(f, 0, 2.6);
 
-  /* 4. 拖不出房間 */
+  /* 4. 拖不出房間,也不能擺在鏡頭上 */
   const c1 = PetRoom.clampFloor({ x: 99, y: -99 });
   out.clamped = [c1.x, c1.y];
+  const c2 = PetRoom.clampFloor({ x: 0.1, y: 0.1 });
+  out.pushedOut = Math.hypot(c2.x, c2.y);
+  const c3 = PetRoom.clampFloor({ x: 0, y: 0 });
+  out.deadCentre = Math.hypot(c3.x, c3.y);
 
   /* 5. 家具 */
   PetRoom.setPlaced([]);
@@ -151,42 +202,70 @@ const r = await page.evaluate(async () => {
   ]);
   out.loaded = PetRoom.placed.map(p => p.id);
   out.sanitised = PetRoom.placed.every(p =>
-    Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.y) <= 2.5);
+    Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.y) <= 2.6
+    && Math.hypot(p.x, p.y) >= 1.09);      // 也不會被塞到鏡頭上
 
   /* 擺上去之後要真的動起來 */
   let saved = null;
   PetRoom.onChange = list => { saved = list.length; };
-  /* 刻意**不要**擺在原點:家具的圖就是在原點算的,所以擺在原點時
-     位移和縮放本來就都是零,測不出「有沒有跟著轉」。 */
-  PetRoom.setPlaced([{ id: 'bed', x: 1.2, y: 0.8 }]);
+  /* 前後順序現在是「離房間中心多遠」—— 相機就站在中心。
+     守護獸站在 1.6 的地方,睡墊先放在它後面(2.6)。 */
+  PetRoom.petSpot = { x: 0, y: 1.6 };
+  PetRoom.setPlaced([{ id: 'bed', x: 0, y: 2.6 }]);
   host.innerHTML = PetRoom.html({ img: 'assets/pets/bear-adult.png', name: '小熊' });
   PetRoom.mount();
 
   const item = () => host.querySelector('.room-item');
   const pet = () => document.getElementById('roomPet');
   out.itemDrawn = !!item();
+  /* 圖在容器裡的那一塊:要蓋得滿,上下看要真的會動,而且會停 */
+  const b0 = PetRoom.box();
+  out.covers = b0.w >= 800 - 0.5 && b0.h >= 500 - 0.5;
+  PetRoom.pan = 1;
+  const bUp = PetRoom.box();
+  PetRoom.pan = -1;
+  const bDown = PetRoom.box();
+  PetRoom.pan = 0;
+  out.panMoves = bUp.top - bDown.top;
+  out.panClamped = (PetRoom.setPan(5), PetRoom.pan);
+  PetRoom.setPan(0);
+
+  /* 轉動會繞回來 */
+  PetRoom.show(0);
+  PetRoom.show(-1);
+  out.wrapBack = PetRoom.frame;
+  PetRoom.show(N);
+  out.wrapFwd = PetRoom.frame;
+  PetRoom.show(3);
+
+  /* 背後的東西要收起來 */
+  out.frontVisible = PetRoom.behind(f, -Math.sin(f.angle * Math.PI / 180) * 2,
+                                    Math.cos(f.angle * Math.PI / 180) * 2);
+  out.backHidden = PetRoom.behind(f, Math.sin(f.angle * Math.PI / 180) * 2,
+                                  -Math.cos(f.angle * Math.PI / 180) * 2);
+
   const t0 = item().style.transform;
   const z0 = { item: item().style.zIndex, pet: pet().style.zIndex };
 
-  PetRoom.show(N - 1);
+  PetRoom.show(4);
   out.movedOnTurn = item().style.transform !== t0;
-  // 家具的圖本身也要換成那個角度的那一張
-  out.itemFrameSwapped = Number(
-    item().querySelector('.room-item-img.on').dataset.i) === N - 1;
+  /* 家具只有**一張**圖 —— 相機在正中央,看出去永遠是同一側對著自己。
+     一個角度存一張的話,九件家具要存一百多張,而且全都長一樣。 */
+  out.itemImgCount = item().querySelectorAll('.room-item-img').length;
   out.petMovedOnTurn = pet().style.left !== '';
 
   // 地毯在原點、守護獸在前面 → 守護獸要畫在上面
   out.petInFront = Number(z0.pet) > Number(z0.item);
 
-  // 把地毯挪到守護獸前面,順序要反過來
-  PetRoom.show(3);
-  PetRoom.placed[0].y = -2.2;
+  // 把睡墊挪到守護獸前面(離中心比較近),順序要反過來
+  PetRoom.show(0);
+  PetRoom.placed[0].y = 1.2;
   PetRoom.place();
   out.flipped = Number(item().style.zIndex) > Number(pet().style.zIndex);
 
   /* 地毯是平的:不管擺多前面都要墊在最下面 ——
      照距離排的話,拖到守護獸前面就會蓋住牠的腳。 */
-  PetRoom.setPlaced([{ id: 'rug', x: 0, y: -2.2 }]);
+  PetRoom.setPlaced([{ id: 'rug', x: 0, y: 1.2 }]);
   host.innerHTML = PetRoom.html({ img: 'assets/pets/bear-adult.png', name: '小熊' });
   PetRoom.mount();
   out.flatUnderPet = Number(item().style.zIndex) < Number(pet().style.zIndex);
@@ -221,10 +300,25 @@ ok('擺上去再算回來,回到同一點(矩陣與反矩陣要對得起來)',
    r.roundTrip < 1e-6, '最大誤差 ' + r.roundTrip.toExponential(1));
 ok('靠近鏡頭的畫得比較大', r.nearScale > r.farScale,
    r.nearScale.toFixed(3) + ' > ' + r.farScale.toFixed(3));
+ok('擺在參考位置時剛好是原尺寸(家具就是在那裡算的)',
+   Math.abs(r.refScale - 1) < 1e-6, r.refScale.toFixed(6));
 ok('近的畫在遠的上面(不然守護獸會站在睡墊後面卻蓋住它)',
    r.nearDepth > r.farDepth);
-ok('拖不出房間', Math.abs(r.clamped[0]) <= 2.2 && Math.abs(r.clamped[1]) <= 2.2,
+ok('拖不出房間', Math.abs(r.clamped[0]) <= 2.6 && Math.abs(r.clamped[1]) <= 2.6,
    r.clamped.map(v => v.toFixed(2)).join(', '));
+ok('**也不能擺在房間正中央** —— 相機就站在那裡,擺上去會糊在鏡頭上',
+   r.pushedOut >= 1.09 && r.deadCentre >= 1.09,
+   r.pushedOut.toFixed(2) + ' / ' + r.deadCentre.toFixed(2));
+
+ok('圖放大到蓋滿容器(留黑邊的話畫面只剩中間一條,沉浸感就沒了)',
+   r.covers === true);
+ok('上下看真的會動,而且會停在算得出來的範圍',
+   r.panMoves > 1 && r.panClamped === 1, r.panMoves.toFixed(0) + 'px');
+ok('**轉動會繞回來** —— 站在房間裡轉頭本來就轉得完一圈',
+   r.wrapBack === 11 && r.wrapFwd === 0,
+   r.wrapBack + ' / ' + r.wrapFwd);
+ok('轉到背後的東西會收起來 —— 不收的話會有一件家具憑空黏在牆上',
+   r.frontVisible === false && r.backHidden === true);
 
 ok('擺一件家具進房間', r.addOk === true && r.count === 1);
 ok('一樣的家具只能有一件', r.addTwice === false);
@@ -238,10 +332,11 @@ ok('座標是 NaN 或超出房間的會被拉回來,不會讓房間畫不出來'
 
 ok('家具畫出來了', r.itemDrawn === true);
 ok('轉動時家具跟著走', r.movedOnTurn === true);
-ok('而且換成那個角度算的那一張圖', r.itemFrameSwapped === true);
+ok('一件家具只有一張圖(相機在正中央,看出去永遠是同一側)',
+   r.itemImgCount === 1, String(r.itemImgCount));
 ok('守護獸也跟著走', r.petMovedOnTurn === true);
-ok('守護獸站在地毯前面時蓋住地毯', r.petInFront === true);
-ok('地毯挪到守護獸前面之後,換地毯蓋住牠', r.flipped === true);
+ok('守護獸站在睡墊前面時蓋住睡墊', r.petInFront === true);
+ok('睡墊挪到守護獸前面之後,換睡墊蓋住牠', r.flipped === true);
 ok('地毯是平的,拖到守護獸前面也不會蓋住牠的腳', r.flatUnderPet === true);
 ok('擺動之後會通知外面存起來', r.saveCalled === 2, String(r.saveCalled));
 

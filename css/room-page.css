@@ -29,19 +29,40 @@
   border-radius: 0;
   aspect-ratio: auto !important;
 }
-.room-page .room-bg {
-  object-fit: cover;
-  object-position: center 42%;
+/* 背景圖的大小和位置由 JS 算(見 feature-petroom.js 的 rect())——
+   object-fit 擺不出「上下看」,而且家具要對齊地板就必須知道
+   圖實際被放到哪裡。這裡只保證它不會被容器限寬。 */
+.room-page .room-bg { max-width: none; }
+
+/* 左邊那條選單的寬度。內容要靠它讓開(見 css/student.css) */
+:root {
+  --rail-w: 158px;
 }
 
-/* ---------- 左上角那張毛玻璃小卡 ---------- */
-.hud-card {
-  position: absolute;
-  top: 16px;
-  left: 16px;
+/* ---------- 左邊那一條:資訊卡 + 選單 ----------
+   **全站共用**。以前房間是下面一排膠囊鈕、其他頁是上面一條橫向分頁列,
+   同一個系統裡兩套導覽 —— 每換一頁,去別的地方的入口就換一個位置。
+
+   固定在視窗上(不是跟著內容捲),所以捲到頁尾也還在。 */
+.side-rail {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  left: calc(16px + env(safe-area-inset-left));
   z-index: 40;
-  min-width: 190px;
-  max-width: 44vw;
+  width: var(--rail-w, 158px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* 整條超過螢幕高度時(小筆電 + 作業和戰紀都開著)自己捲,
+     不要把最後幾顆推到看不到的地方 */
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.side-rail::-webkit-scrollbar { display: none; }
+
+.hud-card {
+  z-index: 40;
   padding: var(--pad-sm) var(--pad);
   border-radius: var(--r-card);
   background: rgba(16, 20, 28, .52);
@@ -55,6 +76,20 @@
 }
 .hud-who { display: flex; align-items: baseline; gap: 8px; }
 .hud-class { font-size: 12px; opacity: .72; }
+/* 同時在兩個班的孩子才會看到。長得要像標題,不要像一個表單欄位 */
+.hud-class-switch {
+  font: inherit;
+  font-size: 12px;
+  color: #fff;
+  opacity: .8;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, .5);
+  padding: 0 2px;
+  cursor: pointer;
+  max-width: 100%;
+}
+.hud-class-switch option { color: var(--ink); }
 .hud-name { font-size: 15px; font-weight: 600; }
 .hud-pet { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
 .hud-pet-name { font-size: 17px; font-weight: 700; }
@@ -88,9 +123,11 @@
 
 /* ---------- 右上角:重新整理 / 登出 ---------- */
 .room-topright {
-  position: absolute;
-  top: 16px;
-  right: 16px;
+  /* fixed,不是 absolute —— 其他頁的外層沒有定位脈絡,
+     absolute 會變成貼在整頁的右上角,捲下去就不見了。 */
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  right: calc(16px + env(safe-area-inset-right));
   z-index: 40;
   display: flex;
   gap: 6px;
@@ -103,55 +140,54 @@
   color: #fff;
 }
 
-/* ---------- 下面那一排圓鈕 ----------
-   分頁列收起來之後,去別的地方的路就剩這一排。 */
+/* ---------- 選單本身 ----------
+   直的一排,貼在資訊卡下面。圖示在左、字在右 ——
+   直排用上下排列的話每一顆都很高,七顆就撐出整個螢幕。 */
 .room-dock {
-  position: absolute;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  z-index: 40;
   display: flex;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
   padding: 7px;
-  border-radius: 999px;
+  border-radius: var(--r-card);
   background: rgba(16, 20, 28, .52);
   backdrop-filter: blur(14px) saturate(1.2);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   border: 1px solid rgba(255, 255, 255, .16);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
-  max-width: calc(100vw - 24px);
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.room-dock::-webkit-scrollbar { display: none; }
 
 .dock-btn {
   position: relative;
   flex: none;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  min-width: 58px;
-  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 11px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: #fff;
   cursor: pointer;
   font: inherit;
+  text-align: left;
 }
 .dock-btn:hover { background: rgba(255, 255, 255, .12); }
 .dock-btn.is-on { background: var(--gold); color: #2a2110; }
-.dock-ico { font-size: 19px; line-height: 1.1; }
-.dock-label { font-size: 11px; opacity: .88; white-space: nowrap; }
+/* 現在在哪一頁。橫向分頁列拿掉之後,沒有這個就沒有任何地方
+   看得出自己在哪裡了。 */
+.dock-btn.is-cur { background: rgba(255, 255, 255, .20); font-weight: 700; }
+.dock-btn.is-home .dock-ico { font-size: 18px; }
+.dock-ico { font-size: 19px; line-height: 1.1; flex: none; width: 22px; text-align: center; }
+.dock-label { font-size: 13px; opacity: .92; white-space: nowrap; }
 
 /* 挑戰那一顆的紅點不能省 —— 分頁列收起來之後,
    學生只剩這裡會知道老師出了新的東西。 */
 .dock-badge {
   position: absolute;
-  top: 2px;
-  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 8px;
   min-width: 17px;
   height: 17px;
   padding: 0 4px;
@@ -394,11 +430,28 @@
   color: var(--ink-soft);
 }
 
-@media (max-width: 560px) {
-  .hud-card { min-width: 0; padding: 10px 13px; }
-  .hud-points strong { font-size: 19px; }
+/* 手機、小平板:整條縮成只有圖示的一細條。
+   字拿掉之後一顆只要 44px —— 那是觸控目標的下限,再小就會按錯。 */
+@media (max-width: 760px) {
+  :root {
+    --rail-w: 58px;
+  }
+  .side-rail { top: calc(10px + env(safe-area-inset-top));
+               left: calc(8px + env(safe-area-inset-left)); gap: 6px; }
+  .hud-card { min-width: 0; padding: 8px 6px; text-align: center; }
+  .hud-who, .hud-pet, .hud-points { display: block; }
+  .hud-class, .hud-stage, .hud-xp, .hud-points span,
+  .hud-pet-name, .hud-class-switch { display: none; }
+  .hud-name { font-size: 11px; }
+  .hud-points { margin-top: 6px; padding-top: 6px; }
+  .hud-points strong { font-size: 16px; }
+  .hud-points em { margin: 0; font-size: 11px; }
   .dock-label { display: none; }
-  .dock-btn { min-width: 44px; }
+  .dock-btn { justify-content: center; padding: 11px 0; }
+  .dock-badge { right: 2px; top: 4px; transform: none; }
+}
+
+@media (max-width: 560px) {
   .pc-bezel { padding: 8px; padding-bottom: 12px; }
   .pc-screen { max-height: 76vh; }
 }

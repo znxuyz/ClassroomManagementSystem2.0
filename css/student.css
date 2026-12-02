@@ -70,6 +70,21 @@
   padding: 20px 16px 60px;
 }
 
+/* 左邊那條選單是浮在視窗上的(position: fixed),所以**不佔位置** ——
+   內容要自己讓開,不然左半邊第一欄會被整條蓋住。
+   右邊也留一點:右上角有重新整理和登出。 */
+.student-main.has-rail {
+  padding-left: calc(var(--rail-w, 158px) + 32px);
+  padding-right: 24px;
+  padding-top: 60px;
+}
+@media (max-width: 760px) {
+  .student-main.has-rail {
+    padding-left: calc(var(--rail-w, 58px) + 16px);
+    padding-right: 12px;
+  }
+}
+
 /* 排行榜維持置中窄版。
    這不是偷懶 —— 學生端刻意只顯示前三名加自己(見 feature-leaderboard.js),
    為的是不要讓後段的孩子每天被攤在全班面前。既然沒有更多內容,

@@ -1,7 +1,24 @@
-"""守護獸的房間 —— 可以轉的 2.5D 場景 + 可以擺的家具
+"""守護獸的房間 —— 站在房間裡環顧四周的場景 + 可以擺的家具
 
-做法:**不是即時 3D**。相機繞著房間走一圈,每隔幾度算一張圖;
-網頁上拖曳就換圖,看起來像在轉,實際上只是在翻圖片。
+做法:**不是即時 3D**。相機站在房間正中央原地轉一圈,每隔幾度算一張圖;
+網頁上拖曳就換圖,看起來像在轉頭,實際上只是在翻圖片。
+
+── 從房間外面搬到房間裡面 ──
+第一版的相機在房間外面繞圈(像看一個娃娃屋),所以畫面邊緣一定會露出
+外牆和背景。改成站在**房間裡面**之後有三件事跟著變:
+
+  · 四面牆和天花板都要蓋齊。少一面,轉過去就是一個黑洞。
+    (外面看的時候只需要兩面牆 —— 另外兩面會擋住相機。)
+  · 相機原地轉 360 度,不是掃一段弧。網頁上可以一直轉下去。
+  · 上下看:算圖時把畫面**算得比要顯示的高**,網頁只顯示中間一段,
+    拖上下就是滑動這一段。多算一點像素,換到連續的俯仰角,
+    比每一個俯仰角各算一圈便宜太多了。
+
+── 家具為什麼只要算一張 ──
+相機在正中央,所以看任何一件家具的方向都是「從房間中心往外看」——
+永遠是同一側對著相機。家具因此只要在一個參考位置算一張,
+網頁搬到哪裡都還是對的側面;換角度也不用重算。
+(相機在外面繞圈的時候做不到:那時每一個角度都看到不同的側面。)
 
 為什麼這樣做而不用 three.js:
   · 畫質是 Cycles 的全域光 —— 地板的反光、窗戶灑進來的光、家具的落影,
@@ -10,10 +27,10 @@
   · 這個專案到現在沒有 build step、沒有大型相依,不想為了轉鏡頭破例
 
 ── 兩種輸出 ──
-  shell  空房間(地板、兩面牆、窗)。十三個角度。
-  items  每一件家具單獨算,透明背景、影子烘進去。
-         家具在**原點**算,網頁再把它搬到學生擺的位置 ——
-         所以同一張圖可以擺在房間任何地方。
+  shell  空房間(地板、四面牆、天花板、窗)。繞一圈的每一個角度各一張。
+  items  每一件家具單獨算,透明背景、影子烘進去。一件一張。
+         家具在**參考位置**算(房間中心前方 REF_R 公尺),
+         網頁再把它搬到學生擺的位置、按距離縮放。
 
 ── 數學在這裡,不在網頁 ──
 家具要能自由擺放,網頁就得知道「畫面上這一點是地板的哪裡」。
@@ -34,6 +51,7 @@
 """
 import bpy, math, json, os, sys
 from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'assets', 'room'))
@@ -46,17 +64,23 @@ os.makedirs(SHELLS_OUT, exist_ok=True)
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'shell'
 W = int(sys.argv[2]) if len(sys.argv) > 2 else 960
 SAMPLES = int(sys.argv[3]) if len(sys.argv) > 3 else 110
-FRAMES = int(sys.argv[4]) if len(sys.argv) > 4 else 8
+FRAMES = int(sys.argv[4]) if len(sys.argv) > 4 else 16
 
-H_PX = int(W * 0.72)
-# 相機掃過的角度範圍。**不是對稱的**:牆在後面(+Y)和左邊(-X),
-# 所以往左轉過頭會看到左牆的外側把整個房間擋住(第一版是 ±44,
-# 前五格全毀)。往右轉到 44 度都還好,往左只能到 -7 度。
-ARC_FROM, ARC_TO = -7.33, 44.0
-R = 5.0             # 房間邊長
-WALL_H = 3.2
+# 算出來的高度比要顯示的高 —— 多出來的上下留給「抬頭/低頭」滑動。
+# VIEW 是網頁真正顯示的那一段佔算圖高度的比例。
+TALL = 1.25                 # 算圖的長寬比(高 ÷ 寬)
+VIEW = 0.72 / TALL          # 顯示的那一段佔算出來的幾成
+H_PX = int(W * TALL)
+
+FOV = 70.0                  # 水平視野角。站在房間裡要看得寬一點
+EYE = 1.45                  # 相機(眼睛)離地多高 —— 小學生的視線高度
+# 鏡頭預設**往下壓一點**。水平直視的話畫面八成是牆,而守護獸和家具
+# 都在地板上 —— 一進房間就該看到牠們,不是一面空牆。
+PITCH = 10.0
+R = 6.0                     # 房間邊長。比繞圈版大一點,站在中間才不會貼著牆
+WALL_H = 3.0
 WIN = (1.9, 1.5, 1.95)      # 窗的寬、高、中心離地
-DIST, HEIGHT = 10.2, 4.2
+REF_R = 2.0                 # 家具在哪裡算(房間中心的正前方幾公尺)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 D, C = bpy.data, bpy.context
@@ -217,10 +241,20 @@ for i in range(14):
     floor_parts.append(box((R, R / 14 * 0.94, 0.12), (0, y, -0.06),
                            WOOD if i % 2 == 0 else WOOD_D))
 
-wall_back = box((R, 0.16, WALL_H), (0, R / 2, WALL_H / 2), WALL)
-wall_left = box((0.16, R, WALL_H), (-R / 2, 0, WALL_H / 2), WALL)
-trim1 = box((R, 0.22, 0.22), (0, R / 2 - 0.04, 0.11), TRIM)
-trim2 = box((0.22, R, 0.22), (-R / 2 + 0.04, 0, 0.11), TRIM)
+# 四面牆都要蓋。相機站在房間裡,少一面牆轉過去就是一個黑洞
+# —— 這正是「畫面不要露出外牆或黑色背景」的來源。
+wall_back  = box((R, 0.16, WALL_H), (0, R / 2, WALL_H / 2), WALL)
+wall_left  = box((0.16, R, WALL_H), (-R / 2, 0, WALL_H / 2), WALL)
+wall_right = box((0.16, R, WALL_H), (R / 2, 0, WALL_H / 2), WALL)
+wall_front = box((R, 0.16, WALL_H), (0, -R / 2, WALL_H / 2), WALL)
+# 天花板。抬頭看的時候才不會看到天空
+ceiling = box((R + 0.2, R + 0.2, 0.16), (0, 0, WALL_H + 0.08), WALL)
+
+# 踢腳板。四面都要 —— 牆和地板的交界沒有這一條會很假
+trims = [box((R, 0.22, 0.22), (0, R / 2 - 0.04, 0.11), TRIM),
+         box((0.22, R, 0.22), (-R / 2 + 0.04, 0, 0.11), TRIM),
+         box((0.22, R, 0.22), (R / 2 - 0.04, 0, 0.11), TRIM),
+         box((R, 0.22, 0.22), (0, -R / 2 + 0.04, 0.11), TRIM)]
 
 # 窗:在後牆挖一個洞
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0.55, R / 2, WIN[2]))
@@ -248,6 +282,73 @@ for dx, dz, sx, sz in ((0, WIN[1] / 2, WIN[0] + 0.20, 0.12),
                        (0, 0, 0.07, WIN[1] - 0.12)):
     frame.append(box((sx, 0.14, sz), (0.55 + dx, R / 2 - 0.08, WIN[2] + dz), TRIM))
 
+# ============================================================ 牆上的東西
+# 相機站在房間裡轉一圈,所以**四面牆都會被看到**。
+# 繞圈版只需要顧後牆和左牆(另外兩面永遠在相機後面),現在不行了 ——
+# 空白的牆轉過去是一整片米色,學生根本分不出自己轉到哪裡,也不想轉。
+# 這些東西只是背景:學生拿不掉、也搬不動,和書桌一樣。
+DOOR   = mat('door',   (0.58, 0.40, 0.24), 0.5)
+DOORK  = mat('doork',  (0.78, 0.68, 0.36), 0.25, metal=0.8)
+PIC_A  = mat('pic_a',  (0.42, 0.62, 0.78), 0.8)
+PIC_B  = mat('pic_b',  (0.86, 0.66, 0.42), 0.8)
+PIC_C  = mat('pic_c',  (0.56, 0.72, 0.52), 0.8)
+CLOCK  = mat('clock',  (0.96, 0.95, 0.92), 0.6)
+CEIL_L = mat('ceil_l', (1.0, 0.96, 0.88), 0.4, emit=(1.0, 0.94, 0.80), strength=2.4)
+
+WALLY = R / 2 - 0.08        # 牆的內側面在哪裡
+
+decor = []
+
+# 門(前牆)。轉一圈總要有一個「出口」,不然這間房像一個盒子
+#   門片和門框要**整個站在房間這一側**。往牆裡面塞一點點就會和牆面打架,
+#   算出來是黑邊和黑角(第一版門框給了 -0.01,四個角全黑)。
+decor += [
+    box((1.05, 0.09, 2.12), (1.30, -WALLY + 0.055, 1.06), DOOR),
+    box((1.22, 0.06, 0.12), (1.30, -WALLY + 0.035, 2.18), TRIM),
+    # 直的兩根**縮短**塞在橫的下面。兩根都通到頂的話,兩個角會有兩塊
+    # 木頭重疊,算出來是兩個黑方塊 —— 窗框踩過一模一樣的坑。
+    box((0.09, 0.06, 2.12), (1.30 - 0.60, -WALLY + 0.035, 1.06), TRIM),
+    box((0.09, 0.06, 2.12), (1.30 + 0.60, -WALLY + 0.035, 1.06), TRIM),
+    ball(0.055, (1.72, -WALLY + 0.14, 1.02), DOORK),
+]
+
+# 掛畫(右牆)。三張不一樣大、不一樣高,排整齊反而假
+for dy, dz, w, h, m in ((-0.95, 1.95, 0.62, 0.78, PIC_A),
+                        (0.10, 1.80, 0.86, 0.62, PIC_B),
+                        (1.15, 2.00, 0.58, 0.58, PIC_C)):
+    decor.append(box((0.06, w + 0.10, h + 0.10), (WALLY - 0.02, dy, dz), TRIM))
+    # 畫面要**縮在框裡面**(x 比框大 = 比較靠牆)。擺到框前面的話,
+    # 看起來是一塊板子浮在框上,不是一幅掛畫。
+    decor.append(box((0.04, w, h), (WALLY - 0.012, dy, dz), m))
+
+# 時鐘(左牆)。會轉頭的房間裡,圓形的東西特別容易認出方向
+CLOCK_H = mat('clockh', (0.18, 0.18, 0.20), 0.5)
+# 鐘面要有一圈深色的邊。白色的圓盤貼在米色的牆上,又是平滑著色,
+# 算出來是一團模糊的白球,看不出是時鐘(第一版就是這樣)。
+rim = cyl(0.27, 0.05, (-WALLY + 0.025, -0.6, 2.05), TRIM,
+          rot=(0, math.radians(90), 0))
+bpy.ops.object.shade_flat()
+face = cyl(0.235, 0.05, (-WALLY + 0.045, -0.6, 2.05), CLOCK,
+           rot=(0, math.radians(90), 0))
+bpy.ops.object.shade_flat()
+decor += [rim, face,
+          box((0.02, 0.022, 0.15), (-WALLY + 0.075, -0.6, 2.11), CLOCK_H),
+          box((0.02, 0.11, 0.022), (-WALLY + 0.075, -0.55, 2.05), CLOCK_H)]
+
+# 左牆的海報。四面牆各有一個焦點,轉頭的時候才知道自己轉到哪裡
+decor += [
+    box((0.05, 0.86, 1.14), (-WALLY + 0.02, 1.05, 1.62), TRIM),
+    box((0.03, 0.78, 1.06), (-WALLY + 0.05, 1.05, 1.62), PIC_C),
+    box((0.02, 0.52, 0.30), (-WALLY + 0.07, 1.05, 1.86), PIC_B),
+]
+
+# 天花板的燈。抬頭看的時候有東西可看,而且它解釋了房間為什麼是亮的
+decor += [
+    cyl(0.05, 0.30, (0, 0, WALL_H - 0.15), METAL, verts=12),
+    cone(0.42, 0.20, 0.34, (0, 0, WALL_H - 0.45), CEIL_L),
+]
+
+
 # ============================================================ 書桌與電腦
 # 房間裡固定有的東西,不是買來的家具 —— 學生拿不掉、也搬不動。
 # 它是「查看自己資料」的入口:點它會打開一個擬真的電腦視窗。
@@ -258,7 +359,7 @@ DARK = mat('dark',  (0.10, 0.10, 0.12), 0.4)
 GLOW = mat('scr',   (0.62, 0.84, 1.0), 0.15, emit=(0.50, 0.78, 1.0), strength=6)
 KEYS = mat('keys',  (0.80, 0.80, 0.83), 0.5)
 
-DX, DY = -1.45, 2.05          # 書桌在房間的哪裡
+DX, DY = -0.95, R / 2 - 0.42  # 書桌在房間的哪裡(貼著後牆,窗戶在 x=0.55 所以不會擋到)
 desk_parts = [
     box((1.5, 0.66, 0.07), (DX, DY, 0.74), DESK),                 # 桌面
     box((0.08, 0.60, 0.74), (DX - 0.68, DY, 0.37), DESK),         # 左腳
@@ -272,8 +373,9 @@ desk_parts = [
 screen = box((0.84, 0.03, 0.50), (DX, DY + 0.055, 1.34), GLOW)
 desk_parts.append(screen)
 
-SHELL = (floor_parts + [wall_back, wall_left, trim1, trim2, sky]
-         + frame + desk_parts)
+SHELL = (floor_parts
+         + [wall_back, wall_left, wall_right, wall_front, ceiling, sky]
+         + trims + frame + decor + desk_parts)
 
 
 # ============================================================ 家具
@@ -380,6 +482,9 @@ def light(kind, loc, energy, rot=(0, 0, 0), size=3.0, color=(1, 1, 1)):
     o.data.color = color
     if kind == 'AREA':
         o.data.size = size
+        # 相機現在站在房間裡,補光也在房間裡 —— 不藏起來的話抬頭就看到
+        # 一塊發光的白板子飄在半空中。只讓它照亮,不讓它被拍到。
+        o.visible_camera = False
     return o
 
 
@@ -390,10 +495,14 @@ sun.data.angle = math.radians(3.5)
 # 有光斑和沒光斑,差在「這間房有沒有窗」。
 light('AREA', (0.55, R / 2 + 0.4, WIN[2]), 220,
       (math.radians(90), 0, math.radians(180)), 2.2, (0.95, 0.96, 1.0))
-light('AREA', (1.2, -2.0, 3.0), 170, (math.radians(34), 0, math.radians(18)),
+# 房間封起來(四面牆 + 天花板)之後進來的光少很多,補光要強一些。
+# 高度壓在天花板底下 —— 埋進天花板裡的燈是不會亮的。
+light('AREA', (1.2, -2.0, 2.55), 95, (math.radians(34), 0, math.radians(18)),
       4, (0.9, 0.94, 1.0))
-light('AREA', (-2.4, -1.4, 2.6), 80, (math.radians(50), 0, math.radians(-42)),
+light('AREA', (-2.4, -1.4, 2.40), 70, (math.radians(50), 0, math.radians(-42)),
       4, (0.86, 0.90, 1.0))
+# 天花板的反彈光。封閉的房間沒有這一盞,牆角會黑掉
+light('AREA', (0, 0, WALL_H - 0.25), 55, (0, 0, 0), 4.5, (1.0, 0.96, 0.90))
 
 # 每一盞燈原本的強度。換風格時用倍率去乘,不要直接改掉 ——
 # 連換兩種風格的話,乘過的值會被當成原本的值再乘一次。
@@ -417,26 +526,28 @@ sc.render.image_settings.quality = 82
 sc.render.image_settings.color_mode = 'RGBA'
 sc.view_settings.look = 'AgX - Base Contrast'
 
-bpy.ops.object.empty_add(location=(0, 0, 1.25))
-target = C.object
-bpy.ops.object.camera_add(location=(0, -DIST, HEIGHT))
+# 相機站在房間正中央,**不移動**,只轉頭。
+# 視野角用算的,不要填一個「看起來差不多」的焦距:
+#   tan(FOV/2) = (感光元件寬/2) / 焦距
+bpy.ops.object.camera_add(location=(0, 0, EYE))
 cam = C.object
-cam.data.lens = 46
-tt = cam.constraints.new('TRACK_TO')
-tt.target = target
-tt.track_axis = 'TRACK_NEGATIVE_Z'
-tt.up_axis = 'UP_Y'
+cam.data.sensor_fit = 'HORIZONTAL'      # 不然算圖變高時水平視野會跟著縮
+cam.data.sensor_width = 36.0
+cam.data.lens = 18.0 / math.tan(math.radians(FOV / 2))
 sc.camera = cam
 
 
 def angle_of(i):
-    t = 0.5 if FRAMES == 1 else i / (FRAMES - 1)
-    return math.radians(ARC_FROM + (ARC_TO - ARC_FROM) * t)
+    """第 i 格的方位角。0 度 = 面向後牆(窗戶和書桌那一面),
+       轉一整圈回到原點 —— 所以最後一格和第一格**不要**重複。"""
+    return math.radians(360.0 * i / FRAMES)
 
 
 def aim(i):
     a = angle_of(i)
-    cam.location = (math.sin(a) * DIST, -math.cos(a) * DIST, HEIGHT)
+    # 歐拉角 (90°, 0, yaw):先把相機從朝下轉成水平朝 +Y,再繞 Z 轉頭。
+    # 用 TRACK_TO 盯一個點做不到原地轉頭 —— 那是繞圈用的。
+    cam.rotation_euler = (math.radians(90 - PITCH), 0, a)
     C.view_layer.update()
     return a
 
@@ -511,10 +622,20 @@ if MODE == 'shell':
             'angle': round(math.degrees(angle_of(i)), 2),
             'H': floor_matrix(),
             'cam': [round(v, 4) for v in cam.location],
-            'unit0': round(unit_at((0, 0)), 6),
-            # 點哪裡算是點到房間裡那台電腦
+            # 參考位置(家具就是在這裡算的)一個單位高佔畫面高的幾成。
+            # **不可以用房間中央**:相機現在就站在那裡,距離 0,算出來是無限大。
+            'unit': round(unit_at((0, REF_R)), 6),
+            # 點哪裡算是點到房間裡那台電腦。轉到看不到桌子的角度時,
+            # 這個框會跑出畫面外 —— 網頁照著判斷就會自己把熱區收起來
             'desk': screen_box()
         })
+
+    # 家具那張圖是在「第 0 格、參考位置」算的。網頁要把它從這裡搬到
+    # 學生擺的地方,所以這兩個數字要一起交出去。
+    aim(0)
+    rs = world_to_camera_view(sc, cam, Vector((0, REF_R, 0)))
+    ref = {'x': REF_R, 'screen': [round(rs.x, 6), round(1 - rs.y, 6)],
+           'unit': round(unit_at((0, REF_R)), 6)}
 
     only = sys.argv[5] if len(sys.argv) > 5 else None
     for st in STYLES:
@@ -529,7 +650,9 @@ if MODE == 'shell':
         print('style %s' % st['id'])
 
     meta = {'width': W, 'height': H_PX,
-            'arcFrom': ARC_FROM, 'arcTo': ARC_TO, 'room': R,
+            # view:網頁顯示算出來的中間幾成,上下多出來的留給抬頭低頭
+            'view': round(VIEW, 6), 'fov': FOV, 'eye': EYE, 'pitch': PITCH,
+            'room': R, 'wallH': WALL_H, 'ref': ref,
             'frames': frames,
             'note': '由 tools/blender/room.py 產生,不要手改'}
     with open(os.path.join(OUT, 'room.json'), 'w', encoding='utf-8') as f:
@@ -559,15 +682,22 @@ elif MODE == 'items':
     # 牆拿掉之後少了反彈光,世界光補一點回來
     world.node_tree.nodes['Background'].inputs[1].default_value = 0.30
 
+    # 一件家具只算**一張**。相機站在正中央,看出去永遠是同一側對著自己,
+    # 所以一張圖搬到房間裡任何地方、任何角度都還是對的。
+    aim(0)
+
     manifest = []
     for item in ITEMS:
         objs = item['build']()
+        # build() 都是蓋在原點的 —— 而原點現在是相機站的位置,
+        # 在那裡算會直接糊在鏡頭上。搬到參考位置再算。
+        for o in objs:
+            o.location = (o.location[0], o.location[1] + REF_R, o.location[2])
+        C.view_layer.update()
         show_only(set(objs) | set(floor_parts))
         sub = os.path.join(ITEMS_OUT, item['id'])
         os.makedirs(sub, exist_ok=True)
-        for i in range(FRAMES):
-            aim(i)
-            shot(os.path.join(sub, '%02d.webp' % i))
+        shot(os.path.join(sub, '00.webp'))
         row = {k: item[k] for k in ('id', 'name', 'desc', 'price', 'star')}
         if item.get('flat'):
             row['flat'] = True

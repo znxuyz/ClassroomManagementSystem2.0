@@ -371,6 +371,7 @@ const StudentApp = {
     }
 
     const pending = this.quizzes.filter(q => !this.submissions[q.id]).length;
+    const s = this.student;
 
     /* 守護獸這一頁改成全螢幕的房間:頁首、分頁列、下面那一長條
        全部收起來,換成兩塊懸浮的 UI(見 js/student/09-room-hud.js)。
@@ -382,30 +383,16 @@ const StudentApp = {
       return;
     }
 
+    /* 頁首和橫向分頁列都收掉了 —— 班級姓名進了左邊那張資訊卡,
+       去別的地方的路進了左邊那條選單,兩者在每一頁都在同一個位置。
+       留下來的只有「挑戰」底下那一排(測驗 / 蜂巢戰紀 / 積木冒險):
+       那是同一個大項裡面的切換,不是去別的地方。 */
     document.getElementById('studentView').innerHTML = `
-      <header class="student-header">
-        <div>
-          <div class="student-class">${
-            (state.myClasses || []).length > 1
-              ? `<select class="student-class-switch" onchange="switchStudentClass(this.value)">${
-                  state.myClasses.map(c =>
-                    `<option value="${c.classId}" ${c.classId === this.classInfo.classId ? 'selected' : ''}>${escapeHtml(c.className)}</option>`
-                  ).join('')
-                }</select>`
-              : escapeHtml(this.classInfo.className)
-          }</div>
-          <div class="student-name">${escapeHtml(this.classInfo.name)}
-            ${this.classInfo.seatNumber ? ' · ' + escapeHtml(this.classInfo.seatNumber) + ' 號' : ''}</div>
-        </div>
-        <div class="student-header-actions">
-          <button class="btn btn-ghost btn-small" onclick="StudentApp.refresh()">重新整理</button>
-          <button class="btn btn-ghost btn-small" onclick="Session.signOut()">登出</button>
-        </div>
-      </header>
+      ${this.sideRailHtml(s, pending)}
+      ${this.topRightHtml()}
 
-      ${this.renderTabs(pending)}
-
-      <main class="student-main ${this.tab === 'war' ? 'is-war' : ''}">
+      <main class="student-main has-rail ${this.tab === 'war' ? 'is-war' : ''}">
+        ${this.renderSubTabs(pending)}
         ${(this.degraded || []).length ? `
           <div class="student-degraded">
             這些功能暫時讀不到:${this.degraded.map(d =>
@@ -437,15 +424,12 @@ const StudentApp = {
       <div class="room-page">
         ${PetRoom.html({ img: PetEngine.getImageSrc(s),
                          name: s.petName || '守護獸' })}
-        ${this.roomHudHtml(s)}
         ${this.roomPcHtml()}
         ${PetRoom.editing
           ? `<div class="room-trays">${this.roomTrayHtml(s)}</div>` : ''}
-        ${this.roomDockHtml(pending)}
-        <div class="room-topright">
-          <button class="btn btn-ghost btn-small" onclick="StudentApp.refresh()">重新整理</button>
-          <button class="btn btn-ghost btn-small" onclick="Session.signOut()">登出</button>
-        </div>
+        ${/* 和其他頁同一條 —— 位置、順序、樣子都一樣,只有第一顆不同 */''}
+        ${this.sideRailHtml(s, pending)}
+        ${this.topRightHtml()}
         ${(this.degraded || []).length ? `
           <div class="room-degraded">這些功能暫時讀不到:${
             this.degraded.map(d => `${escapeHtml(d.label)}(${d.why})`).join('、')}</div>` : ''}
@@ -455,6 +439,13 @@ const StudentApp = {
     /* 房間轉動時電腦要跟著走。PetRoom 不認得學生端的東西,
        所以用一個 hook 掛上去,而不是讓它去呼叫 StudentApp。 */
     PetRoom.onFrame = () => this.syncRoomPc();
+    this.syncRoomPc();      // 第一次畫完也要擺一次(位置是算出來的,不在 HTML 裡)
+    /* 只掛一次。每次重畫都掛一個的話,上一節課的監聽還在,
+       一節課下來會累積上百個。 */
+    if (!this._pcResize) {
+      this._pcResize = () => this.syncRoomPc();
+      window.addEventListener('resize', this._pcResize);
+    }
 
     const pc = document.getElementById('roomPc');
     if (pc) {
@@ -479,9 +470,9 @@ const StudentApp = {
     const host = document.getElementById('bkStuEditor');
     if (!host || host.children.length) return;
     const saved = this.myBlockWork[this.bkTask.id];
-    const keep = (BlockEdit.program() || []).length
-      ? BlockEdit.value() : ((saved && saved.program) || []);
-    BlockEdit.mount('bkStuEditor', {
+    const keep = (BlockEditor.value() || []).length
+      ? BlockEditor.value() : ((saved && saved.program) || []);
+    BlockEditor.mount('bkStuEditor', {
       program: keep,
       palette: this.bkTask.palette || null,
       onChange: p => { BlockSim.setProgram(p); this.bkResult = null; this.bkSyncButtons(); }

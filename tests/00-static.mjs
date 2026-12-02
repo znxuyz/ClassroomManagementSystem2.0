@@ -78,7 +78,10 @@ ok('卡片層級的圓角都用代幣(--r-card / --r-tile)',
    那些是「另一種介面」,照一般卡片的尺度反而會怪。 */
 const PAD_FREE = ['.report-page', '.gate-card', '.modal', '.contact-print-preview',
   '.setup-container', '.projector-card', '.hud-panel', '.pet-picker',
-  '.war-result-card', '.ai-key-setup', '.action-panel', '.timer-stage', '.picker-stage'];
+  '.war-result-card', '.ai-key-setup', '.action-panel', '.timer-stage', '.picker-stage',
+  /* 左邊那條選單:浮在畫面上的一排圓鈕,和 .hud-panel 同一類。
+     照卡片的內距給的話,一條 158px 寬的選單會被 14px 的邊吃掉一半。 */
+  '.room-dock'];
 const rawPad = [];
 for (const f of readdirSync(root + 'css').filter(x => x.endsWith('.css'))) {
   const text = read('css/' + f);

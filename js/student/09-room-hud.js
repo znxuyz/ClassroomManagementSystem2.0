@@ -34,8 +34,17 @@ Object.assign(StudentApp, {
 
     return `
       <div class="hud-card">
+        ${/* 換班的下拉本來在頁首。頁首整個收掉之後它只剩這裡可以放 ——
+             漏掉的話同時修兩個班的孩子就換不了班了。 */''}
         <div class="hud-who">
-          <span class="hud-class">${escapeHtml(this.classInfo.className)}</span>
+          ${(state.myClasses || []).length > 1
+            ? `<select class="hud-class-switch" aria-label="切換班級"
+                       onchange="switchStudentClass(this.value)">${
+                state.myClasses.map(c =>
+                  `<option value="${escapeHtml(c.classId)}" ${
+                    c.classId === this.classInfo.classId ? 'selected' : ''
+                  }>${escapeHtml(c.className)}</option>`).join('')}</select>`
+            : `<span class="hud-class">${escapeHtml(this.classInfo.className)}</span>`}
           <span class="hud-name">${escapeHtml(this.classInfo.name)}</span>
         </div>
         <div class="hud-pet">
@@ -58,37 +67,86 @@ Object.assign(StudentApp, {
       </div>`;
   },
 
-  /* ---------- 下面那一排圓鈕 ----------
-     分頁列收起來之後,去別的地方的路就剩這一排 ——
-     所以挑戰那一顆的紅點不能省,不然學生不會知道老師出了新的東西。 */
+  /* ---------- 左側那一條直的選單 ----------
+     **全站共用一條**。本來是兩套:房間是下面一排膠囊鈕,其他頁是上面
+     一條深色的橫向分頁列。同一個系統裡兩套導覽,去別的地方的入口
+     每換一頁就換一個位置,孩子每次都要重新找。
+
+     現在固定貼在左邊、在學生資訊卡的正下方,每一頁都一樣:
+     按鈕在哪一頁都是同一顆、同一個位置,只有第一顆會換 ——
+     在房間裡是「擺設」,在別的頁是「回房間」。
+
+     挑戰那一顆的紅點不能省:橫向分頁列收掉之後,
+     學生只剩這裡會知道老師出了新的東西。 */
   roomDockHtml(pending) {
     const st = k => this.tabState(k, pending);
-    const blocks = st('blocks');
     const war = st('war');
     const hw = st('homework');
-    const todo = (st('quiz').badge || 0) + (blocks.badge || 0) + (hw.badge || 0);
+    const todo = (st('quiz').badge || 0) + (st('blocks').badge || 0);
+    const inRoom = this.tab === 'pet';
+    const cur = this.groupOf(this.tab);
 
-    const btn = (key, icon, label, badge, on) => !on ? '' : `
-      <button class="dock-btn" onclick="StudentApp.setTab('${key}')"
+    const btn = (key, icon, label, badge, on, group) => !on ? '' : `
+      <button class="dock-btn ${cur === (group || key) && !inRoom ? 'is-cur' : ''}"
+              onclick="StudentApp.setTab('${key}')"
               title="${label}" aria-label="${label}">
         <span class="dock-ico">${icon}</span>
         <span class="dock-label">${label}</span>
         ${badge > 0 ? `<span class="dock-badge">${badge}</span>` : ''}
       </button>`;
 
+    /* 第一顆:在房間裡是「擺設」,在別的頁是回房間的路。
+       位置一樣,所以其餘每一顆在每一頁都停在同一個高度。 */
+    const first = inRoom
+      ? `<button class="dock-btn ${PetRoom.editing ? 'is-on' : ''}"
+                 onclick="StudentApp.toggleRoomEdit()"
+                 title="房間擺設" aria-label="房間擺設">
+           <span class="dock-ico">🪑</span>
+           <span class="dock-label">擺設</span>
+         </button>`
+      : `<button class="dock-btn is-home" onclick="StudentApp.setTab('pet')"
+                 title="回房間" aria-label="回房間">
+           <span class="dock-ico">🏠</span>
+           <span class="dock-label">回房間</span>
+         </button>`;
+
     return `
-      <div class="room-dock">
-        <button class="dock-btn ${PetRoom.editing ? 'is-on' : ''}"
-                onclick="StudentApp.toggleRoomEdit()"
-                title="房間擺設" aria-label="房間擺設">
-          <span class="dock-ico">🪑</span>
-          <span class="dock-label">擺設</span>
-        </button>
-        ${btn('quiz', '📝', '挑戰', todo, true)}
-        ${btn('war', '🐝', '蜂巢戰紀', 0, war.live)}
+      <nav class="room-dock" aria-label="功能選單">
+        ${first}
+        ${btn('quiz', '📝', '挑戰', todo, true, 'challenge')}
+        ${btn('war', '🐝', '蜂巢戰紀', 0, war.live, 'challenge')}
+        ${/* 作業本來只在橫向分頁列上。那一列拿掉之後它就沒有入口了
+             —— 紅點還會算它,學生卻點不進去。有開放才出現。 */''}
+        ${btn('homework', '📚', '作業', hw.badge, hw.live)}
         ${btn('shop', '🎁', '兌換', 0, true)}
         ${btn('rank', '🏅', '排行榜', 0, true)}
         ${btn('help', '❓', '說明', 0, true)}
+      </nav>`;
+  },
+
+  /* 左上角那一整條:資訊卡 + 選單。每一頁都是這一塊。 */
+  sideRailHtml(s, pending) {
+    return `
+      <aside class="side-rail">
+        ${/* 資料還沒讀回來的時候也要有選單 —— 卡片畫不出來不代表
+             整條導覽都要消失,那樣學生會卡在一頁沒有出口的畫面上。 */''}
+        ${s ? this.roomHudHtml(s) : `
+          <div class="hud-card">
+            <div class="hud-who">
+              <span class="hud-class">${escapeHtml(this.classInfo.className || '')}</span>
+              <span class="hud-name">${escapeHtml(this.classInfo.name || '')}</span>
+            </div>
+          </div>`}
+        ${this.roomDockHtml(pending)}
+      </aside>`;
+  },
+
+  /* 右上角:重新整理 / 登出。也變成全站共用。 */
+  topRightHtml() {
+    return `
+      <div class="room-topright">
+        <button class="btn btn-ghost btn-small" onclick="StudentApp.refresh()">重新整理</button>
+        <button class="btn btn-ghost btn-small" onclick="Session.signOut()">登出</button>
       </div>`;
   },
 
@@ -96,27 +154,35 @@ Object.assign(StudentApp, {
      位置由算圖時投影出來的 desk 決定,所以房間轉到哪它就在哪。 */
   roomPcHtml() {
     const f = PetRoom.meta && PetRoom.meta.frames[PetRoom.frame];
-    const d = f && f.desk;
-    if (!d) return '';
+    if (!f || !f.desk) return '';
     return `
       <button class="room-pc" id="roomPc" type="button"
-              style="left:${d.x * 100}%; top:${d.y * 100}%;
-                     width:${d.w * 100}%; height:${d.h * 100}%"
               aria-label="點擊查看個人資料">
         <span class="room-pc-tag">點擊查看個人資料</span>
       </button>`;
   },
 
-  /* 房間轉動時,電腦的位置要跟著走 */
+  /* 房間轉動、上下看、視窗改變大小時,電腦的位置都要跟著走。
+
+     desk 是**圖上**的比例,不是容器的 —— 圖會放大到蓋滿容器、
+     還會因為上下看而上下滑動,所以要換算過(PetRoom.box())。
+     直接當成容器的百分比用的話,熱區會和螢幕差一截。
+
+     轉到背後去的時候整個收起來:那個比例會跑到 0~1 外面,
+     不收的話畫面邊緣會有一塊看不見但點得到的東西。 */
   syncRoomPc() {
     const el = document.getElementById('roomPc');
     const f = PetRoom.meta && PetRoom.meta.frames[PetRoom.frame];
     if (!el || !f || !f.desk) return;
+    const b = PetRoom.box();
+    if (!b) return;
     const d = f.desk;
-    el.style.left = (d.x * 100) + '%';
-    el.style.top = (d.y * 100) + '%';
-    el.style.width = (d.w * 100) + '%';
-    el.style.height = (d.h * 100) + '%';
+    const off = d.x + d.w < -0.02 || d.x > 1.02 || d.y + d.h < -0.02 || d.y > 1.02;
+    el.style.display = off ? 'none' : '';
+    el.style.left = (b.left + d.x * b.w) + 'px';
+    el.style.top = (b.top + d.y * b.h) + 'px';
+    el.style.width = (d.w * b.w) + 'px';
+    el.style.height = (d.h * b.h) + 'px';
   },
 
   /* ---------- 電腦視窗 ---------- */

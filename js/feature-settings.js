@@ -9,7 +9,6 @@ function renderSettings() {
   loadApiKeyToUI();
   renderThemeChoice();
   if (typeof renderDriveSettings === 'function') renderDriveSettings();
-  if (typeof renderEditorChoice === 'function') renderEditorChoice();
   if (typeof renderVersion === 'function') renderVersion();
 }
 
@@ -23,50 +22,6 @@ function renderVersion() {
           ? ' <button class="btn btn-accent btn-small" onclick="Version.update()">立刻更新</button>'
           : '');
   });
-}
-
-/* ============================================
-   積木編輯器:新舊兩套
-   ────────────────────────────────────────────
-   新的是 Google Blockly。它解決了三件學生真的會卡住的事:
-   欄位不會超出積木、可以右鍵複製、可以自由擺放。
-
-   但**預設是舊的** —— 五個班一百四十三個學生正在用,
-   而「好不好用」只有真的上課才知道。這個開關只影響**這台裝置**,
-   所以老師可以先自己開來試,不會動到學生。
-============================================ */
-function renderEditorChoice() {
-  const box = document.getElementById('editorBox');
-  if (!box) return;
-  if (typeof BlockEdit === 'undefined' || !BlockEdit.available()) {
-    box.innerHTML = '<div class="editor-note">新編輯器沒有載入 ——'
-      + ' vendor/blockly/ 底下的檔案可能還沒放進來。</div>';
-    return;
-  }
-  const on = BlockEdit.useBlockly();
-  box.innerHTML = `
-    <div class="editor-note">
-      新的編輯器用 Google Blockly,解決三件學生真的會卡住的事:
-      <strong>數字格不會超出積木</strong>、<strong>可以右鍵複製積木</strong>、
-      <strong>可以自由擺放</strong>。圖示一樣是用看的挑,
-      「否則如果」一樣是 ＋ 和 −。<br>
-      判對錯、匯入 .hex、模擬器完全沒變,<strong>題目和學生寫到一半的程式都通用</strong>。
-    </div>
-    <div class="editor-pick">
-      <button class="btn ${on ? 'btn-ghost' : 'btn-accent'} btn-small"
-              onclick="pickEditor(false)">${on ? '' : '✓ '}原本的編輯器</button>
-      <button class="btn ${on ? 'btn-accent' : 'btn-ghost'} btn-small"
-              onclick="pickEditor(true)">${on ? '✓ ' : ''}新的(Blockly)</button>
-    </div>
-    <div class="editor-note">
-      這個選擇<strong>只影響這台裝置</strong> —— 你可以先自己試,學生那邊不受影響。
-    </div>`;
-}
-
-function pickEditor(useBlockly) {
-  BlockEdit.setBlockly(useBlockly);
-  renderEditorChoice();
-  toast(useBlockly ? '已切換為新的編輯器(Blockly)' : '已切換回原本的編輯器');
 }
 
 function saveSettings() {

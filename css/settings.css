@@ -204,23 +204,12 @@
   white-space: nowrap;
 }
 
-/* 積木編輯器的新舊切換(見 js/feature-settings.js) */
+/* 版本那張卡裡面的說明文字 */
 .editor-note {
   font-size: 13px;
   line-height: 1.8;
   color: var(--ink-soft);
 }
-.editor-pick {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 12px 0;
-}
-
-
 /* 新加的面板和下一張卡之間要留空隙 —— .panel-card 自己沒有 margin,
-   靠外層的版面給,而這幾張是直接塞在子分頁下面的。 */
-#editorPanel { margin-bottom: 16px; }
-
-/* 版本那一張也一樣要留空隙 */
+   靠外層的版面給,而這一張是直接塞在子分頁下面的。 */
 #verPanel { margin-bottom: 16px; }

@@ -1,18 +1,24 @@
 /* ============================================
-   學生端的兩排分頁
+   學生端的導覽:左邊那一條 + 挑戰底下那一排
    ────────────────────────────────────────────
-   本來是七個平鋪的分頁,390px 的手機上每格只剩五十幾像素。
-   改成上排五個大分類,「挑戰」底下再收測驗 / 蜂巢戰紀 / 積木冒險。
+   以前是兩套導覽:守護獸那一頁是下面一排膠囊鈕,其他頁是上面一條
+   深色的橫向分頁列。同一個系統裡兩套,去別的地方的入口每換一頁
+   就換一個位置,孩子每次都要重新找。
 
-   這一套盯四件事:
+   現在**全站一條**:固定在左邊、在學生資訊卡的正下方,每一頁一樣。
+   只有第一顆會換 —— 在房間裡是「擺設」,在別的頁是「回房間」。
 
-   1. **收起來不會漏事情** —— 大分類上的數字是底下三項未完成的總和。
-      收起來卻看不到還有事沒做,那不如不要收。
-   2. **測驗是常設的**,沒有考卷時仍然進得去(裡面是空狀態)。
-      戰紀和積木不一樣,那兩個是老師開了才有。
-   3. 只有一項活著的時候**不要多長一排**。
-   4. 正在看的那一頁被收走(戰紀打完)時要退回守護獸,
-      不能把孩子留在一片空白上。
+   這一套盯:
+
+   1. 上面那條深色的橫向分頁列**真的不見了**(不是兩套並存)。
+   2. 左邊那條在每一頁都在,而且按鈕順序一樣、只有第一顆不同。
+   3. **收起來不會漏事情** —— 挑戰上的數字是底下未完成的總和。
+   4. **每一個功能都還到得了**。作業本來只掛在那條橫的上面,
+      橫的拿掉卻忘了補,它就會變成一個算得到紅點、卻點不進去的功能。
+   5. 內容要讓開左邊那條 —— 選單是浮在畫面上的,不會自己佔位置。
+   6. 「挑戰」底下那一排(測驗 / 蜂巢戰紀 / 積木冒險)留著:
+      那是同一件事的三種形式,在同一頁裡面切換,不是去別的地方。
+   7. 正在看的那一頁被收走(戰紀打完)時要退回守護獸。
 
    跑在學生模擬模式的 iframe 裡 —— 那裡面載的就是真的學生端。
 ============================================ */
@@ -55,26 +61,65 @@ await page.waitForTimeout(2600);
 
 const frame = () => page.frames().find(f => f !== page.mainFrame());
 
-/* 守護獸那一頁現在是**全螢幕的房間**,沒有分頁列(去別的地方走下面那一排
-   圓鈕)。這一套要驗的是分頁列本身,所以先切到別的分頁。 */
+/* 桌機寬度才看得到按鈕上的字(窄的時候只剩圖示,那是刻意的) */
+await page.evaluate(() => StudentPreview.setDevice('desktop'));
+await page.waitForTimeout(1200);
+
+const read = () => frame().evaluate(() => {
+  const txt = el => el.textContent.replace(/\s+/g, ' ').trim();
+  const main = document.querySelector('.student-main');
+  const rail = document.querySelector('.side-rail');
+  return {
+    dock: [...document.querySelectorAll('.dock-btn')].map(txt),
+    oldTabs: document.querySelectorAll('.student-tab').length,
+    oldHeader: document.querySelectorAll('.student-header').length,
+    sub: [...document.querySelectorAll('.student-subtab')].map(txt),
+    on: (document.querySelector('.student-subtab.active') || {}).textContent || '',
+    pane: (document.querySelector('.student-pane') || {}).className || '',
+    railLeft: rail ? rail.getBoundingClientRect().left : -1,
+    railRight: rail ? rail.getBoundingClientRect().right : -1,
+    cardTop: (() => {
+      const c = document.querySelector('.hud-card');
+      const d = document.querySelector('.room-dock');
+      return c && d ? d.getBoundingClientRect().top - c.getBoundingClientRect().bottom : -1;
+    })(),
+    mainLeft: main ? main.getBoundingClientRect().left
+      + parseFloat(getComputedStyle(main).paddingLeft) : -1
+  };
+});
+
+/* ---------- 房間那一頁 ---------- */
+await frame().evaluate(() => StudentApp.setTab('pet'));
+await page.waitForTimeout(500);
+const room = await read();
+ok('房間那一頁的第一顆是「擺設」',
+   (room.dock[0] || '').includes('擺設'), room.dock.join(' / '));
+
+/* ---------- 其他頁 ---------- */
 await frame().evaluate(() => StudentApp.setTab('rank'));
 await page.waitForTimeout(400);
-const read = () => frame().evaluate(() => ({
-  top: [...document.querySelectorAll('.student-tab')].map(b => b.textContent.trim()),
-  sub: [...document.querySelectorAll('.student-subtab')].map(b => b.textContent.trim()),
-  on: (document.querySelector('.student-subtab.active') || {}).textContent || '',
-  pane: (document.querySelector('.student-pane') || {}).className || ''
-}));
 
 const a = await read();
-ok('上排只剩五個大分類(不再是七個平鋪)',
-   a.top.length === 5, a.top.join(' / '));
-ok('測驗、蜂巢戰紀、積木冒險收在「挑戰」底下',
-   a.top.some(t => t.startsWith('挑戰')), a.top.join(' / '));
+ok('**上面那條深色的橫向分頁列不見了**(全站只剩一套導覽)',
+   a.oldTabs === 0 && a.oldHeader === 0,
+   a.oldTabs + ' 個分頁 / ' + a.oldHeader + ' 個頁首');
+ok('其他頁的第一顆換成「回房間」,其餘按鈕順序不變',
+   (a.dock[0] || '').includes('回房間')
+   && a.dock.slice(1).join('|') === room.dock.slice(1).join('|'),
+   a.dock.join(' / '));
+ok('選單貼在左邊,而且在學生資訊卡的正下方',
+   a.railLeft >= 0 && a.railLeft < 40 && a.cardTop > 0 && a.cardTop < 30,
+   'left ' + a.railLeft.toFixed(0) + 'px / 間距 ' + a.cardTop.toFixed(0) + 'px');
+ok('**內容讓開了左邊那條** —— 選單是浮的,不讓開就會被整條蓋住',
+   a.mainLeft >= a.railRight, a.mainLeft.toFixed(0) + ' ≥ ' + a.railRight.toFixed(0));
 
 /* 1 份沒作答的測驗 + 2 題沒交的積木 = 3 */
-ok('「挑戰」上的數字是底下三項未完成的總和(收起來也不會漏事情)',
-   /挑戰\s*3/.test(a.top.join(' ')), a.top.join(' / '));
+ok('「挑戰」上的數字是底下未完成的總和(收起來也不會漏事情)',
+   /挑戰 3/.test(a.dock.join(' ')), a.dock.join(' / '));
+ok('每一個開放中的功能都到得了 —— 作業本來只掛在那條橫的上面',
+   ['回房間', '挑戰', '蜂巢戰紀', '兌換', '排行榜', '說明']
+     .every(n => a.dock.some(d => d.includes(n))),
+   a.dock.join(' / '));
 
 await page.evaluate(() => StudentPreview.setTab('war'));
 await page.waitForTimeout(600);
@@ -108,8 +153,10 @@ await page.waitForTimeout(400);
 const c = await read();
 ok('只剩測驗一項時不會多長一排',
    c.sub.length === 0, c.sub.length + ' 項');
-ok('沒有考卷時測驗仍然進得去(不把分頁整個收掉)',
-   c.top.some(t => t.startsWith('挑戰')), c.top.join(' / '));
+ok('沒有考卷時測驗仍然進得去(不把它整個收掉)',
+   c.dock.some(t => t.includes('挑戰')), c.dock.join(' / '));
+ok('戰紀打完之後,那一顆就從選單上收起來',
+   !c.dock.some(t => t.includes('蜂巢戰紀')), c.dock.join(' / '));
 
 await close();
-process.exit(report('學生端兩排分頁', lines, errors) ? 0 : 1);
+process.exit(report('學生端的導覽:左邊那一條', lines, errors) ? 0 : 1);

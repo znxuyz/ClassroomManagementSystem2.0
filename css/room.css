@@ -1,9 +1,13 @@
 /* ============================================
-   守護獸的房間(2.5D)
+   守護獸的房間:站在裡面環顧四周
    ────────────────────────────────────────────
-   房間是一疊預先算好的圖,疊在一起只顯示一張;轉動就是換哪一張亮。
-   用 opacity 切換而不是改 src —— 改 src 會閃一下白,
-   拖曳的時候會變成一連串的閃爍。
+   房間是一疊預先算好的圖(繞一圈的每一個角度各一張),疊在一起
+   只顯示一張;轉頭就是換哪一張亮。用 opacity 切換而不是改 src
+   —— 改 src 會閃一下白,拖曳的時候會變成一連串的閃爍。
+
+   每一張的位置和大小由 JS 給(見 feature-petroom.js 的 rect()):
+   要蓋滿容器、而且能上下滑動,同時家具又必須和地板對齊,
+   那就得知道圖實際被放到哪裡、放多大 —— object-fit 做不到這件事。
 ============================================ */
 .room {
   position: relative;
@@ -14,7 +18,9 @@
   overflow: hidden;
   background: linear-gradient(170deg, #3a4150, #2b313c);
   cursor: grab;
-  touch-action: pan-y;      /* 直的還能捲頁面,橫的給我們轉房間 */
+  /* 上下也要給我們(上下看),所以不能留 pan-y。
+     這一頁是整頁滿版的房間,本來就沒有東西可以捲。 */
+  touch-action: none;
   user-select: none;
 }
 .room.is-drag { cursor: grabbing; }
@@ -22,9 +28,9 @@
 
 .room-bg {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 0;
+  top: 0;
+  max-width: none;          /* 要能比容器寬,不然蓋不滿 */
   opacity: 0;
   pointer-events: none;
 }
@@ -113,9 +119,11 @@
 }
 
 /* ---------- 家具 ----------
-   每一件家具是一疊圖(一個角度一張),和房間一樣只顯示當下那一張。
-   圖是在房間**原點**算的,所以擺法是把原點那一點搬到目標那一點 ——
-   transform-origin 設在原點的畫面位置,縮小的時候才不會飄走。 */
+   一件家具**一張圖**。相機站在房間正中央,看出去永遠是同一側對著
+   自己,所以一張就夠 —— 不必一個角度存一張。
+
+   圖是在「參考位置」算的,擺法是把圖上那一點搬到目標那一點;
+   transform-origin 設在同一點,縮小的時候才不會飄走。 */
 .room-stage {
   position: absolute;
   inset: 0;
@@ -129,14 +137,17 @@
 .room-stage > * { pointer-events: auto; }
 
 .room-item {
+  /* 大小和位置跟著背景圖那一塊走(JS 給的像素),
+     不是 inset:0 —— 容器和圖不一樣大的時候家具會整個偏掉。 */
   position: absolute;
-  inset: 0;
   will-change: transform;
 }
-/* 位置與大小由 box 給(見 feature-petroom.js):圖是裁過的,
-   inset:0 會把它拉滿整格,家具就會變形又站錯地方。 */
 .room-item-img {
   position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
   opacity: 0;
 }
 .room-item-img.on { opacity: 1; }

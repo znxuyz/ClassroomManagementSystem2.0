@@ -65,46 +65,29 @@ Object.assign(StudentApp, {
     return g ? g.key : 'pet';
   },
 
-  renderTabs(pending) {
+  /* 上面那一條深色的橫向分頁列**已經拿掉了** —— 去別的地方統一走
+     左邊那條直的選單(js/student/09-room-hud.js)。全站只留一套導覽。
+
+     留下來的只有「挑戰」底下這一排:測驗 / 蜂巢戰紀 / 積木冒險。
+     那三個是同一件事的三種形式(都是老師出題、孩子去闖),
+     在同一頁裡面切換,不是去別的地方 —— 所以它跟著內容走,
+     不進左邊那條選單。 */
+  renderSubTabs(pending) {
     /* 正在看的那一頁被收走了(測驗結算、戰紀打完),就退回守護獸 ——
-       不退的話孩子會停在一片空白上,而且分頁列上沒有任何一個是亮的。 */
+       不退的話孩子會停在一片空白上。 */
     if (!this.tabState(this.tab, pending).live) this.tab = 'pet';
-    const cur = this.groupOf(this.tab);
-    const badge = n => n > 0 ? `<span class="student-tab-badge">${n}</span>` : '';
 
-    const top = this.NAV.map(g => {
-      if (!g.items) {
-        const st = this.tabState(g.key, pending);
-        if (!st.live) return '';
-        return `<button class="student-tab ${cur === g.key ? 'active' : ''}"
-                   onclick="StudentApp.setTab('${g.key}')">${g.name}${badge(st.badge)}</button>`;
-      }
-      const live = g.items.map(i => ({ ...i, ...this.tabState(i.key, pending) }))
+    const grp = this.NAV.find(g => g.key === this.groupOf(this.tab) && g.items);
+    if (!grp) return '';
+    const live = grp.items.map(i => ({ ...i, ...this.tabState(i.key, pending) }))
                           .filter(i => i.live);
-      if (!live.length) return '';
-      const sum = live.reduce((a, i) => a + i.badge, 0);
-      /* 只有一項的時候不必多一排,直接跳過去 */
-      const go = live.length === 1 ? live[0].key : live[0].key;
-      return `<button class="student-tab is-group ${cur === g.key ? 'active' : ''}"
-                 onclick="StudentApp.setTab('${this.tab && cur === g.key ? this.tab : go}')"
-                 >${g.name}${badge(sum)}</button>`;
-    }).join('');
+    if (live.length < 2) return '';     // 只有一項就不必多一排
 
-    // 第二排:只有停在「挑戰」而且底下不只一項時才長出來
-    const grp = this.NAV.find(g => g.key === cur && g.items);
-    let sub = '';
-    if (grp) {
-      const live = grp.items.map(i => ({ ...i, ...this.tabState(i.key, pending) }))
-                            .filter(i => i.live);
-      if (live.length > 1) {
-        sub = `<nav class="student-subtabs">${live.map(i => `
-          <button class="student-subtab ${this.tab === i.key ? 'active' : ''}"
-                  onclick="StudentApp.setTab('${i.key}')">${i.name}${badge(i.badge)}</button>`
-        ).join('')}</nav>`;
-      }
-    }
-
-    return `<nav class="student-tabs">${top}</nav>${sub}`;
+    const badge = n => n > 0 ? `<span class="student-tab-badge">${n}</span>` : '';
+    return `<nav class="student-subtabs">${live.map(i => `
+      <button class="student-subtab ${this.tab === i.key ? 'active' : ''}"
+              onclick="StudentApp.setTab('${i.key}')">${i.name}${badge(i.badge)}</button>`
+    ).join('')}</nav>`;
   },
 
   /* 整頁空白的提示。
