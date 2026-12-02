@@ -23,44 +23,25 @@
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
 
-## 2. 現在**正在進行**的事(最重要)
+## 2. 房間的圖已經算完、也推上去了
 
-### 房間的圖還在算 —— 算完才能推
+2026-12-02 已完成並 push(`52f9d21`):五種風格 × 18 個角度 = 90 張房間圖、
+九件家具各一張,`?v=20261202a`。`tests/42-pet-room.mjs` 50 項全綠。
+學生 Ctrl+F5 就看得到新房間。**老師還沒回報看起來如何。**
 
-老師的學生房間目前**看不到**,這是預期中的:新程式要求新的房間資料
-(`room.json` 要有 `ref` 欄位),舊資料沒有,所以 `PetRoom.available()`
-回傳 false,安靜退回舊的守護獸頁。程式已經推上去了,圖還沒。
-
-背景行程(開在這個 session 的容器裡):
+要重算的話(改了 `tools/blender/room.py` 之後):
 
 ```
-tools/blender/room.py shell 840 56 18     # 五種風格 × 18 個角度 = 90 張
-紀錄檔:scratchpad/shell.log
+python3.13 -I tools/blender/room.py shell 840 56 18   # 約 90 分鐘,一張約 90 秒
+python3.13 -I tools/blender/room.py items 840 56 1
+python3.13 -I tools/crop-items.py                     # 裁白邊,box 寫回 items-data.js
 ```
 
-後面還串了一支 `scratchpad/rest.sh`,會在 shell 算完之後自動接著跑:
+算完記得把 `index.html` 的 `?v=` 換新日期(`tests/00-static.mjs` 會檢查一致)。
 
-```
-room.py items 840 56 1        # 九件家具,一件一張
-tools/crop-items.py           # 家具裁掉四周空白,把 box 寫回 items-data.js
-```
-
-**進度查法**:`tail -1 scratchpad/shell.log`、`ls assets/room/shells/*/*.webp | wc -l`
-(目標 90 張)。寫這份交接時是 40 張、約一小時。一張約 90 秒。
-
-**⚠️ 如果容器已經重開,背景行程就沒了** —— 那就自己重跑上面三行。
-確認方式:`pgrep -f room.py`。
-
-### 算完之後要做的三件事
-
-1. `node tests/42-pet-room.mjs` —— 現在有 4 項紅的,全部是在等圖:
-   格數、五種風格的圖、角度轉完一圈、家具的 box 形狀。應該全部轉綠。
-2. 把 `index.html` 的 `?v=20261201a` 全部換成新的日期(例如 `20261202a`),
-   學生才會拿到新版(`node tests/00-static.mjs` 會檢查版號一致)。
-3. `git add assets/room index.html && git commit && git push`。
-   這一推上去,房間才會真的出現在學生畫面上。
-
-**推之前先自己看一眼算出來的圖**(`Read` 幾張 webp)。老師是真的在用。
+**踩過的坑**:家具是透明背景 + 影子烘進去,而影子會很淡地散到整張圖,
+`getbbox()` 會判定整張都有東西 = 等於沒裁。`crop-items.py` 裡的
+`ALPHA_MIN` 就是為了這個,不要拿掉。
 
 ## 3. 這一輪已經做完並推上去的
 
