@@ -225,6 +225,8 @@ const StudentPreview = {
           }).join('')}
         </div>
         <div style="flex:1"></div>
+        <button class="btn btn-ghost btn-small" onclick="StudentPreview.full()"
+                title="用整個螢幕看,和學生坐在電腦前看到的一樣大">全螢幕</button>
         <button class="btn btn-ghost btn-small" onclick="StudentPreview.reload()">重新載入</button>
       </div>
 
@@ -317,6 +319,17 @@ const StudentPreview = {
     const k = Math.min(1, avail / (dev.w + 20));
     phone.style.transform = k < 1 ? `scale(${k.toFixed(3)})` : '';
     phone.style.marginBottom = k < 1 ? `-${Math.round((dev.h + 20) * (1 - k))}px` : '';
+  },
+
+  /* 全螢幕。框裡的預覽是縮小過的(電腦尺寸比老師的內容區寬),
+     房間這種「要沉浸在裡面」的畫面縮小之後看不出學生的感覺。
+     全螢幕時 iframe 撐滿整個螢幕,裡面的 RWD 照著真正的大小走;
+     按 Esc 回來,框的大小由 CSS 的 :fullscreen 自動還原。 */
+  full() {
+    const phone = document.querySelector('.pv-phone');
+    if (!phone) return;
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    if (phone.requestFullscreen) phone.requestFullscreen().catch(() => {});
   },
 
   reload() { this.render(); }

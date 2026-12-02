@@ -42,11 +42,23 @@ const ok = (n, c, e) => lines.push((c ? '✓ ' : '✗ ') + n + (e ? ' — ' + e 
 const META = new URL('../assets/room/room.json', import.meta.url);
 if (existsSync(META)) {
   const m = JSON.parse(readFileSync(META, 'utf8'));
-  const good = m.frames.every(f =>
+  const st = m.stations || [];
+  const all = st.flatMap(s => s.frames);
+  const good = all.every(f =>
     Array.isArray(f.H) && f.H.length === 3 && f.H.every(r => r.length === 3)
-    && Array.isArray(f.cam) && f.cam.length === 3 && f.unit > 0);
-  ok('算好的 room.json 每一格都有相機矩陣與縮放基準',
-     m.frames.length >= 8 && good, m.frames.length + ' 格');
+    && Array.isArray(f.cam) && f.cam.length === 3);
+  ok('算好的 room.json 每一個站點、每一格都有相機矩陣',
+     st.length >= 2 && st.every(s => s.frames.length >= 8) && good,
+     st.length + ' 個站點 × ' + ((st[0] || {}).frames || []).length + ' 格');
+  /* 第 0 個站點是正中央:家具的參考位置、舊的擺設都以那裡為準 */
+  ok('第 0 個站點在房間正中央', st[0] && st[0].x === 0 && st[0].y === 0);
+  /* 所有站點用同一組角度 —— 「轉到第 i 格」在每一個站點才會是同一個方向,
+     走過去的時候才不會突然換成看著另一面牆 */
+  ok('每一個站點用同一組角度(走過去之後還是看著同一個方向)',
+     st.every(s => s.frames.length === st[0].frames.length
+       && s.frames.every((f, i) => f.angle === st[0].frames[i].angle)));
+  /* 房間變大是為了能走動。6 公尺的時候守護獸一走近就蓋滿整個畫面 */
+  ok('房間夠大(可以走動)', m.room >= 8, m.room + ' 公尺');
   ok('家具是在一個參考位置算的,而且那個位置一起存下來了 —— '
      + '少了它,家具只能擺在房間正中央(那是鏡頭所在的位置)',
      !!(m.ref && m.ref.x > 0 && m.ref.unit > 0
@@ -56,31 +68,35 @@ if (existsSync(META)) {
   /* 這兩個是「站在房間裡」的定義。視野太窄會像從管子裡看出去,
      相機不在房間裡就又變回在外面看娃娃屋了。 */
   ok('視野是廣角(站在房間裡要看得寬)', m.fov >= 60 && m.fov <= 90, m.fov + '°');
-  ok('相機**站在房間裡面**,而且在人的視線高度',
-     Math.hypot(m.frames[0].cam[0], m.frames[0].cam[1]) < m.room / 2 - 1
-     && m.frames[0].cam[2] > 1 && m.frames[0].cam[2] < 2,
-     m.frames[0].cam.join(', '));
+  ok('每一個站點的相機都**站在房間裡面**(離牆至少一公尺),而且在人的視線高度',
+     all.every(f => Math.max(Math.abs(f.cam[0]), Math.abs(f.cam[1])) < m.room / 2 - 1
+       && f.cam[2] > 1 && f.cam[2] < 2));
+  /* 站點之間要夠遠,不然走過去看起來根本沒動;
+     也不能太近牆,不然一轉身就是一整面牆貼在臉上 */
+  const gaps = st.slice(1).map(s => Math.hypot(s.x - st[0].x, s.y - st[0].y));
+  ok('站點之間隔得夠遠(走過去要看得出來有動)',
+     gaps.length > 0 && gaps.every(d => d >= 1.5), gaps.map(d => d.toFixed(1)).join(', '));
   ok('每一種房間風格的圖都算好了', (() => {
     const src = readFileSync(new URL('../assets/room/shells-data.js', import.meta.url), 'utf8');
     const styles = JSON.parse(src.slice(src.indexOf('['), src.lastIndexOf(']') + 1));
     return styles.length >= 2 && styles.some(s => s.free)
-      && styles.every(st => m.frames.every((f, i) =>
-        existsSync(new URL(`../assets/room/shells/${st.id}/${String(i).padStart(2, '0')}.webp`,
-                           import.meta.url))));
+      && styles.every(sy => st.every((s, k) => s.frames.every((f, i) =>
+        existsSync(new URL(`../assets/room/shells/${sy.id}/${k}/${String(i).padStart(2, '0')}.webp`,
+                           import.meta.url)))));
   })());
-  /* 相機**不可以移動** —— 這一版是站在原地轉頭,不是繞著房間走。
-     會動的話走到牆邊就會穿出去,而且家具一張圖就不夠用了。 */
-  const moved = Math.max(...m.frames.map(f =>
-    Math.hypot(f.cam[0] - m.frames[0].cam[0], f.cam[1] - m.frames[0].cam[1])));
-  ok('相機站在原地沒有移動(是轉頭,不是繞著房間走)', moved < 1e-6,
+  /* 同一個站點裡相機**不可以移動** —— 那是站在原地轉頭。
+     會動的話家具一張圖就不夠用了,而且投影矩陣會對不起來。 */
+  const moved = Math.max(...st.map(s => Math.max(...s.frames.map(f =>
+    Math.hypot(f.cam[0] - s.x, f.cam[1] - s.y)))));
+  ok('同一個站點裡相機站在原地(轉頭,不是邊轉邊走)', moved < 1e-3,
      moved.toExponential(1));
   // 但角度要真的轉完一圈
-  const angs = m.frames.map(f => f.angle);
+  const angs = st[0].frames.map(f => f.angle);
   ok('而且角度轉完一整圈(可以一直轉下去)',
      Math.max(...angs) - Math.min(...angs) > 300,
      angs[0] + '° → ' + angs[angs.length - 1] + '°');
 } else {
-  ok('算好的 room.json 每一格都有相機矩陣與縮放基準', false, '還沒算圖');
+  ok('算好的 room.json 每一個站點、每一格都有相機矩陣', false, '還沒算圖');
 }
 
 const ITEMS = new URL('../assets/room/items-data.js', import.meta.url);
@@ -359,6 +375,166 @@ ok('風格只是換一疊背景圖,相機完全沒動',
 
 ok('房間的圖沒放進來時安靜退掉,不影響其他功能', r.degraded === false);
 ok('而且不畫一個壞掉的框', r.htmlWhenMissing === '');
+
+/* ---------- 走動:守護獸走、學生自己走 ----------
+   同一台真的針孔相機,搬到五個站點各轉一圈。 */
+const w = await page.evaluate(async () => {
+  const out = {};
+  const N = 12, EYE = 1.45, FOV = 70 * Math.PI / 180, PITCH = 10 * Math.PI / 180;
+  const W = 840, H = 1050;
+  const tx = Math.tan(FOV / 2), ty = tx * H / W;
+  /* 相機在 (cx, cy, EYE):地板點 (x, y, 0) 減掉相機位置之後再轉,
+     所以常數那一行多了 -R·c 的項 */
+  const mk = (a, cx, cy) => {
+    const cp = Math.cos(PITCH), sp = Math.sin(PITCH);
+    const F = [-Math.sin(a) * cp, Math.cos(a) * cp, -sp];
+    const R = [Math.cos(a), Math.sin(a), 0];
+    const U = [R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]];
+    const row = (V, k) => [V[0] / k, V[1] / k,
+                           -(V[0] * cx + V[1] * cy + V[2] * EYE) / k];
+    return [row(R, tx), row(U, ty), row(F, 1)];
+  };
+  const SP = [[0, 0], [0, 2.4], [2.4, 0], [0, -2.4], [-2.4, 0]];
+  const stations = SP.map(([x, y]) => ({ x, y, frames: Array.from({ length: N }, (_, i) => {
+    const deg = 360 * i / N;
+    return { angle: deg, H: mk(deg * Math.PI / 180, x, y), cam: [x, y, EYE],
+             desk: i === 6 ? null : { x: 0.3, y: 0.37, w: 0.09, h: 0.07 } };
+  }) }));
+  window.PET_ROOM = { width: W, height: H, view: 0.576, fov: 70, eye: EYE, room: 9, wallH: 3,
+                      ref: { x: 2, screen: [0.5, 0.62], unit: 0.18 }, stations };
+  window.PET_ROOM_ITEMS = [{ id: 'bed', name: '睡墊', desc: 'y', price: 45, star: 15 }];
+  window.PET_ROOM_STYLES = [{ id: 'wood', name: '原木', desc: 'a', price: 0, star: 0, free: true, tint: '' }];
+  PetRoom.meta = null;
+  PetRoom.editing = false;
+  await PetRoom.load();
+  PetRoom.setStyle('wood');
+
+  /* 投影矩陣對不對:站點不在原點時,往返也要回到同一點 */
+  const f1 = stations[1].frames[2];
+  let err = 0;
+  for (const p of [[1, 3.5], [-2, 0.5], [3, 3]]) {
+    const sc = PetRoom.toScreen(f1, p[0], p[1]);
+    const back = PetRoom.toFloor(f1, sc.x, sc.y);
+    err = Math.max(err, Math.hypot(back.x - p[0], back.y - p[1]));
+  }
+  out.roundTrip = err;
+  /* 站點本身投影到畫面上是鏡頭腳下 → 在相機正下方的話是畫面外 */
+  out.newPaths = PetRoom.shellSrc('wood', 3, 2);
+
+  const host = document.createElement('div');
+  host.style.cssText = 'width:900px;height:560px;position:relative';
+  document.body.appendChild(host);
+  PetRoom.station = 0;
+  PetRoom.frame = 0;
+  PetRoom.pan = 0;
+  PetRoom.petSpot = { x: 0.6, y: 1.6 };
+  PetRoom.setPlaced([{ id: 'bed', x: 0.1, y: 2.3 }]);   // 壓在第 1 個站點上
+  host.innerHTML = PetRoom.html({ img: 'assets/pets/bear-adult.png', name: '小熊' });
+  PetRoom.mount();
+
+  /* 家具不可以壓在任何一個站點上 */
+  const bed = PetRoom.placed[0];
+  out.itemOffStations = Math.min(...SP.map(([x, y]) => Math.hypot(bed.x - x, bed.y - y)));
+
+  /* 腳印:看得到前面那一個(第 1 個,在 +Y),看不到背後那一個(第 3 個) */
+  const spot = k => host.querySelector(`.room-spot[data-k="${k}"]`);
+  out.spotAhead = spot(1).style.display !== 'none';
+  out.spotBehind = spot(3).style.display === 'none';
+  out.spotSelf = spot(0).style.display === 'none';
+  out.spotIsButton = spot(1).tagName === 'BUTTON' && !!spot(1).getAttribute('aria-label');
+
+  /* 守護獸走過去:用 step() 推,不靠時間 */
+  PetRoom.petGo(-1.5, 3.0);
+  for (let i = 0; i < 400 && PetRoom.step(1 / 30); i++);
+  out.petArrived = Math.hypot(PetRoom.petSpot.x + 1.5, PetRoom.petSpot.y - 3.0);
+  /* 叫牠走到鏡頭腳下:會停在 PET_R 外面 */
+  PetRoom.petGo(0, 0.1);
+  for (let i = 0; i < 400 && PetRoom.step(1 / 30); i++);
+  out.petKeptAway = Math.hypot(PetRoom.petSpot.x, PetRoom.petSpot.y);
+  /* 走不出房間 */
+  PetRoom.petGo(99, 99);
+  for (let i = 0; i < 800 && PetRoom.step(1 / 30); i++);
+  out.petInRoom = Math.max(Math.abs(PetRoom.petSpot.x), Math.abs(PetRoom.petSpot.y));
+
+  /* WASD:W 是往「鏡頭看出去的方向」走 —— 第 0 格面向 +Y */
+  PetRoom.petSpot = { x: 0, y: 1.6 };
+  PetRoom.keys = { f: true };
+  for (let i = 0; i < 15; i++) PetRoom.step(1 / 30);
+  out.wForward = PetRoom.petSpot.y - 1.6;
+  PetRoom.keys = { r: true };
+  const x0 = PetRoom.petSpot.x;
+  for (let i = 0; i < 15; i++) PetRoom.step(1 / 30);
+  out.dRight = PetRoom.petSpot.x - x0;
+  PetRoom.keys = {};
+  out.stopsWithoutKeys = PetRoom.step(1 / 30);
+
+  /* 守護獸走到背後要收起來 */
+  PetRoom.petSpot = { x: 0, y: -2 };
+  PetRoom.place();
+  out.petHiddenBehind = document.getElementById('roomPet').style.visibility === 'hidden';
+  PetRoom.petSpot = { x: 0, y: 2 };
+  PetRoom.place();
+  out.petShownAhead = document.getElementById('roomPet').style.visibility === '';
+
+  /* 學生自己走到第 1 個站點。守護獸剛好站在那裡 → 要讓開 */
+  PetRoom.petSpot = { x: 0, y: 2.4 };
+  PetRoom.show(1);
+  let frameAfter = null;
+  PetRoom.onFrame = i => { frameAfter = i; };
+  out.went = PetRoom.go(1);
+  out.station = PetRoom.station;
+  out.keptHeading = PetRoom.frame === 1 && frameAfter === 1;
+  out.bgPath = host.querySelector('.room-bg.on').dataset.src
+    || host.querySelector('.room-bg.on').getAttribute('src');
+  out.petMovedOff = Math.hypot(PetRoom.petSpot.x, PetRoom.petSpot.y - 2.4);
+  out.selfSpotHidden = spot(1).style.display === 'none';
+  out.goSame = PetRoom.go(1);
+  out.goBad = PetRoom.go(99);
+  /* 擺設模式下腳印收起來:點地板是在搬家具 */
+  PetRoom.setEditing(true);
+  out.spotsHiddenEditing = [...host.querySelectorAll('.room-spot')]
+    .every(b => b.style.display === 'none');
+  PetRoom.setEditing(false);
+
+  /* 新擺的家具出現在**現在這個站點**看著的方向,不是房間中央前面 */
+  PetRoom.setPlaced([]);
+  PetRoom.add('bed');
+  const nb = PetRoom.placed[0];
+  out.addedNearHere = !PetRoom.behind(PetRoom.cur(), nb.x, nb.y);
+
+  PetRoom.onFrame = null;
+  PetRoom.onChange = null;
+  host.remove();
+  PetRoom.station = 0;
+  return out;
+});
+
+ok('站點不在正中央時,擺上去再算回來也回到同一點',
+   w.roundTrip < 1e-6, w.roundTrip.toExponential(1));
+ok('每一個站點各有一疊圖', w.newPaths === 'assets/room/shells/wood/2/03.webp', w.newPaths);
+ok('家具不能壓在任何一個站點上(走過去會糊在臉上)',
+   w.itemOffStations >= 1.09, w.itemOffStations.toFixed(2));
+ok('看得到前面的腳印,背後的與自己腳下的不畫',
+   w.spotAhead && w.spotBehind && w.spotSelf);
+ok('腳印是按鈕,而且有說明(鍵盤和報讀器都用得到)', w.spotIsButton);
+ok('點地板,守護獸就走到那裡', w.petArrived < 0.05, w.petArrived.toFixed(3));
+ok('叫牠走到鏡頭腳下,牠會停在外面(太近會蓋滿整個畫面)',
+   w.petKeptAway >= 1.19, w.petKeptAway.toFixed(2));
+ok('守護獸走不出房間', w.petInRoom <= 4.5, w.petInRoom.toFixed(2));
+ok('W 是往前走(鏡頭看出去的方向)', w.wForward > 0.5, w.wForward.toFixed(2));
+ok('D 是往畫面的右邊走', w.dRight > 0.5, w.dRight.toFixed(2));
+ok('放開按鍵就停', w.stopsWithoutKeys === false);
+ok('守護獸走到背後時收起來,走回前面再出現',
+   w.petHiddenBehind && w.petShownAhead);
+ok('點腳印就走到那個站點', w.went === true && w.station === 1);
+ok('走過去之後還是看著同一個方向,而且通知外面(電腦熱區要跟著換)',
+   w.keptHeading === true);
+ok('走過去之後換成那個站點的圖', /shells\/wood\/1\/01\.webp$/.test(w.bgPath), w.bgPath);
+ok('守護獸剛好站在那個站點上的話會讓開', w.petMovedOff >= 1.19, w.petMovedOff.toFixed(2));
+ok('站到那裡之後,那裡的腳印收起來', w.selfSpotHidden === true);
+ok('走到自己站的地方、或不存在的站點,什麼都不做', w.goSame === false && w.goBad === false);
+ok('擺設模式下腳印收起來(點地板是在搬家具)', w.spotsHiddenEditing === true);
+ok('新買的家具擺在現在這個站點看得到的地方', w.addedNearHere === true);
 
 /* ---------- CSS 的兩個要求 ---------- */
 const css = readFileSync(new URL('../css/room.css', import.meta.url), 'utf8');

@@ -43,12 +43,37 @@ EEVEE 需要 OpenGL,在這裡起不來(缺 libEGL),別浪費時間試。
 # 守護獸的房間(room.py)
 
 ```bash
-python3.13 -I tools/blender/room.py shell 840 56 18
+python3.13 -I tools/blender/room.py shell 840 24 18
 #                                         寬  取樣 張數
 ```
 
-輸出到 `assets/room/`:五種風格 × 十八個角度的 WebP + 一份 `room.json`。
-840px / 56 取樣,一張大約一分五十秒,五種風格跑完接近三小時。
+輸出到 `assets/room/`:五種風格 × 五個站點 × 十八個角度的 WebP + 一份 `room.json`。
+840px / 24 取樣,一張大約 50 秒,全部跑完約 6 小時。
+
+## 可以在房間裡走動:站點(2026-12 加的)
+
+房間從 6 公尺放大成 **9 公尺**,而且有五個**站點**(`STATIONS`):正中央,
+加上前後左右各 2.4 公尺。每一個站點都是「站在那裡原地轉一圈」,
+所以圖放在 `shells/<風格>/<站點>/<角度>.webp`。
+
+- **所有站點用同一組角度。** 走過去的時候「第 i 格」還是同一個方向,
+  畫面才不會突然換成看著另一面牆。
+- **第 0 個一定是正中央。** 家具是在那裡算的(`ref`),舊的擺設也是以那裡為準。
+- 圖的數量 = 站點 × 角度 × 風格 = 5 × 18 × 5 = **450 張**。
+  一張兩分鐘的話要十五小時,所以把反彈次數壓到 6(漫射 3)、取樣 24、
+  開 `use_persistent_data`:一張約 **50 秒**,全部約 6 小時。
+  畫面看不出差別(室內光反彈到第四次以後幾乎沒有貢獻)。
+- **算到一半中斷了就再跑一次**:已經有的圖會跳過(`ROOM_FORCE=1` 才重算)。
+  只要相機資料(改網頁時用)就 `ROOM_META_ONLY=1`,幾秒鐘就好。
+- 想只算一個站點:`room.py shell 840 24 18 wood 2`(第 6 個參數是站點)。
+
+為什麼不是隨便走:圖是預先算的,相機在哪裡就只能從哪裡看。
+要「隨便走」就得換成即時 3D,那 Cycles 的光就沒了。
+
+房間變大之後一扇窗、一盞燈撐不起來:後牆兩扇窗、天花板五盞燈,
+前牆多一塊布告欄。**窗外的發光板要夠寬** —— 站點不在窗戶正前方,
+斜著看出去會從窗框邊看到板子外面的黑色背景。地板條底下也墊了一層,
+不然從縫裡斜看過去是一條黑線。
 
 ## 相機站在房間裡面,不是在外面繞圈
 
@@ -119,8 +144,8 @@ python3.13 -I tools/blender/room.py shell 840 56 18
 ## 房間風格(shell)與家具(items)
 
 ```bash
-python3.13 -I tools/blender/room.py shell 840 56 18        # 五種風格 x 十八個角度
-python3.13 -I tools/blender/room.py shell 840 56 18 night  # 只重算其中一種
+python3.13 -I tools/blender/room.py shell 840 24 18        # 五種風格 x 五個站點 x 十八個角度
+python3.13 -I tools/blender/room.py shell 840 24 18 night  # 只重算其中一種
 python3.13 -I tools/blender/room.py items 840 56 1         # 九件家具,一件一張
 python3.13 -I tools/crop-items.py                          # 家具裁掉四周的空白
 ```

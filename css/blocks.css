@@ -1391,6 +1391,22 @@ body.is-preview-frame .student-header-actions { display: none; }
   transition: transform var(--dur) var(--ease-out);
 }
 
+/* 全螢幕預覽:外框、縮放、圓角都拿掉,iframe 撐滿整個螢幕。
+   寬高與縮放是 JS 寫在行內的(依裝置),所以這裡要 !important 才蓋得過。 */
+.pv-phone:fullscreen {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none;
+  margin: 0 !important;
+  border: 0;
+  border-radius: 0;
+  transform: none !important;
+}
+.pv-phone:fullscreen iframe {
+  width: 100vw !important;
+  height: 100vh !important;
+}
+
 /* 電腦不是一台手機,不要畫成圓角機身 */
 .pv-phone.is-desktop {
   border-width: 8px;

@@ -152,6 +152,78 @@ ok('房間轉動時電腦跟著走,轉到背後就整個收起來',
    c.turned.hidden || c.turned.left !== c.before.left,
    c.turned.hidden ? '收起來了' : `${c.before.left} → ${c.turned.left}`);
 
+/* ---------- 走動:從學生真的會做的動作開始測 ----------
+   不直接呼叫 petGo / go —— 那樣測不到中間「點一下 vs 拖曳」的判斷,
+   也測不到腳印按鈕有沒有真的接上。踩過一次:測試直接呼叫底層,
+   學生按的那顆按鈕卻把設定丟掉了,活了四天。 */
+const wk = await f().evaluate(async () => {
+  StudentApp.closePc();
+  PetRoom.show(0);
+  PetRoom.setPan(0);
+  const room = document.getElementById('petRoom');
+  const r = room.getBoundingClientRect();
+  const out = { before: { ...PetRoom.petSpot } };
+  /* 在畫面下方三分之一、偏左的地方點一下(那裡一定是地板) */
+  const at = { clientX: r.left + r.width * 0.4, clientY: r.top + r.height * 0.8,
+               pointerId: 1, bubbles: true, isPrimary: true };
+  room.dispatchEvent(new PointerEvent('pointerdown', at));
+  room.dispatchEvent(new PointerEvent('pointerup', at));
+  await new Promise(res => setTimeout(res, 1600));
+  out.afterTap = { ...PetRoom.petSpot };
+
+  /* 拖一段是環顧,不是叫牠走 */
+  const spot0 = { ...PetRoom.petSpot };
+  room.dispatchEvent(new PointerEvent('pointerdown', at));
+  room.dispatchEvent(new PointerEvent('pointermove', { ...at, clientX: at.clientX + 120 }));
+  room.dispatchEvent(new PointerEvent('pointerup', { ...at, clientX: at.clientX + 120 }));
+  await new Promise(res => setTimeout(res, 300));
+  out.dragDidNotWalk = Math.hypot(PetRoom.petSpot.x - spot0.x, PetRoom.petSpot.y - spot0.y) < 1e-6;
+  PetRoom.show(0);
+
+  /* 點天花板(畫面最上面)不會讓牠往背後跑 */
+  PetRoom.setPan(1);
+  const top = { clientX: r.left + r.width * 0.5, clientY: r.top + 4,
+                pointerId: 1, bubbles: true, isPrimary: true };
+  room.dispatchEvent(new PointerEvent('pointerdown', top));
+  room.dispatchEvent(new PointerEvent('pointerup', top));
+  out.ceilingIgnored = PetRoom.petTo === null;
+  PetRoom.setPan(0);
+
+  /* 鍵盤 W:按住走、放開停 */
+  const y0 = PetRoom.petSpot.y;
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true }));
+  await new Promise(res => setTimeout(res, 400));
+  window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w', bubbles: true }));
+  out.wMoved = PetRoom.petSpot.y - y0;
+  await new Promise(res => setTimeout(res, 100));
+  const y1 = PetRoom.petSpot.y;
+  await new Promise(res => setTimeout(res, 300));
+  out.stopped = Math.abs(PetRoom.petSpot.y - y1) < 1e-6;
+
+  /* 腳印:畫面上看得到至少一個,點下去就換站點 */
+  const spots = [...document.querySelectorAll('.room-spot')]
+    .filter(b => b.style.display !== 'none');
+  out.spots = spots.length;
+  if (spots[0]) {
+    const k = Number(spots[0].dataset.k);
+    spots[0].click();
+    out.went = PetRoom.station === k;
+    out.pcStillSynced = !!document.getElementById('roomPc');
+  }
+  /* 回到正中央,後面的測試照舊 */
+  PetRoom.go(0);
+  return out;
+});
+ok('點地板,守護獸就走過去',
+   Math.hypot(wk.afterTap.x - wk.before.x, wk.afterTap.y - wk.before.y) > 0.3,
+   JSON.stringify(wk.before) + ' → ' + JSON.stringify(wk.afterTap));
+ok('拖曳是環顧,不會叫牠走', wk.dragDidNotWalk === true);
+ok('點到天花板不算(不然牠會往背後跑)', wk.ceilingIgnored === true);
+ok('按住 W 往前走,放開就停', wk.wMoved > 0.2 && wk.stopped === true,
+   wk.wMoved.toFixed(2) + ' 公尺');
+ok('地上看得到其他站點的腳印', wk.spots >= 1, wk.spots + ' 個');
+ok('點腳印就走到那個站點', wk.went === true);
+
 /* ---------- 電腦視窗的三個分頁 ---------- */
 const d = await f().evaluate(() => {
   StudentApp.openPc('pet');

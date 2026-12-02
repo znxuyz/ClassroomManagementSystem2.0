@@ -106,12 +106,70 @@
 }
 .room.is-drag .room-hint { opacity: 0; }
 
+/* 走路:一上一下地顛,縮放中心一樣在腳底。
+   不左右翻面 —— 32 張插畫有的面向左、有的面向右,翻了一半的獸會倒著走。 */
+.room-pet.is-walking .room-pet-img {
+  animation: room-walk .32s ease-in-out infinite;
+}
+.room-pet.is-walking .room-shadow { animation: none; }
+@keyframes room-walk {
+  0%, 100% { transform: translateY(0)    rotate(0deg); }
+  25%      { transform: translateY(-5%)  rotate(-2deg); }
+  50%      { transform: translateY(0)    rotate(0deg); }
+  75%      { transform: translateY(-5%)  rotate(2deg); }
+}
+
+/* ---------- 其他站點:地上的一圈 ----------
+   點下去就走過去。它是**地上**的東西,所以是被透視壓扁的橢圓、
+   大小跟著距離縮(JS 給 width/height),不是一顆浮在畫面上的按鈕。
+   墊在家具和守護獸底下(z-index 比地毯高一點就好)。 */
+.room-spot {
+  position: absolute;
+  z-index: 11;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 3px solid rgba(255, 255, 255, .9);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center,
+              rgba(255, 255, 255, .7) 0 14%, rgba(255, 255, 255, .3) 15% 40%,
+              rgba(255, 255, 255, .08) 70%);
+  box-shadow: 0 0 10px rgba(255, 255, 255, .55);
+  cursor: pointer;
+  opacity: .78;
+  animation: room-spot 2.4s ease-in-out infinite;
+  transition: opacity var(--dur-fast) var(--ease-out),
+              box-shadow var(--dur-fast) var(--ease-out);
+}
+.room-spot:hover,
+.room-spot:focus-visible {
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(255, 255, 255, .8);
+  animation: none;
+}
+@keyframes room-spot {
+  0%, 100% { opacity: .78; }
+  50%      { opacity: .5; }
+}
+
+/* 走到另一個站點:舊的那張往腳印的方向放大、淡掉 —— 看起來是走進去 */
+.room-bg-leave {
+  /* 不給 z-index:要蓋住新的背景,但不可以蓋住守護獸和家具 */
+  opacity: 1;
+  pointer-events: none;
+  animation: room-leave var(--dur-slow) var(--ease-out) forwards;
+}
+@keyframes room-leave {
+  to { opacity: 0; transform: scale(1.4); }
+}
+
 /* 會暈的孩子、或系統設了減少動態:全部停下來。
    這不是可有可無的 —— 前庭敏感的人看持續的呼吸動畫會不舒服。 */
 @media (prefers-reduced-motion: reduce) {
   .room-pet-img,
   .room-shadow,
-  .room-pet.is-happy .room-pet-img { animation: none; }
+  .room-pet.is-happy .room-pet-img,
+  .room-pet.is-walking .room-pet-img,
+  .room-spot { animation: none; }
 }
 
 @media (max-width: 520px) {

@@ -199,8 +199,9 @@ Object.assign(StudentApp, {
   /* ---------- 房間裡那台電腦 ----------
      位置由算圖時投影出來的 desk 決定,所以房間轉到哪它就在哪。 */
   roomPcHtml() {
-    const f = PetRoom.meta && PetRoom.meta.frames[PetRoom.frame];
-    if (!f || !f.desk) return '';
+    /* 按鈕一律畫出來,看不看得到交給 syncRoomPc —— 現在可以走到別的站點、
+       轉到背對書桌的方向,一開始看不到桌子不代表等一下也看不到。 */
+    if (!PetRoom.cur()) return '';
     return `
       <button class="room-pc" id="roomPc" type="button"
               aria-label="點擊查看個人資料">
@@ -218,13 +219,15 @@ Object.assign(StudentApp, {
      不收的話畫面邊緣會有一塊看不見但點得到的東西。 */
   syncRoomPc() {
     const el = document.getElementById('roomPc');
-    const f = PetRoom.meta && PetRoom.meta.frames[PetRoom.frame];
-    if (!el || !f || !f.desk) return;
+    const f = PetRoom.cur();
+    if (!el || !f) return;
     const b = PetRoom.box();
     if (!b) return;
     const d = f.desk;
-    const off = d.x + d.w < -0.02 || d.x > 1.02 || d.y + d.h < -0.02 || d.y > 1.02;
+    /* desk 是 null:書桌在鏡頭後面(算圖時就判斷好了) */
+    const off = !d || d.x + d.w < -0.02 || d.x > 1.02 || d.y + d.h < -0.02 || d.y > 1.02;
     el.style.display = off ? 'none' : '';
+    if (off) return;
     el.style.left = (b.left + d.x * b.w) + 'px';
     el.style.top = (b.top + d.y * b.h) + 'px';
     el.style.width = (d.w * b.w) + 'px';
