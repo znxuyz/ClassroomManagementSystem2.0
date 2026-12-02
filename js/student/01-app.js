@@ -372,6 +372,10 @@ const StudentApp = {
 
     const pending = this.quizzes.filter(q => !this.submissions[q.id]).length;
     const s = this.student;
+    /* 正在看的那一頁被收走了(戰紀打完、測驗結算)就退回守護獸。
+       這件事本來掛在橫向分頁列裡面,那一列拿掉之後要自己做 ——
+       漏掉的話孩子會停在一片空白上。 */
+    this.dropDeadTab(pending);
 
     /* 守護獸這一頁是全螢幕的房間:頁首和下面那一長條收起來,
        只留左邊那條選單(見 js/student/09-room-hud.js)。
@@ -383,16 +387,14 @@ const StudentApp = {
       return;
     }
 
-    /* 頁首和橫向分頁列都收掉了 —— 班級姓名進了左邊那張資訊卡,
-       去別的地方的路進了左邊那條選單,兩者在每一頁都在同一個位置。
-       留下來的只有「挑戰」底下那一排(測驗 / 蜂巢戰紀 / 積木冒險):
-       那是同一個大項裡面的切換,不是去別的地方。 */
+    /* 頁首和**所有**橫向的分頁列都收掉了 —— 班級姓名進了左邊那張
+       資訊卡,去別的地方的路進了左邊那條選單,連「挑戰」底下那三項
+       也是那條選單上的下拉。橫的留著只會和直的疊在一起。 */
     document.getElementById('studentView').innerHTML = `
       ${this.sideRailHtml(s, pending)}
       ${this.topRightHtml()}
 
       <main class="student-main has-rail ${this.tab === 'war' ? 'is-war' : ''}">
-        ${this.renderSubTabs(pending)}
         ${(this.degraded || []).length ? `
           <div class="student-degraded">
             這些功能暫時讀不到:${this.degraded.map(d =>

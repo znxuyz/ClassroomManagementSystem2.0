@@ -16,8 +16,9 @@
    4. **每一個功能都還到得了**。作業本來只掛在那條橫的上面,
       橫的拿掉卻忘了補,它就會變成一個算得到紅點、卻點不進去的功能。
    5. 內容要讓開左邊那條 —— 選單是浮在畫面上的,不會自己佔位置。
-   6. 「挑戰」底下那一排(測驗 / 蜂巢戰紀 / 積木冒險)留著:
-      那是同一件事的三種形式,在同一頁裡面切換,不是去別的地方。
+   6. 測驗 / 蜂巢戰紀 / 積木冒險**收在「學習挑戰」底下的下拉**,
+      不是另外一條橫的,也不是各自占一格。橫的那一條會和直的疊在
+      一起(踩過:蜂巢戰紀那一頁地圖直接鑽到選單底下)。
    7. 正在看的那一頁被收走(戰紀打完)時要退回守護獸。
 
    跑在學生模擬模式的 iframe 裡 —— 那裡面載的就是真的學生端。
@@ -73,8 +74,9 @@ const read = () => frame().evaluate(() => {
     dock: [...document.querySelectorAll('.dock-btn')].map(txt),
     oldTabs: document.querySelectorAll('.student-tab').length,
     oldHeader: document.querySelectorAll('.student-header').length,
-    sub: [...document.querySelectorAll('.student-subtab')].map(txt),
-    on: (document.querySelector('.student-subtab.active') || {}).textContent || '',
+    sub: [...document.querySelectorAll('.dock-btn.is-sub')].map(txt),
+    on: (document.querySelector('.dock-btn.is-sub.is-cur') || {}).textContent || '',
+    oldSub: document.querySelectorAll('.student-subtab').length,
     pane: (document.querySelector('.student-pane') || {}).className || '',
     railLeft: rail ? rail.getBoundingClientRect().left : -1,
     railRight: rail ? rail.getBoundingClientRect().right : -1,
@@ -107,6 +109,9 @@ ok('其他頁的第一顆換成「回房間」,其餘按鈕順序不變',
    (a.dock[0] || '').includes('回房間')
    && a.dock.slice(1).join('|') === room.dock.slice(1).join('|'),
    a.dock.join(' / '));
+ok('**蜂巢戰紀不自己占一格** —— 它和測驗、積木冒險一起收在學習挑戰底下',
+   !a.dock.some(d => d.includes('蜂巢戰紀') && !d.includes('學習挑戰')),
+   a.dock.join(' / '));
 ok('選單貼在左邊,而且在學生資訊卡的正下方',
    a.railLeft >= 0 && a.railLeft < 40 && a.cardTop > 0 && a.cardTop < 30,
    'left ' + a.railLeft.toFixed(0) + 'px / 間距 ' + a.cardTop.toFixed(0) + 'px');
@@ -114,23 +119,34 @@ ok('**內容讓開了左邊那條** —— 選單是浮的,不讓開就會被整
    a.mainLeft >= a.railRight, a.mainLeft.toFixed(0) + ' ≥ ' + a.railRight.toFixed(0));
 
 /* 1 份沒作答的測驗 + 2 題沒交的積木 = 3 */
-ok('「挑戰」上的數字是底下未完成的總和(收起來也不會漏事情)',
-   /挑戰 3/.test(a.dock.join(' ')), a.dock.join(' / '));
-ok('每一個開放中的功能都到得了 —— 作業本來只掛在那條橫的上面',
-   ['回房間', '挑戰', '蜂巢戰紀', '兌換', '排行榜', '說明']
+ok('收起來的時候,「學習挑戰」上的數字是底下未完成的總和(不會漏事情)',
+   /學習挑戰 3/.test(a.dock.join(' ')), a.dock.join(' / '));
+ok('每一個開放中的功能都到得了',
+   ['回房間', '學習挑戰', '兌換', '排行榜', '說明']
      .every(n => a.dock.some(d => d.includes(n))),
    a.dock.join(' / '));
 
 await page.evaluate(() => StudentPreview.setTab('war'));
 await page.waitForTimeout(600);
 const b = await read();
-ok('點進挑戰才長出第二排',
+ok('人在學習挑戰裡面時,下拉是展開的(看得到自己在哪一項)',
    b.sub.length === 3, b.sub.join(' / '));
-ok('第二排會標出現在在哪一頁', b.on.startsWith('蜂巢戰紀'), b.on.trim());
+ok('而且標出現在在哪一項', b.on.includes('蜂巢戰紀'), b.on.trim());
+ok('**沒有另外一條橫的** —— 兩條會疊在一起', b.oldSub === 0,
+   b.oldSub + ' 條');
 
 /* 名字換掉了:孩子看到的是「積木冒險」 */
 ok('積木那一項叫「積木冒險」',
-   b.sub.some(t => t.startsWith('積木冒險')), b.sub.join(' / '));
+   b.sub.some(t => t.includes('積木冒險')), b.sub.join(' / '));
+
+/* 蜂巢戰紀那一頁地圖最寬,最容易鑽到選單底下 */
+const warOverlap = await frame().evaluate(() => {
+  const rail = document.querySelector('.side-rail').getBoundingClientRect();
+  const main = document.querySelector('.student-main');
+  return main.getBoundingClientRect().left
+    + parseFloat(getComputedStyle(main).paddingLeft) >= rail.right;
+});
+ok('**蜂巢戰紀那一頁的地圖沒有被選單蓋住**', warOverlap === true);
 
 /* ── 戰紀打完、題目收掉之後 ── */
 await page.evaluate(() => {
@@ -151,11 +167,11 @@ ok('正在看的那一頁被收走時退回守護獸,不會留在空白上', kic
 await frame().evaluate(() => StudentApp.setTab('rank'));
 await page.waitForTimeout(400);
 const c = await read();
-ok('只剩測驗一項時不會多長一排',
+ok('只剩測驗一項時不會多長一層下拉',
    c.sub.length === 0, c.sub.length + ' 項');
 ok('沒有考卷時測驗仍然進得去(不把它整個收掉)',
-   c.dock.some(t => t.includes('挑戰')), c.dock.join(' / '));
-ok('戰紀打完之後,那一顆就從選單上收起來',
+   c.dock.some(t => t.includes('學習挑戰')), c.dock.join(' / '));
+ok('戰紀打完之後,它就從下拉裡收起來',
    !c.dock.some(t => t.includes('蜂巢戰紀')), c.dock.join(' / '));
 
 await close();

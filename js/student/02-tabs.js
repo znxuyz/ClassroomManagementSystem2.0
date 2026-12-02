@@ -21,7 +21,7 @@ Object.assign(StudentApp, {
   NAV: [
     { key: 'pet',  name: '守護獸' },
     { key: 'rank', name: '排行榜' },
-    { key: 'challenge', name: '挑戰', items: [
+    { key: 'challenge', name: '學習挑戰', items: [
       { key: 'quiz',   name: '測驗' },
       { key: 'war',    name: '蜂巢戰紀' },
       { key: 'blocks', name: '積木冒險' }
@@ -65,29 +65,14 @@ Object.assign(StudentApp, {
     return g ? g.key : 'pet';
   },
 
-  /* 上面那一條深色的橫向分頁列**已經拿掉了** —— 去別的地方統一走
-     左邊那條直的選單(js/student/09-room-hud.js)。全站只留一套導覽。
+  /* 橫向的分頁列**全部拿掉了** —— 去別的地方、以及「挑戰」底下
+     那三項的切換,統一在左邊那條選單上(js/student/09-room-hud.js)。
+     留一條橫的在上面只會和直的那條疊在一起。
 
-     留下來的只有「挑戰」底下這一排:測驗 / 蜂巢戰紀 / 積木冒險。
-     那三個是同一件事的三種形式(都是老師出題、孩子去闖),
-     在同一頁裡面切換,不是去別的地方 —— 所以它跟著內容走,
-     不進左邊那條選單。 */
-  renderSubTabs(pending) {
-    /* 正在看的那一頁被收走了(測驗結算、戰紀打完),就退回守護獸 ——
-       不退的話孩子會停在一片空白上。 */
+     正在看的那一頁被收走了(測驗結算、戰紀打完)就退回守護獸 ——
+     不退的話孩子會停在一片空白上。這件事每次重畫都要檢查一次。 */
+  dropDeadTab(pending) {
     if (!this.tabState(this.tab, pending).live) this.tab = 'pet';
-
-    const grp = this.NAV.find(g => g.key === this.groupOf(this.tab) && g.items);
-    if (!grp) return '';
-    const live = grp.items.map(i => ({ ...i, ...this.tabState(i.key, pending) }))
-                          .filter(i => i.live);
-    if (live.length < 2) return '';     // 只有一項就不必多一排
-
-    const badge = n => n > 0 ? `<span class="student-tab-badge">${n}</span>` : '';
-    return `<nav class="student-subtabs">${live.map(i => `
-      <button class="student-subtab ${this.tab === i.key ? 'active' : ''}"
-              onclick="StudentApp.setTab('${i.key}')">${i.name}${badge(i.badge)}</button>`
-    ).join('')}</nav>`;
   },
 
   /* 整頁空白的提示。

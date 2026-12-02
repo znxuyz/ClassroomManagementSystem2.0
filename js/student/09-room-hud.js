@@ -80,24 +80,73 @@ Object.assign(StudentApp, {
      按鈕在哪一頁都是同一顆、同一個位置,只有第一顆會換 ——
      在房間裡是「擺設」,在別的頁是「回房間」。
 
-     挑戰那一顆的紅點不能省:橫向分頁列收掉之後,
+     **舊的欄位全部搬進來了**,包括「挑戰」底下那三項 ——
+     測驗、蜂巢戰紀、積木冒險在這裡是一個可以展開的下拉,
+     不是另外一條橫的。橫的那一條會和這一條疊在一起,而且
+     蜂巢戰紀本來就說好要收在挑戰裡面,不該自己占一格。
+
+     挑戰那一顆的紅點不能省:收起來的時候,
      學生只剩這裡會知道老師出了新的東西。 */
+  DOCK_ORDER: ['challenge', 'homework', 'shop', 'rank', 'help'],
+  DOCK_ICON: { challenge: '📝', homework: '📚', shop: '🎁', rank: '🏅',
+               help: '❓', quiz: '📄', war: '🐝', blocks: '🧩' },
+  dockOpen: null,      // 展開的是哪一個下拉
+
+  /* 點大項:展開或收起它的下拉。這是一個下拉,不是一個分頁 ——
+     點它就跳走的話,學生永遠看不到底下有哪幾項。 */
+  dockGroup(key) {
+    this.dockOpen = this.dockOpen === key ? null : key;
+    this.render();
+  },
+
   roomDockHtml(pending) {
     const st = k => this.tabState(k, pending);
-    const war = st('war');
-    const hw = st('homework');
-    const todo = (st('quiz').badge || 0) + (st('blocks').badge || 0);
     const inRoom = this.tab === 'pet';
     const cur = this.groupOf(this.tab);
 
-    const btn = (key, icon, label, badge, on, group) => !on ? '' : `
-      <button class="dock-btn ${cur === (group || key) && !inRoom ? 'is-cur' : ''}"
+    const row = (key, label, badge, extra) => `
+      <button class="dock-btn ${cur === key && !inRoom ? 'is-cur' : ''}"
               onclick="StudentApp.setTab('${key}')"
               title="${label}" aria-label="${label}">
-        <span class="dock-ico">${icon}</span>
+        <span class="dock-ico">${this.DOCK_ICON[key] || '•'}</span>
         <span class="dock-label">${label}</span>
         ${badge > 0 ? `<span class="dock-badge">${badge}</span>` : ''}
+        ${extra || ''}
       </button>`;
+
+    const items = this.DOCK_ORDER.map(key => {
+      const g = this.NAV.find(x => x.key === key);
+      if (!g) return '';
+      if (!g.items) {
+        const s = st(key);
+        return s.live ? row(key, g.name, s.badge) : '';
+      }
+      /* 大項:底下有幾項活著就列幾項。一項都沒有的時候整個收掉
+         —— 點開是空的比看不到更讓人困惑。 */
+      const live = g.items.map(i => ({ ...i, ...st(i.key) })).filter(i => i.live);
+      if (!live.length) return '';
+      const sum = live.reduce((a, i) => a + i.badge, 0);
+      // 人在這個大項裡面的時候一定是展開的,不然看不到自己在哪一項
+      const open = this.dockOpen === key || cur === key;
+      return `
+        <button class="dock-btn is-group ${cur === key && !inRoom ? 'is-cur' : ''}
+                       ${open ? 'is-open' : ''}"
+                onclick="StudentApp.dockGroup('${key}')"
+                aria-expanded="${open}" title="${g.name}" aria-label="${g.name}">
+          <span class="dock-ico">${this.DOCK_ICON[key]}</span>
+          <span class="dock-label">${g.name}</span>
+          ${sum > 0 && !open ? `<span class="dock-badge">${sum}</span>` : ''}
+          <span class="dock-caret" aria-hidden="true">${open ? '▾' : '▸'}</span>
+        </button>
+        ${open ? `<div class="dock-sub">${live.map(i => `
+          <button class="dock-btn is-sub ${this.tab === i.key ? 'is-cur' : ''}"
+                  onclick="StudentApp.setTab('${i.key}')"
+                  title="${i.name}" aria-label="${i.name}">
+            <span class="dock-ico">${this.DOCK_ICON[i.key] || '•'}</span>
+            <span class="dock-label">${i.name}</span>
+            ${i.badge > 0 ? `<span class="dock-badge">${i.badge}</span>` : ''}
+          </button>`).join('')}</div>` : ''}`;
+    }).join('');
 
     /* 第一顆:在房間裡是「擺設」,在別的頁是回房間的路。
        位置一樣,所以其餘每一顆在每一頁都停在同一個高度。 */
@@ -117,14 +166,7 @@ Object.assign(StudentApp, {
     return `
       <nav class="room-dock" aria-label="功能選單">
         ${first}
-        ${btn('quiz', '📝', '挑戰', todo, true, 'challenge')}
-        ${btn('war', '🐝', '蜂巢戰紀', 0, war.live, 'challenge')}
-        ${/* 作業本來只在橫向分頁列上。那一列拿掉之後它就沒有入口了
-             —— 紅點還會算它,學生卻點不進去。有開放才出現。 */''}
-        ${btn('homework', '📚', '作業', hw.badge, hw.live)}
-        ${btn('shop', '🎁', '兌換', 0, true)}
-        ${btn('rank', '🏅', '排行榜', 0, true)}
-        ${btn('help', '❓', '說明', 0, true)}
+        ${items}
       </nav>`;
   },
 

@@ -624,9 +624,13 @@
    領地戰:地圖要大
 ============================================ */
 
+/* 地圖要寬,但**左邊那條選單的位置不能收回來** ——
+   收回來的話地圖會鑽到選單底下,兩個疊在一起(踩過)。 */
 .student-main.is-war {
-  padding-left: 12px;
   padding-right: 12px;
+}
+.student-main.is-war.has-rail {
+  padding-left: calc(var(--rail-w, 158px) + 20px);
 }
 
 .student-main.is-war .hex-map-scroll {
