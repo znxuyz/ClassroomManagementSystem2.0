@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOM = os.path.normpath(os.path.join(HERE, '..', 'assets', 'room'))
 ITEMS = os.path.join(ROOM, 'items')
 DATA = os.path.join(ROOM, 'items-data.js')
+ALPHA_MIN = 24                     # 低於這個透明度的(散開的淡影子)當空白
 
 src = open(DATA, encoding='utf-8').read()
 catalog = json.loads(src[src.index('['):src.rindex(']') + 1])
@@ -35,7 +36,9 @@ for item in catalog:
     before += os.path.getsize(path)
     im = Image.open(path).convert('RGBA')
     W, H = im.size
-    bb = im.getbbox()              # 不透明的範圍
+    # 影子會很淡很淡地散到整張圖,直接 getbbox() 會判定「整張都有東西」,
+    # 等於沒裁。所以設一個門檻:太淡的(ALPHA_MIN 以下)當作空白。
+    bb = im.split()[3].point(lambda v: 255 if v >= ALPHA_MIN else 0).getbbox()
     if not bb:
         # 整張全透明:不該發生,但發生了也不要讓整支掛掉
         print('  !! %s 是空的' % item['id'])
