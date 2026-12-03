@@ -518,7 +518,10 @@ const PetRoom = {
     const b = (...a) => this.box(g, ...a);
     const c = (...a) => this.cyl(g, ...a);
     const s = (...a) => this.ball(g, ...a);
-    switch (id) {
+    /* 森林、和室、海底、星空:每一件都有那個風格自己的樣子
+       (js/feature-petroom-themes.js 的 item())。原木用下面這一套 */
+    const themed = id !== 'rug' && RoomThemes.item(this, this.style, id, g);
+    if (!themed) switch (id) {
       case 'bed': b(1.5, 1.0, 0.22, 0, 0, 0.11, m.cush); b(1.3, 0.8, 0.14, 0, 0, 0.26, m.cush2); break;
       case 'bowl': c(0.34, 0.30, 0.16, 0, 0, 0.08, m.bowl); c(0.27, 0.27, 0.02, 0, 0, 0.16, m.bowlin); break;
       case 'water': c(0.30, 0.26, 0.18, 0, 0, 0.09, m.bowl); c(0.24, 0.24, 0.02, 0, 0, 0.175, m.water); break;

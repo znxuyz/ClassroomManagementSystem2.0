@@ -1778,6 +1778,477 @@ const RoomThemes = {
       emissiveIntensity: 0.95, roughness: 0.2, toneMapped: false });
   },
 
+  /* ================= 家具(跟著風格換外型) =================
+     原木那一套在 feature-petroom.js 的 buildItem();這裡是其他四種。
+     每一件都蓋在原點、面向後牆,大小和原木那一件差不多 ——
+     擋路的半徑(PetRoom.RADIUS)與擺好的位置不必跟著改。
+     回傳 false = 這個風格沒有特別的樣子,用原木那一套。 */
+  item(P, style, id, g) {
+    const fn = this.FURNITURE[style] && this.FURNITURE[style][id];
+    if (!fn) return false;
+    const T = THREE;
+    const b = (...a) => P.box(g, ...a);
+    const c = (...a) => P.cyl(g, ...a);
+    const s = (...a) => P.ball(g, ...a);
+    const M = (rgb, o) => this.std(Object.assign({ color: this.lin(...rgb) }, o || {}));
+    const G = (rgb, k, o) => this.glow(rgb, k, o);
+    fn.call(this, { T, P, g, b, c, s, M, G });
+    /* 碗裡的飯、水面這種很薄的圓片,收自己的影子會出現一圈放射條紋 */
+    g.traverse(o => {
+      const pr = o.geometry && o.geometry.parameters;
+      if (o.isMesh && o.geometry.type === 'CylinderGeometry' && pr.height <= 0.03) o.receiveShadow = false;
+      /* 小零件(花瓣、按鈕、纏線)的影子看不出來,卻每一格都要多畫一次 */
+      if (o.isMesh) {
+        o.geometry.computeBoundingSphere();
+        const sc = o.scale, r = o.geometry.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z);
+        if (r < 0.1 || o.geometry.type === 'TorusGeometry') o.castShadow = false;
+      }
+    });
+    return true;
+  },
+
+  /* 幾個家具會用到的小貼圖 */
+  stripeTex(cols, vertical) {
+    const [c, g] = this.cv(256, 128);
+    const n = cols.length;
+    cols.forEach((col, i) => {
+      g.fillStyle = `rgb(${col})`;
+      if (vertical) g.fillRect(i * 256 / n, 0, 256 / n + 1, 128);
+      else g.fillRect(0, i * 128 / n, 256, 128 / n + 1);
+    });
+    return this.tex(c);
+  },
+
+  /* 繞著一顆球纏幾圈(毛線球、手鞠) */
+  wraps(k, r, z, mats, n) {
+    const { T, g } = k;
+    for (let i = 0; i < n; i++) {
+      const t = new T.Mesh(new T.TorusGeometry(r * 1.003, r * 0.07, 8, 40), mats[i % mats.length]);
+      t.position.y = z;
+      t.rotation.set(i * 0.9, i * Math.PI / n, i * 0.5);
+      g.add(t);
+    }
+  },
+
+  FURNITURE: {
+    /* ---------- 森林小屋 ---------- */
+    forest: {
+      bed(k) {   // 乾草窩
+        const { T, g, M } = k;
+        const straw = M([214, 178, 96], { roughness: 1 });
+        const ring = new T.Mesh(new T.TorusGeometry(0.55, 0.2, 12, 40), straw);
+        ring.rotation.x = Math.PI / 2;
+        ring.scale.set(1.2, 1, 0.7);
+        ring.position.y = 0.14;
+        ring.castShadow = ring.receiveShadow = true;
+        g.add(ring);
+        k.c(0.62, 0.62, 0.08, 0, 0, 0.05, M([186, 150, 80], { roughness: 1 }), 32).scale.z = 0.8;
+        for (let i = 0; i < 14; i++) {
+          const a = i / 14 * Math.PI * 2;
+          const st = k.b(0.02, 0.3, 0.02, Math.cos(a) * 0.68, Math.sin(a) * 0.55, 0.24, straw);
+          st.rotation.y = a; st.rotation.z = 0.5;
+        }
+      },
+      bowl(k) {
+        const wood = k.M([140, 92, 50], { roughness: 0.7 });
+        k.c(0.32, 0.24, 0.16, 0, 0, 0.08, wood, 24);
+        k.c(0.27, 0.27, 0.02, 0, 0, 0.17, k.M([170, 110, 60]), 24);
+        k.s(0.06, 0.05, 0.03, 0.18, k.M([200, 60, 50])); k.s(0.05, -0.06, -0.04, 0.18, k.M([220, 170, 60]));
+      },
+      water(k) {
+        k.c(0.3, 0.24, 0.18, 0, 0, 0.09, k.M([140, 92, 50], { roughness: 0.7 }), 24);
+        k.c(0.25, 0.25, 0.02, 0, 0, 0.185, k.M([110, 170, 190], { roughness: 0.1 }), 24);
+        k.s(0.05, 0.22, 0.12, 0.2, k.M([90, 150, 70]), 1.6, 0.6, 0.3);
+      },
+      lamp(k) {  // 樹枝燈
+        const bark = k.M([96, 64, 38], { roughness: 0.95 });
+        k.c(0.05, 0.08, 1.4, 0, 0, 0.7, bark, 10);
+        k.c(0.24, 0.28, 0.06, 0, 0, 0.03, bark, 16);
+        [[0.7, 0.9, 1], [-0.8, 1.05, -1], [0.5, 1.25, 1]].forEach(([a, z, sgn]) => {
+          const br = k.c(0.02, 0.03, 0.42, sgn * 0.14, 0, z + 0.12, bark, 6);
+          br.rotation.z = -sgn * a;
+          k.s(0.07, sgn * 0.28, 0, z + 0.27, k.G([255, 200, 120], 1.8));
+          k.s(0.06, sgn * 0.22, 0.05, z + 0.2, k.M([96, 150, 70]));
+        });
+        k.s(0.1, 0, 0, 1.45, k.G([255, 210, 130], 2));
+      },
+      plant(k) { // 蘑菇
+        const stem = k.M([240, 230, 210]);
+        const cap = k.M([200, 56, 44], { roughness: 0.5 });
+        const dot = k.M([255, 250, 240]);
+        [[0, 0, 0.5, 0.3], [0.28, 0.12, 0.3, 0.2], [-0.24, -0.1, 0.36, 0.22]].forEach(([x, y, h, r]) => {
+          k.c(r * 0.32, r * 0.42, h, x, y, h / 2, stem, 12);
+          k.s(r, x, y, h, cap, 1, 1, 0.6);
+          for (let i = 0; i < 5; i++) {
+            const a = i * 1.3;
+            k.s(r * 0.13, x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, h + r * 0.38, dot);
+          }
+        });
+        k.c(0.5, 0.55, 0.06, 0, 0, 0.03, k.M([90, 130, 60], { roughness: 1 }), 20);
+      },
+      ball(k) {  // 毛線球
+        const wool = k.M([120, 170, 90], { roughness: 1 });
+        k.s(0.28, 0, 0, 0.28, wool);
+        this.wraps(k, 0.28, 0.28, [k.M([150, 200, 110], { roughness: 1 }), k.M([96, 140, 70], { roughness: 1 })], 6);
+        const tail = k.c(0.015, 0.015, 0.5, 0.35, 0, 0.02, wool, 6);
+        tail.rotation.x = Math.PI / 2;
+      },
+      toybox(k) { // 樹墩箱
+        const bark = k.M([100, 66, 38], { roughness: 0.95 });
+        k.c(0.52, 0.58, 0.6, 0, 0, 0.3, bark, 20);
+        const [cv, cg] = this.cv(256, 256);
+        cg.fillStyle = 'rgb(214,170,110)'; cg.fillRect(0, 0, 256, 256);
+        cg.strokeStyle = 'rgba(140,96,52,.7)'; cg.lineWidth = 3;
+        for (let r = 12; r < 128; r += 14) { cg.beginPath(); cg.arc(128, 128, r, 0, 7); cg.stroke(); }
+        const top = k.M([255, 255, 255], { map: this.tex(cv), roughness: 0.7 });
+        k.c(0.53, 0.53, 0.06, 0, 0, 0.63, [bark, top, top], 20);
+        k.s(0.08, 0.2, 0.15, 0.7, k.M([90, 140, 70]));
+      },
+      shelf(k) { // 樹枝架
+        const bark = k.M([96, 64, 38], { roughness: 0.95 });
+        const plank = k.M([170, 120, 72], { roughness: 0.7 });
+        for (const x of [-0.48, 0.48]) for (const y of [-0.12, 0.12]) k.c(0.035, 0.045, 1.1, x, y, 0.55, bark, 8);
+        [0.05, 0.52, 1.0].forEach(z => k.b(1.08, 0.34, 0.05, 0, 0, z, plank));
+        const books = [k.M([150, 70, 50]), k.M([80, 110, 70]), k.M([200, 160, 80])];
+        for (let i = 0; i < 4; i++) k.b(0.11, 0.24, 0.36, -0.32 + i * 0.15, 0, 0.26, books[i % 3]);
+        k.c(0.08, 0.1, 0.14, 0.28, 0, 1.1, k.M([170, 100, 70]), 12);
+        k.s(0.12, 0.28, 0, 1.25, k.M([90, 140, 70]));
+        k.s(0.1, -0.25, 0, 0.62, k.M([150, 100, 60]), 1, 1, 1.2);   // 松果
+      }
+    },
+
+    /* ---------- 櫻花和室 ---------- */
+    sakura: {
+      bed(k) {   // 蒲團
+        const [cv, cg] = this.cv(256, 256);
+        cg.fillStyle = 'rgb(246,236,232)'; cg.fillRect(0, 0, 256, 256);
+        const rnd = this.rng(711);
+        for (let i = 0; i < 26; i++) {
+          const x = rnd() * 256, y = rnd() * 256;
+          cg.fillStyle = 'rgba(236,140,170,.85)';
+          for (let p = 0; p < 5; p++) { const a = p * 1.256; cg.beginPath(); cg.arc(x + Math.cos(a) * 6, y + Math.sin(a) * 6, 5, 0, 7); cg.fill(); }
+        }
+        const futon = k.M([255, 255, 255], { map: this.tex(cv), roughness: 0.95 });
+        k.b(1.5, 1.0, 0.14, 0, 0, 0.07, k.M([240, 232, 220], { roughness: 1 }));
+        k.b(1.1, 0.96, 0.08, 0.18, 0, 0.18, futon);
+        k.b(0.32, 0.6, 0.12, -0.55, 0, 0.2, k.M([190, 210, 200], { roughness: 1 }));
+      },
+      bowl(k) {  // 漆器碗
+        k.c(0.3, 0.2, 0.17, 0, 0, 0.085, k.M([40, 22, 20], { roughness: 0.25 }), 28);
+        k.c(0.26, 0.26, 0.02, 0, 0, 0.175, k.M([180, 40, 36], { roughness: 0.25 }), 28);
+        k.c(0.14, 0.16, 0.03, 0, 0, 0.015, k.M([40, 22, 20], { roughness: 0.25 }), 20);
+        k.s(0.05, 0.04, 0, 0.19, k.M([250, 246, 236]), 1.2, 0.8, 0.6);
+      },
+      water(k) {
+        k.c(0.28, 0.2, 0.18, 0, 0, 0.09, k.M([180, 40, 36], { roughness: 0.25 }), 28);
+        k.c(0.24, 0.24, 0.02, 0, 0, 0.185, k.M([130, 170, 180], { roughness: 0.1 }), 28);
+        k.s(0.035, 0.08, 0.06, 0.185, k.M([250, 170, 190]), 1, 1, 0.3);   // 漂著一片花瓣
+      },
+      lamp(k) {  // 和紙行燈
+        const wood = k.M([70, 44, 28], { roughness: 0.5 });
+        for (const x of [-0.18, 0.18]) for (const y of [-0.18, 0.18]) k.b(0.04, 0.04, 0.95, x, y, 0.475, wood);
+        k.b(0.4, 0.4, 0.04, 0, 0, 0.3, wood);
+        k.b(0.4, 0.4, 0.04, 0, 0, 0.94, wood);
+        const [cv, cg] = this.cv(128, 192);
+        cg.fillStyle = 'rgb(255,244,220)'; cg.fillRect(0, 0, 128, 192);
+        cg.fillStyle = 'rgb(140,96,60)';
+        for (let x = 0; x <= 128; x += 64) cg.fillRect(x - 2, 0, 4, 192);
+        for (let y = 0; y <= 192; y += 48) cg.fillRect(0, y - 2, 128, 4);
+        const t = this.tex(cv);
+        const paper = k.M([255, 255, 255], { map: t, emissiveMap: t, emissive: new THREE.Color(1, 0.92, 0.75), emissiveIntensity: 1.3 });
+        const box = k.b(0.32, 0.32, 0.6, 0, 0, 0.62, paper);
+        box.castShadow = false;
+      },
+      plant(k) { // 盆景松
+        k.b(0.62, 0.38, 0.12, 0, 0, 0.06, k.M([90, 110, 130], { roughness: 0.4 }));
+        k.b(0.56, 0.32, 0.02, 0, 0, 0.12, k.M([110, 90, 60], { roughness: 1 }));
+        const bark = k.M([90, 64, 46], { roughness: 0.9 });
+        const t1 = k.c(0.04, 0.06, 0.4, -0.06, 0, 0.3, bark, 8); t1.rotation.z = 0.35;
+        const t2 = k.c(0.03, 0.04, 0.34, 0.06, 0, 0.6, bark, 8); t2.rotation.z = -0.6;
+        const t3 = k.c(0.02, 0.03, 0.3, -0.12, 0, 0.62, bark, 8); t3.rotation.z = 0.9;
+        const pine = k.M([52, 92, 56], { roughness: 0.9 });
+        [[0.2, 0.74, 0.2], [-0.24, 0.72, 0.16], [0.0, 0.88, 0.17], [-0.08, 0.5, 0.13]].forEach(([x, z, r]) =>
+          k.s(r, x, 0, z, pine, 1.6, 1.1, 0.45));
+        k.s(0.05, 0.22, 0.1, 0.14, k.M([140, 140, 130]));
+      },
+      ball(k) {  // 手鞠
+        k.s(0.26, 0, 0, 0.26, k.M([200, 40, 50], { roughness: 0.6 }));
+        this.wraps(k, 0.26, 0.26, [k.M([250, 210, 90]), k.M([250, 250, 245]), k.M([60, 90, 160]), k.M([120, 180, 120])], 8);
+        k.c(0.012, 0.012, 0.25, 0, 0, 0.62, k.M([250, 210, 90]), 6);
+        k.s(0.03, 0, 0, 0.52, k.M([250, 210, 90]));
+      },
+      toybox(k) { // 漆盒
+        const black = k.M([30, 20, 20], { roughness: 0.25 });
+        const red = k.M([170, 36, 34], { roughness: 0.3 });
+        const gold = k.M([214, 176, 90], { roughness: 0.3, metalness: 0.8 });
+        k.b(1.06, 0.76, 0.5, 0, 0, 0.25, black);
+        k.b(1.1, 0.8, 0.1, 0, 0, 0.55, red);
+        k.b(1.12, 0.06, 0.62, 0, 0, 0.3, gold);
+        k.b(0.06, 0.82, 0.62, 0, 0, 0.3, gold);
+        k.c(0.06, 0.06, 0.02, 0, -0.41, 0.4, gold, 16).rotation.x = Math.PI / 2;
+      },
+      shelf(k) { // 和式矮櫃
+        const wood = k.M([110, 70, 40], { roughness: 0.5 });
+        k.b(1.1, 0.4, 0.7, 0, 0, 0.35, wood);
+        k.b(1.14, 0.44, 0.04, 0, 0, 0.72, k.M([70, 44, 28], { roughness: 0.5 }));
+        const [cv, cg] = this.cv(128, 128);
+        cg.fillStyle = 'rgb(246,238,220)'; cg.fillRect(0, 0, 128, 128);
+        cg.fillStyle = 'rgb(110,76,48)';
+        for (let x = 0; x <= 128; x += 32) cg.fillRect(x - 2, 0, 4, 128);
+        for (let y = 0; y <= 128; y += 42) cg.fillRect(0, y - 2, 128, 4);
+        const shoji = k.M([255, 255, 255], { map: this.tex(cv) });
+        k.b(0.5, 0.02, 0.56, -0.26, -0.205, 0.36, shoji);
+        k.b(0.5, 0.02, 0.56, 0.26, -0.21, 0.36, shoji);
+        k.c(0.07, 0.09, 0.3, 0.32, 0, 0.89, k.M([60, 90, 130], { roughness: 0.3 }), 16);
+        const br = k.c(0.01, 0.01, 0.3, 0.36, 0, 1.12, k.M([80, 50, 40]), 6); br.rotation.z = -0.3;
+        k.s(0.05, 0.4, 0, 1.26, k.M([248, 180, 200])); k.s(0.04, 0.34, 0.03, 1.2, k.M([250, 200, 214]));
+        k.b(0.3, 0.2, 0.08, -0.3, 0, 0.78, k.M([214, 176, 90], { roughness: 0.4 }));
+      }
+    },
+
+    /* ---------- 海底 ---------- */
+    ocean: {
+      bed(k) {   // 半開的大貝殼
+        const { T, g } = k;
+        const [cv, cg] = this.cv(256, 256);
+        const rg = cg.createRadialGradient(128, 128, 0, 128, 128, 128);
+        rg.addColorStop(0, 'rgb(250,230,226)'); rg.addColorStop(1, 'rgb(240,170,170)');
+        cg.fillStyle = rg; cg.fillRect(0, 0, 256, 256);
+        cg.strokeStyle = 'rgba(200,120,120,.5)'; cg.lineWidth = 6;
+        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; cg.beginPath(); cg.moveTo(128, 128); cg.lineTo(128 + Math.cos(a) * 128, 128 + Math.sin(a) * 128); cg.stroke(); }
+        const t = this.tex(cv);
+        const inner = k.M([255, 255, 255], { map: t, roughness: 0.35, side: T.DoubleSide });
+        const half = up => new T.SphereGeometry(0.8, 36, 12, 0, Math.PI * 2, up ? 0 : Math.PI / 2, Math.PI / 2);
+        const low = new T.Mesh(half(false), inner);
+        low.scale.set(1, 0.3, 0.9);
+        low.position.y = 0.25;
+        low.castShadow = low.receiveShadow = true;
+        g.add(low);
+        const hinge = new T.Group();
+        hinge.position.set(0, 0.25, -0.7);
+        hinge.rotation.x = -1.1;
+        g.add(hinge);
+        const lid = new T.Mesh(half(true), inner);
+        lid.scale.set(1, 0.3, 0.9);
+        lid.position.z = 0.7;
+        lid.castShadow = true;
+        hinge.add(lid);
+        k.c(0.5, 0.55, 0.06, 0, 0, 0.2, k.M([250, 214, 220], { roughness: 1 }), 28);
+        k.s(0.13, 0, 0.35, 0.3, k.M([250, 246, 240], { roughness: 0.15, metalness: 0.3 }));
+      },
+      bowl(k) {  // 貝殼碗
+        const { T, g } = k;
+        const sh = new T.Mesh(new T.SphereGeometry(0.32, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+          k.M([240, 190, 170], { roughness: 0.4, side: T.DoubleSide }));
+        sh.scale.y = 0.55; sh.position.y = 0.18; sh.castShadow = true;
+        g.add(sh);
+        k.c(0.28, 0.28, 0.02, 0, 0, 0.16, k.M([170, 110, 70]), 24);
+        k.s(0.05, 0.08, 0.05, 0.18, k.M([250, 140, 60]), 1.6, 0.8, 0.6);
+      },
+      water(k) {
+        const { T, g } = k;
+        const sh = new T.Mesh(new T.SphereGeometry(0.3, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+          k.M([220, 220, 240], { roughness: 0.3, side: T.DoubleSide }));
+        sh.scale.y = 0.6; sh.position.y = 0.18; sh.castShadow = true;
+        g.add(sh);
+        k.c(0.27, 0.27, 0.02, 0, 0, 0.16, k.M([120, 200, 230], { roughness: 0.05 }), 24);
+        k.s(0.03, -0.1, 0.05, 0.2, k.G([220, 250, 255], 1, { transparent: true, opacity: 0.7 }));
+      },
+      lamp(k) {  // 珊瑚燈
+        const coral = k.M([240, 120, 100], { roughness: 0.6 });
+        k.c(0.22, 0.28, 0.08, 0, 0, 0.04, k.M([150, 140, 120], { roughness: 1 }), 14);
+        k.c(0.05, 0.07, 0.8, 0, 0, 0.44, coral, 10);
+        [[0.5, 0.75, 0.3], [-0.6, 0.85, 0.34], [0.2, 1.05, 0.28], [-0.25, 1.15, 0.24]].forEach(([a, z, l], i) => {
+          const br = k.c(0.025, 0.04, l, Math.sin(a) * l / 2, 0, z, coral, 8);
+          br.rotation.z = -a;
+          k.s(0.07, Math.sin(a) * l, 0, z + Math.cos(a) * l / 2, k.G(i % 2 ? [190, 240, 255] : [255, 230, 240], 2));
+        });
+        k.s(0.09, 0, 0, 0.9, k.G([200, 245, 255], 2.2));
+      },
+      plant(k) { // 海草(會搖)
+        const { T, g } = k;
+        k.s(0.28, 0, 0, 0.04, k.M([130, 124, 110], { roughness: 1 }), 1.2, 1, 0.45);
+        const greens = [[50, 150, 90], [80, 180, 100], [40, 120, 80]];
+        const fronds = [];
+        for (let i = 0; i < 7; i++) {
+          const a = i / 7 * Math.PI * 2, r = 0.12, h = 0.7 + (i % 3) * 0.2;
+          const pts = [];
+          for (let t = 0; t <= 6; t++) pts.push(new T.Vector3(Math.sin(t * 1.1 + i) * 0.06, t / 6 * h, 0));
+          const f = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 20, 0.03, 6),
+            k.M(greens[i % 3], { roughness: 0.6 }));
+          f.position.set(Math.cos(a) * r, 0.05, Math.sin(a) * r);
+          f.scale.z = 0.4;
+          f.rotation.y = a;
+          f.castShadow = true;
+          g.add(f);
+          fronds.push(f);
+        }
+        g.userData.tick = sec => fronds.forEach((f, i) => { f.rotation.z = Math.sin(sec * 1.3 + i) * 0.12; });
+      },
+      ball(k) {  // 海灘球
+        const t = this.stripeTex([[230, 60, 60], [250, 250, 250], [250, 200, 60], [250, 250, 250], [60, 130, 220], [250, 250, 250]], true);
+        k.s(0.28, 0, 0, 0.28, k.M([255, 255, 255], { map: t, roughness: 0.3 }));
+        k.s(0.06, 0, 0, 0.555, k.M([250, 250, 250]), 1, 1, 0.3);
+      },
+      toybox(k) { // 寶箱
+        const { T, g } = k;
+        const wood = k.M([120, 74, 40], { roughness: 0.7 });
+        const gold = k.M([226, 184, 80], { roughness: 0.3, metalness: 0.85 });
+        k.b(1.06, 0.72, 0.46, 0, 0, 0.23, wood);
+        const lid = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 1.06, 24, 1, false, 0, Math.PI), wood);
+        lid.rotation.z = Math.PI / 2;
+        lid.position.y = 0.46;
+        lid.castShadow = true;
+        g.add(lid);
+        for (const x of [-0.4, 0.4]) {
+          k.b(0.07, 0.74, 0.47, x, 0, 0.235, gold);
+          const band = new T.Mesh(new T.CylinderGeometry(0.37, 0.37, 0.07, 24, 1, true, 0, Math.PI), gold);
+          band.rotation.z = Math.PI / 2; band.position.set(x, 0.46, 0); g.add(band);
+        }
+        k.b(0.14, 0.04, 0.18, 0, -0.37, 0.42, gold);
+        k.s(0.05, 0.3, -0.3, 0.5, k.G([255, 230, 140], 1.6));
+      },
+      shelf(k) { // 沉船木架
+        const old = k.M([140, 122, 100], { roughness: 1 });
+        const dark = k.M([100, 86, 70], { roughness: 1 });
+        for (const x of [-0.48, 0.48]) k.b(0.07, 0.34, 1.08, x, 0, 0.54, dark);
+        [0.04, 0.52, 1.0].forEach((z, i) => {
+          const p = k.b(1.0, 0.32, 0.05, 0, 0, z, old);
+          p.rotation.z = (i - 1) * 0.04;
+        });
+        k.c(0.05, 0.06, 0.26, -0.3, 0, 0.68, k.M([90, 170, 120], { roughness: 0.1, transparent: true, opacity: 0.75 }), 12);
+        k.c(0.02, 0.025, 0.08, -0.3, 0, 0.85, k.M([150, 110, 70]), 8);
+        k.s(0.08, 0.1, 0, 0.58, k.M([240, 180, 170]), 1.3, 1, 0.6);
+        k.s(0.06, 0.32, 0, 1.07, k.M([250, 220, 200]), 1, 1, 0.8);
+        k.s(0.1, -0.2, 0, 0.13, k.M([240, 130, 90]), 1.4, 1, 0.5);
+        k.s(0.14, 0.25, 0, 0.16, k.M([220, 210, 180]), 1, 1, 0.7);
+      }
+    },
+
+    /* ---------- 星空夜晚 ---------- */
+    night: {
+      bed(k) {   // 浮空月亮床
+        const { T, g } = k;
+        /* 月牙:外圈左半圓 + 往右偏的內圈,兩圈在上下兩點接起來 */
+        const sh = new T.Shape();
+        const a1 = 100 * Math.PI / 180, a2 = 260 * Math.PI / 180, cx = 0.5;
+        const px = 0.8 * Math.cos(a1), py = 0.8 * Math.sin(a1);
+        const R = Math.hypot(px - cx, py), b1 = Math.atan2(py, px - cx);
+        sh.absarc(0, 0, 0.8, a1, a2, false);
+        sh.absarc(cx, 0, R, -b1 + Math.PI * 2, b1, true);
+        const geo = new T.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.06,
+          bevelSize: 0.05, bevelSegments: 3, curveSegments: 40 });
+        const moon = new T.Mesh(geo, k.G([255, 236, 170], 0.7, { roughness: 0.6 }));
+        moon.rotation.x = -Math.PI / 2;
+        moon.castShadow = true;
+        const float = new T.Group();
+        float.add(moon);
+        g.add(float);
+        const pillow = new T.Mesh(new T.BoxGeometry(0.42, 0.1, 0.26), k.M([180, 190, 250], { roughness: 1 }));
+        pillow.position.set(-0.62, 0.42, 0);
+        pillow.rotation.y = Math.PI / 2;
+        float.add(pillow);
+        const [cv, cg] = this.cv(128, 128);
+        const rg = cg.createRadialGradient(64, 64, 4, 64, 64, 64);
+        rg.addColorStop(0, 'rgba(255,230,160,.8)'); rg.addColorStop(1, 'rgba(255,230,160,0)');
+        cg.fillStyle = rg; cg.fillRect(0, 0, 128, 128);
+        const glowPad = new T.Mesh(new T.CircleGeometry(0.95, 32),
+          this.basic({ map: this.tex(cv), transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+        glowPad.rotation.x = -Math.PI / 2; glowPad.position.y = 0.008;
+        g.add(glowPad);
+        g.userData.tick = sec => { float.position.y = 0.16 + Math.sin(sec * 1.2) * 0.04; };
+      },
+      bowl(k) {
+        const metal = k.M([150, 160, 190], { metalness: 0.8, roughness: 0.25 });
+        k.c(0.32, 0.24, 0.15, 0, 0, 0.075, metal, 28);
+        const { T, g } = k;
+        const rim = new T.Mesh(new T.TorusGeometry(0.32, 0.015, 8, 48), k.G([90, 230, 255], 2.2, { toneMapped: false }));
+        rim.rotation.x = Math.PI / 2; rim.position.y = 0.15; g.add(rim);
+        k.c(0.27, 0.27, 0.02, 0, 0, 0.155, k.M([200, 150, 90]), 24);
+        k.s(0.04, 0.06, 0.03, 0.16, k.G([255, 220, 120], 1.5));
+      },
+      water(k) {
+        const metal = k.M([150, 160, 190], { metalness: 0.8, roughness: 0.25 });
+        k.c(0.3, 0.24, 0.17, 0, 0, 0.085, metal, 28);
+        k.c(0.25, 0.25, 0.02, 0, 0, 0.175, k.G([120, 200, 255], 1.3, { toneMapped: false }), 28);
+        const { T, g } = k;
+        const rim = new T.Mesh(new T.TorusGeometry(0.3, 0.015, 8, 48), k.G([170, 120, 255], 2, { toneMapped: false }));
+        rim.rotation.x = Math.PI / 2; rim.position.y = 0.17; g.add(rim);
+      },
+      lamp(k) {  // 火箭燈
+        const { T, g } = k;
+        const white = k.M([236, 236, 246], { roughness: 0.4 });
+        const red = k.M([220, 70, 70], { roughness: 0.4 });
+        k.c(0.15, 0.17, 0.85, 0, 0, 0.6, white, 20);
+        const nose = new T.Mesh(new T.ConeGeometry(0.15, 0.34, 20), red);
+        nose.position.y = 1.2; nose.castShadow = true; g.add(nose);
+        for (let i = 0; i < 3; i++) {
+          const a = i / 3 * Math.PI * 2;
+          const fin = k.b(0.03, 0.2, 0.3, Math.cos(a) * 0.19, Math.sin(a) * 0.19, 0.32, red);
+          fin.rotation.y = a;
+        }
+        const win = new T.Mesh(new T.CircleGeometry(0.07, 20), k.G([120, 220, 255], 2.2, { toneMapped: false }));
+        win.position.set(0, 0.85, 0.171); g.add(win);
+        const ring = new T.Mesh(new T.TorusGeometry(0.075, 0.015, 8, 24), k.M([200, 200, 210], { metalness: 0.8, roughness: 0.3 }));
+        ring.position.set(0, 0.85, 0.17); g.add(ring);
+        const flame = new T.Mesh(new T.ConeGeometry(0.11, 0.3, 16), k.G([255, 170, 70], 2.5, { transparent: true, opacity: 0.85, toneMapped: false }));
+        flame.rotation.x = Math.PI; flame.position.y = 0.17; g.add(flame);
+        g.userData.tick = sec => { const s = 1 + Math.sin(sec * 12) * 0.1; flame.scale.set(s, 1 + Math.sin(sec * 9) * 0.15, s); };
+      },
+      plant(k) { // 發光水晶
+        const { T, g } = k;
+        k.s(0.3, 0, 0, 0.05, k.M([60, 60, 80], { roughness: 0.9 }), 1.2, 1, 0.4);
+        const cols = [[170, 120, 255], [90, 230, 255], [255, 140, 220]];
+        [[0, 0, 0.62, 0], [0.16, 0.06, 0.42, 0.35], [-0.14, -0.05, 0.48, -0.3], [0.05, -0.16, 0.34, -0.2], [-0.08, 0.15, 0.36, 0.25]].forEach(([x, y, h, tilt], i) => {
+          const cr = new T.Mesh(new T.OctahedronGeometry(0.1, 0),
+            k.G(cols[i % 3], 1.4, { transparent: true, opacity: 0.85, roughness: 0.1, flatShading: true, toneMapped: false }));
+          cr.scale.set(0.9, h / 0.2, 0.9);
+          cr.position.set(x, 0.08 + h / 2, -y);
+          cr.rotation.z = tilt;
+          g.add(cr);
+        });
+        g.userData.tick = sec => g.children.forEach((o, i) => {
+          if (o.material && o.material.emissiveIntensity !== undefined && i > 0) o.material.emissiveIntensity = 1.1 + Math.sin(sec * 2 + i) * 0.4;
+        });
+      },
+      ball(k) {  // 小行星
+        const { T, g } = k;
+        const rock = new T.Mesh(new T.DodecahedronGeometry(0.28, 1),
+          k.M([130, 124, 140], { roughness: 0.95, flatShading: true }));
+        rock.position.y = 0.28; rock.castShadow = true; g.add(rock);
+        [[0.12, 0.38, 0.2], [-0.15, 0.3, 0.2], [0.05, 0.2, -0.22]].forEach(([x, z, y]) =>
+          k.s(0.07, x, y, z, k.M([90, 86, 100], { roughness: 1 })));
+        const ring = new T.Mesh(new T.RingGeometry(0.34, 0.37, 40),
+          k.G([150, 130, 220], 0.8, { side: T.DoubleSide, transparent: true, opacity: 0.35, toneMapped: false }));
+        ring.rotation.x = -Math.PI / 2 + 0.4; ring.position.y = 0.28; g.add(ring);
+        g.userData.tick = sec => { rock.rotation.y = sec * 0.4; };
+      },
+      toybox(k) { // 太空貨櫃
+        const metal = k.M([70, 78, 110], { metalness: 0.7, roughness: 0.35 });
+        const neon = k.G([90, 230, 255], 2.4, { toneMapped: false });
+        k.b(1.06, 0.76, 0.6, 0, 0, 0.3, metal);
+        k.b(1.1, 0.8, 0.04, 0, 0, 0.62, k.M([50, 56, 84], { metalness: 0.7, roughness: 0.35 }));
+        for (const z of [0.12, 0.48]) k.b(1.08, 0.78, 0.02, 0, 0, z, neon, { noCast: true });
+        const t = this.stripeTex([[250, 200, 60], [30, 30, 40], [250, 200, 60], [30, 30, 40], [250, 200, 60], [30, 30, 40]], true);
+        k.b(0.5, 0.02, 0.14, 0, -0.39, 0.3, k.M([255, 255, 255], { map: t }));
+      },
+      shelf(k) { // 全息書架
+        const metal = k.M([60, 66, 96], { metalness: 0.7, roughness: 0.3 });
+        for (const x of [-0.5, 0.5]) k.b(0.05, 0.3, 1.1, x, 0, 0.55, metal);
+        const glowShelf = k.G([90, 230, 255], 1.8, { transparent: true, opacity: 0.8, toneMapped: false });
+        [0.05, 0.52, 1.0].forEach(z => k.b(1.0, 0.3, 0.025, 0, 0, z, glowShelf, { noCast: true }));
+        const cols = [[170, 120, 255], [90, 230, 255], [255, 140, 220], [120, 255, 180]];
+        [[0.1, 0.07], [0.58, 0.54]].forEach(([z0]) => {
+          for (let i = 0; i < 5; i++) {
+            const h = 0.28 + (i % 3) * 0.05;
+            k.b(0.1, 0.22, h, -0.34 + i * 0.17, 0, z0 + h / 2 + 0.02,
+              k.G(cols[i % 4], 1, { transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }), { noCast: true });
+          }
+        });
+      }
+    }
+  },
+
   /* ================= 地毯(跟著風格換外型) ================= */
   rug(P, id, g) {
     this.rugTop(P, id, g);

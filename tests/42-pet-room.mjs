@@ -193,6 +193,25 @@ const r = await page.evaluate(async () => {
   out.combos = combos;
   out.allDiffer = new Set(combos.map(c => c.split('/')[0])).size === combos.length
     && new Set(combos.map(c => c.split('/')[2])).size === combos.length;
+  /* 家具也跟著換外型:同一件家具在五種風格的長相(零件的形狀、尺寸、顏色)都不一樣,
+     而且每一種都至少兩個零件、擺好的位置不變 */
+  const shapeOf = m => { const a = []; m.traverse(o => { if (o.isMesh) a.push(o.geometry.type + JSON.stringify(o.geometry.parameters || {}) + (o.material.color ? o.material.color.getHexString() : '')); }); return a.join(','); };
+  PetRoom.setPlaced([{ id: 'bed', x: 2, y: 1, r: 0.5 }]);
+  out.furnSame = [];
+  out.furnPosLost = false;
+  /* 地毯的花樣畫在貼圖上(形狀可能一樣),上面 parts.rug 已經比過 */
+  for (const it of PetRoom.items.filter(i => i.id !== 'rug')) {
+    const looks = PetRoom.styles.map(st => {
+      PetRoom.setStyle(st.id);
+      const g = PetRoom.buildItem(it.id);
+      const sig = g.children.length >= 2 ? shapeOf(g) + '#' + g.children.length : '';
+      PetRoom.dispose(g);
+      return sig;
+    });
+    if (looks.includes('') || new Set(looks).size !== looks.length) out.furnSame.push(it.id);
+  }
+  out.furnPosKept = PetRoom.placed[0].x === 2 && PetRoom.placed[0].r === 0.5;
+  PetRoom.setPlaced([]);
   /* 每一種的電腦都點得到(熱區算得出來) */
   out.screens = PetRoom.styles.every(st => {
     PetRoom.setStyle(st.id);
@@ -278,6 +297,8 @@ ok('拖到書桌上的家具會被推出來', r.offDesk === true);
 ok('一開始用的是免費那一種風格', r.freeStyle === 'wood');
 ok('換風格是整間房間換一套(牆、窗、燈、書桌都換了)', r.switched && r.wallChanged);
 ok('五種風格的窗戶、書桌都不一樣', r.allDiffer, (r.combos || []).join(' | '));
+ok('每一件家具在五種風格都長得不一樣', r.furnSame.length === 0, r.furnSame.join(','));
+ok('換風格家具位置和方向不變', r.furnPosKept);
 ok('每一種風格的電腦都還在、點得到', r.screens === true);
 ok('夜晚的太陽是暗的', r.nightDim === true);
 ok('型錄裡沒有的風格換不了,也不會把現在這個弄壞',
