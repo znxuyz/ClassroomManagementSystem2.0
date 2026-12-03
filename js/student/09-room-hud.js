@@ -197,11 +197,11 @@ Object.assign(StudentApp, {
   },
 
   /* ---------- 房間裡那台電腦 ----------
-     位置由算圖時投影出來的 desk 決定,所以房間轉到哪它就在哪。 */
+     熱區是一顆蓋在畫面上的按鈕,位置每一幀由 PetRoom.deskRect() 算出來
+     (把 3D 螢幕的四個角投影到畫面上)。走到哪、轉到哪它都跟著;
+     轉到看不到的方向就收起來 —— 不收的話會有一塊看不見卻點得到的東西。 */
   roomPcHtml() {
-    /* 按鈕一律畫出來,看不看得到交給 syncRoomPc —— 現在可以走到別的站點、
-       轉到背對書桌的方向,一開始看不到桌子不代表等一下也看不到。 */
-    if (!PetRoom.cur()) return '';
+    if (!PetRoom.available()) return '';
     return `
       <button class="room-pc" id="roomPc" type="button"
               aria-label="點擊查看個人資料">
@@ -209,29 +209,19 @@ Object.assign(StudentApp, {
       </button>`;
   },
 
-  /* 房間轉動、上下看、視窗改變大小時,電腦的位置都要跟著走。
-
-     desk 是**圖上**的比例,不是容器的 —— 圖會放大到蓋滿容器、
-     還會因為上下看而上下滑動,所以要換算過(PetRoom.box())。
-     直接當成容器的百分比用的話,熱區會和螢幕差一截。
-
-     轉到背後去的時候整個收起來:那個比例會跑到 0~1 外面,
-     不收的話畫面邊緣會有一塊看不見但點得到的東西。 */
   syncRoomPc() {
     const el = document.getElementById('roomPc');
-    const f = PetRoom.cur();
-    if (!el || !f) return;
-    const b = PetRoom.box();
-    if (!b) return;
-    const d = f.desk;
-    /* desk 是 null:書桌在鏡頭後面(算圖時就判斷好了) */
-    const off = !d || d.x + d.w < -0.02 || d.x > 1.02 || d.y + d.h < -0.02 || d.y > 1.02;
+    if (!el) return;
+    const d = PetRoom.deskRect();
+    /* 太小(站在房間另一頭)也收起來:一顆幾個像素的熱區點不到,
+       標籤卻大大地浮在那裡 */
+    const off = !d || d.width < 24;
     el.style.display = off ? 'none' : '';
     if (off) return;
-    el.style.left = (b.left + d.x * b.w) + 'px';
-    el.style.top = (b.top + d.y * b.h) + 'px';
-    el.style.width = (d.w * b.w) + 'px';
-    el.style.height = (d.h * b.h) + 'px';
+    el.style.left = d.left + 'px';
+    el.style.top = d.top + 'px';
+    el.style.width = d.width + 'px';
+    el.style.height = d.height + 'px';
   },
 
   /* ---------- 電腦視窗 ---------- */

@@ -1,18 +1,14 @@
 /* ============================================
-   守護獸的房間:站在裡面環顧四周
+   守護獸的房間:即時 3D
    ────────────────────────────────────────────
-   房間是一疊預先算好的圖(繞一圈的每一個角度各一張),疊在一起
-   只顯示一張;轉頭就是換哪一張亮。用 opacity 切換而不是改 src
-   —— 改 src 會閃一下白,拖曳的時候會變成一連串的閃爍。
-
-   每一張的位置和大小由 JS 給(見 feature-petroom.js 的 rect()):
-   要蓋滿容器、而且能上下滑動,同時家具又必須和地板對齊,
-   那就得知道圖實際被放到哪裡、放多大 —— object-fit 做不到這件事。
+   畫面是一張 <canvas>(three.js 畫的),守護獸、家具、光影全部在裡面。
+   這裡只管容器、游標與那一行提示 —— 其餘的都在 js/feature-petroom.js。
 ============================================ */
 .room {
   position: relative;
   width: 100%;
   max-width: 720px;
+  aspect-ratio: 16 / 10;
   margin: 0 auto;
   border-radius: var(--r-card);
   overflow: hidden;
@@ -22,80 +18,24 @@
      這一頁是整頁滿版的房間,本來就沒有東西可以捲。 */
   touch-action: none;
   user-select: none;
+  outline: none;
 }
 .room.is-drag { cursor: grabbing; }
-.room:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.room:focus-visible { box-shadow: inset 0 0 0 3px var(--gold); }
 
-.room-bg {
+.room-canvas {
   position: absolute;
-  left: 0;
-  top: 0;
-  max-width: none;          /* 要能比容器寬,不然蓋不滿 */
-  opacity: 0;
-  pointer-events: none;
-}
-.room-bg.on { opacity: 1; }
-
-/* ---------- 守護獸 ----------
-   left/top 是「腳站的那一點」,所以要往左推一半、往上推一整個身高。 */
-.room-pet {
-  position: absolute;
-  height: var(--h, 30%);
-  aspect-ratio: 1;
-  transform: translate(-50%, -100%);
-  cursor: pointer;
-}
-.room-pet-img {
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: bottom center;
-  /* 呼吸:不是整張放大,是**底邊不動**地上下起伏 ——
-     整張縮放的話腳會離地,看起來像在飄。 */
-  transform-origin: bottom center;
-  animation: room-breathe 3.4s ease-in-out infinite;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .35));
-}
-
-@keyframes room-breathe {
-  0%, 100% { transform: scale(1, 1); }
-  50%      { transform: scale(0.985, 1.018); }
-}
-
-/* 影子:跟著身體一起縮,牠才像踩在地板上而不是浮著 */
-.room-shadow {
-  position: absolute;
-  left: 50%;
-  bottom: -1.5%;
-  width: 54%;
-  height: 9%;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center,
-              rgba(0, 0, 0, .42), rgba(0, 0, 0, 0) 70%);
-  animation: room-shadow 3.4s ease-in-out infinite;
-}
-@keyframes room-shadow {
-  0%, 100% { transform: translateX(-50%) scale(1); opacity: .9; }
-  50%      { transform: translateX(-50%) scale(0.94); opacity: .78; }
-}
-
-/* 被點一下:跳起來。縮放中心一樣在腳底。 */
-.room-pet.is-happy .room-pet-img {
-  animation: room-hop .9s cubic-bezier(.3, 1.4, .5, 1);
-}
-@keyframes room-hop {
-  0%   { transform: scale(1, 1)        translateY(0); }
-  18%  { transform: scale(1.12, 0.88)  translateY(0); }      /* 先蹲 */
-  45%  { transform: scale(0.94, 1.08)  translateY(-16%); }   /* 跳起來 */
-  70%  { transform: scale(1.06, 0.94)  translateY(0); }      /* 落地壓一下 */
-  100% { transform: scale(1, 1)        translateY(0); }
+  display: block;
 }
 
 .room-hint {
   position: absolute;
   right: 10px;
   bottom: 8px;
+  max-width: calc(100% - 20px);
   font-size: 11px;
   padding: 3px 10px;
   border-radius: 999px;
@@ -103,122 +43,28 @@
   color: #fff;
   pointer-events: none;
   opacity: .85;
+  transition: opacity var(--dur) var(--ease-out);
 }
 .room.is-drag .room-hint { opacity: 0; }
 
-/* 走路:一上一下地顛,縮放中心一樣在腳底。
-   不左右翻面 —— 32 張插畫有的面向左、有的面向右,翻了一半的獸會倒著走。 */
-.room-pet.is-walking .room-pet-img {
-  animation: room-walk .32s ease-in-out infinite;
-}
-.room-pet.is-walking .room-shadow { animation: none; }
-@keyframes room-walk {
-  0%, 100% { transform: translateY(0)    rotate(0deg); }
-  25%      { transform: translateY(-5%)  rotate(-2deg); }
-  50%      { transform: translateY(0)    rotate(0deg); }
-  75%      { transform: translateY(-5%)  rotate(2deg); }
-}
-
-/* ---------- 其他站點:地上的一圈 ----------
-   點下去就走過去。它是**地上**的東西,所以是被透視壓扁的橢圓、
-   大小跟著距離縮(JS 給 width/height),不是一顆浮在畫面上的按鈕。
-   墊在家具和守護獸底下(z-index 比地毯高一點就好)。 */
-.room-spot {
+/* 雙擊 index.html 打開時的守護獸(見 feature-petroom.js 的 placePetDom)。
+   left/top 是腳底那一點,所以往左推一半、往上推一整個身高。 */
+.room-pet-dom {
   position: absolute;
-  z-index: 11;
-  transform: translate(-50%, -50%);
-  padding: 0;
-  border: 3px solid rgba(255, 255, 255, .9);
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center,
-              rgba(255, 255, 255, .7) 0 14%, rgba(255, 255, 255, .3) 15% 40%,
-              rgba(255, 255, 255, .08) 70%);
-  box-shadow: 0 0 10px rgba(255, 255, 255, .55);
+  transform: translate(-50%, -100%);
+  aspect-ratio: 1;
+  object-fit: contain;
+  object-position: bottom center;
   cursor: pointer;
-  opacity: .78;
-  animation: room-spot 2.4s ease-in-out infinite;
-  transition: opacity var(--dur-fast) var(--ease-out),
-              box-shadow var(--dur-fast) var(--ease-out);
-}
-.room-spot:hover,
-.room-spot:focus-visible {
-  opacity: 1;
-  box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(255, 255, 255, .8);
-  animation: none;
-}
-@keyframes room-spot {
-  0%, 100% { opacity: .78; }
-  50%      { opacity: .5; }
+  pointer-events: auto;
 }
 
-/* 走到另一個站點:舊的那張往腳印的方向放大、淡掉 —— 看起來是走進去 */
-.room-bg-leave {
-  /* 不給 z-index:要蓋住新的背景,但不可以蓋住守護獸和家具 */
-  opacity: 1;
-  pointer-events: none;
-  animation: room-leave var(--dur-slow) var(--ease-out) forwards;
-}
-@keyframes room-leave {
-  to { opacity: 0; transform: scale(1.4); }
-}
-
-/* 會暈的孩子、或系統設了減少動態:全部停下來。
-   這不是可有可無的 —— 前庭敏感的人看持續的呼吸動畫會不舒服。 */
-@media (prefers-reduced-motion: reduce) {
-  .room-pet-img,
-  .room-shadow,
-  .room-pet.is-happy .room-pet-img,
-  .room-pet.is-walking .room-pet-img,
-  .room-spot { animation: none; }
-}
+/* 擺設模式:游標換成一般的箭頭,點到家具才是搬 */
+.room.is-editing { cursor: default; }
 
 @media (max-width: 520px) {
   .room-hint { font-size: 10px; padding: 2px 8px; }
 }
-
-/* ---------- 家具 ----------
-   一件家具**一張圖**。相機站在房間正中央,看出去永遠是同一側對著
-   自己,所以一張就夠 —— 不必一個角度存一張。
-
-   圖是在「參考位置」算的,擺法是把圖上那一點搬到目標那一點;
-   transform-origin 設在同一點,縮小的時候才不會飄走。 */
-.room-stage {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  /* 自己關成一個堆疊脈絡。裡面的 z-index 是一千起跳的(用來排家具
-     和守護獸的前後),不關起來的話它們會跑出去和外面的東西比大小,
-     電腦視窗就會被守護獸蓋住。 */
-  isolation: isolate;
-  z-index: 1;
-}
-.room-stage > * { pointer-events: auto; }
-
-.room-item {
-  /* 大小和位置跟著背景圖那一塊走(JS 給的像素),
-     不是 inset:0 —— 容器和圖不一樣大的時候家具會整個偏掉。 */
-  position: absolute;
-  will-change: transform;
-}
-/* 位置與大小由 box 給(見 feature-petroom.js):圖是裁過的,
-   拉滿整格的話家具會變形,而且站錯地方。 */
-.room-item-img {
-  position: absolute;
-  opacity: 0;
-}
-.room-item-img.on { opacity: 1; }
-
-/* 擺設模式:家具可以拖,所以要看得出來哪些東西可以動 */
-.room.is-editing { cursor: default; }
-.room.is-editing .room-item { cursor: grab; }
-.room.is-editing .room-item-img.on {
-  filter: drop-shadow(0 0 0 var(--gold)) drop-shadow(0 0 3px var(--gold));
-}
-.room-item.is-moving { cursor: grabbing; }
-.room-item.is-moving .room-item-img.on {
-  filter: drop-shadow(0 0 6px var(--gold)) brightness(1.06);
-}
-.room.is-editing .room-pet { pointer-events: none; }
 
 /* ---------- 擺設的工具列 ---------- */
 .room-tools {

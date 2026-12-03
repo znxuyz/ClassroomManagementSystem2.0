@@ -29,10 +29,6 @@
   border-radius: 0;
   aspect-ratio: auto !important;
 }
-/* 背景圖的大小和位置由 JS 算(見 feature-petroom.js 的 rect())——
-   object-fit 擺不出「上下看」,而且家具要對齊地板就必須知道
-   圖實際被放到哪裡。這裡只保證它不會被容器限寬。 */
-.room-page .room-bg { max-width: none; }
 
 /* 左邊那條選單的寬度。內容要靠它讓開(見 css/student.css) */
 :root {

@@ -25,7 +25,9 @@ import { readFileSync } from 'node:fs';
 import { loadPlaywright, openApp, prepare, report } from './lib.mjs';
 
 const chromium = await loadPlaywright();
-const { page, errors, close } = await openApp(chromium, { width: 1440, height: 1000 });
+/* 用 http 開:正式站是 https,守護獸在那裡是 3D 場景裡的一張貼圖。
+   file:// 下貼圖會被瀏覽器擋掉、退到另一條路(42 那一套在測那一條) */
+const { page, errors, close } = await openApp(chromium, { width: 1440, height: 1000, http: true });
 await prepare(page);
 
 const lines = [];
@@ -123,121 +125,121 @@ ok('**拖著轉房間不會誤觸** —— 不然每轉一次就跳一個視窗�
    b.afterDrag === false);
 ok('原地點一下會開', b.afterTap === true);
 
-/* 電腦的熱區是**算出來的**:desk 是圖上的比例,而圖會放大到蓋滿容器、
-   還會因為上下看而上下滑動。算錯的話點的位置會和看到的差一截。
-
-   轉頭之後有兩種正確結果:書桌還看得到就要移位置,轉到背後去就要
-   整個收起來(不收的話畫面邊緣會有一塊看不見卻點得到的東西)。 */
-const c = await f().evaluate(() => {
+/* 電腦的熱區是**算出來的**:每一幀把 3D 螢幕的四個角投影到畫面上。
+   走動、轉頭之後有兩種正確結果:還看得到就要跟著移,轉到背後就整個收起來
+   (不收的話畫面邊緣會有一塊看不見卻點得到的東西)。 */
+const wait = ms => new Promise(res => setTimeout(res, ms));
+const c = await f().evaluate(async () => {
   StudentApp.closePc();
   const el = () => document.getElementById('roomPc');
   const read = () => ({ hidden: el().style.display === 'none',
-                        left: Math.round(el().getBoundingClientRect().left),
-                        top: Math.round(el().getBoundingClientRect().top) });
-  PetRoom.show(0);
-  PetRoom.setPan(0);
+                        left: Math.round(el().getBoundingClientRect().left) });
+  const tick = () => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+  Object.assign(PetRoom.view, { x: 0, y: -2.6, yaw: 0, pitch: -0.2 });
+  await tick();
   const before = read();
-  PetRoom.show(1);
+  PetRoom.view.yaw = 0.3;
+  await tick();
   const turned = read();
-  PetRoom.show(0);
-  PetRoom.setPan(-1);
-  const panned = read();
-  PetRoom.setPan(0);
-  return { before, turned, panned };
+  PetRoom.view.yaw = Math.PI;
+  await tick();
+  const behind = read();
+  PetRoom.view.yaw = 0;
+  await tick();
+  return { before, turned, behind };
 });
-ok('上下看的時候電腦也跟著走(熱區是算出來的,不是固定的百分比)',
-   !c.panned.hidden && c.panned.top !== c.before.top,
-   c.before.top + ' → ' + c.panned.top);
-ok('房間轉動時電腦跟著走,轉到背後就整個收起來',
-   c.turned.hidden || c.turned.left !== c.before.left,
-   c.turned.hidden ? '收起來了' : `${c.before.left} → ${c.turned.left}`);
+ok('轉頭的時候電腦的熱區跟著走(是投影出來的,不是固定的位置)',
+   !c.turned.hidden && c.turned.left !== c.before.left,
+   c.before.left + ' → ' + c.turned.left);
+ok('轉到背後就整個收起來', c.behind.hidden === true);
+
+/* ---------- 一進房間 ---------- */
+const first = await f().evaluate(async () => {
+  await new Promise(res => setTimeout(res, 300));
+  return { three: typeof THREE, canvas: !!document.querySelector('#petRoom canvas'),
+           spriteShown: PetRoom.pet.visible === true && !!PetRoom.pet.material.map,
+           domFallback: !!document.querySelector('.room-pet-dom') };
+});
+ok('房間是即時 3D 畫的', first.three === 'object' && first.canvas);
+ok('守護獸是 3D 場景裡的一張貼圖(家具擋得住牠)',
+   first.spriteShown === true && first.domFallback === false);
 
 /* ---------- 走動:從學生真的會做的動作開始測 ----------
-   不直接呼叫 petGo / go —— 那樣測不到中間「點一下 vs 拖曳」的判斷,
-   也測不到腳印按鈕有沒有真的接上。踩過一次:測試直接呼叫底層,
-   學生按的那顆按鈕卻把設定丟掉了,活了四天。 */
-/* 一進房間就要看得到牠,而且腳在畫面裡。
-   踩過兩次:一開始的方向背對著牠(會走之後背後的東西要收起來,
-   於是一進來就找不到牠);站得太近,腳在畫面外,只剩一顆大頭蓋滿畫面。 */
-const first = await f().evaluate(() => {
-  const pet = document.getElementById('roomPet');
-  const room = document.getElementById('petRoom');
-  return { hidden: pet.style.visibility === 'hidden',
-           feet: parseFloat(pet.style.top), h: room.clientHeight,
-           tall: parseFloat(pet.style.getPropertyValue('--h')) };
-});
-ok('一進房間就看得到守護獸', first.hidden === false);
-ok('牠的腳在畫面裡(不是一顆被切掉的大頭)',
-   first.feet <= first.h && first.tall < first.h * 0.8,
-   `腳 ${Math.round(first.feet)} / 畫面 ${first.h},身高 ${Math.round(first.tall)}`);
-
+   不直接呼叫 petGo / goTo —— 那樣測不到中間「點一下 vs 拖曳」的判斷。
+   踩過一次:測試直接呼叫底層,學生按的那顆按鈕卻把設定丟掉了,活了四天。 */
 const wk = await f().evaluate(async () => {
-  StudentApp.closePc();
-  PetRoom.show(0);
-  PetRoom.setPan(0);
   const room = document.getElementById('petRoom');
   const r = room.getBoundingClientRect();
+  const tick = ms => new Promise(res => setTimeout(res, ms));
+  Object.assign(PetRoom.view, { x: 0, y: -2.6, yaw: 0, pitch: -0.2 });
+  PetRoom.petSpot = { x: 0.8, y: 0.6 };
+  PetRoom.petTo = null;
+  await tick(100);
   const out = { before: { ...PetRoom.petSpot } };
-  /* 在畫面下方三分之一、偏左的地方點一下(那裡一定是地板) */
-  const at = { clientX: r.left + r.width * 0.4, clientY: r.top + r.height * 0.8,
-               pointerId: 1, bubbles: true, isPrimary: true };
-  room.dispatchEvent(new PointerEvent('pointerdown', at));
-  room.dispatchEvent(new PointerEvent('pointerup', at));
-  await new Promise(res => setTimeout(res, 1600));
+  const ev = (type, x, y) => room.dispatchEvent(new PointerEvent(type, {
+    clientX: x, clientY: y, pointerId: 1, bubbles: true, isPrimary: true }));
+  /* 點畫面下方偏左(那裡一定是地板)一下 → 守護獸走過去 */
+  const fx = r.left + r.width * 0.35, fy = r.top + r.height * 0.85;
+  ev('pointerdown', fx, fy); ev('pointerup', fx, fy);
+  for (let i = 0; i < 60 && PetRoom.petTo; i++) await tick(100);
   out.afterTap = { ...PetRoom.petSpot };
+  out.viewStill = Math.hypot(PetRoom.view.x, PetRoom.view.y + 2.6) < 1e-6;
 
-  /* 拖一段是環顧,不是叫牠走 */
+  /* 拖一段是看四周,不是叫牠走 */
+  const yaw0 = PetRoom.view.yaw;
   const spot0 = { ...PetRoom.petSpot };
-  room.dispatchEvent(new PointerEvent('pointerdown', at));
-  room.dispatchEvent(new PointerEvent('pointermove', { ...at, clientX: at.clientX + 120 }));
-  room.dispatchEvent(new PointerEvent('pointerup', { ...at, clientX: at.clientX + 120 }));
-  await new Promise(res => setTimeout(res, 300));
+  ev('pointerdown', fx, fy);
+  ev('pointermove', fx + 160, fy);
+  ev('pointerup', fx + 160, fy);
+  await tick(200);
+  out.dragTurned = Math.abs(PetRoom.view.yaw - yaw0) > 0.2;
   out.dragDidNotWalk = Math.hypot(PetRoom.petSpot.x - spot0.x, PetRoom.petSpot.y - spot0.y) < 1e-6;
-  PetRoom.show(0);
+  PetRoom.view.yaw = 0;
+  await tick(100);
 
-  /* 點天花板(畫面最上面)不會讓牠往背後跑 */
-  PetRoom.setPan(1);
-  const top = { clientX: r.left + r.width * 0.5, clientY: r.top + 4,
-                pointerId: 1, bubbles: true, isPrimary: true };
-  room.dispatchEvent(new PointerEvent('pointerdown', top));
-  room.dispatchEvent(new PointerEvent('pointerup', top));
-  out.ceilingIgnored = PetRoom.petTo === null;
-  PetRoom.setPan(0);
+  /* 點兩下 = 學生自己走過去。第一下已經叫守護獸往那裡走了,要收回來 ——
+     不然學生走過去的時候,牠也跑到同一個點,兩個撞在一起 */
+  const gx = r.left + r.width * 0.7, gy = r.top + r.height * 0.8;
+  const target = PetRoom.pick(gx, gy);
+  ev('pointerdown', gx, gy); ev('pointerup', gx, gy);
+  await tick(80);
+  ev('pointerdown', gx, gy); ev('pointerup', gx, gy);
+  for (let i = 0; i < 60 && PetRoom.walkTo; i++) await tick(100);
+  out.walked = Math.hypot(PetRoom.view.x, PetRoom.view.y + 2.6);
+  out.petNotThere = Math.hypot(PetRoom.petSpot.x - target.x, PetRoom.petSpot.y - target.y) > 0.5;
 
   /* 鍵盤 W:按住走、放開停 */
-  const y0 = PetRoom.petSpot.y;
+  Object.assign(PetRoom.view, { x: 0, y: -3, yaw: 0, pitch: -0.2 });
+  PetRoom.petSpot = { x: 3, y: 2 };
+  const y0 = PetRoom.view.y;
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true }));
-  await new Promise(res => setTimeout(res, 400));
+  await tick(500);
   window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w', bubbles: true }));
-  out.wMoved = PetRoom.petSpot.y - y0;
-  await new Promise(res => setTimeout(res, 100));
-  const y1 = PetRoom.petSpot.y;
-  await new Promise(res => setTimeout(res, 300));
-  out.stopped = Math.abs(PetRoom.petSpot.y - y1) < 1e-6;
-
-  /* 腳印:畫面上看得到至少一個,點下去就換站點 */
-  const spots = [...document.querySelectorAll('.room-spot')]
-    .filter(b => b.style.display !== 'none');
-  out.spots = spots.length;
-  if (spots[0]) {
-    const k = Number(spots[0].dataset.k);
-    spots[0].click();
-    out.went = PetRoom.station === k;
-    out.pcStillSynced = !!document.getElementById('roomPc');
-  }
-  /* 回到正中央,後面的測試照舊 */
-  PetRoom.go(0);
+  out.wMoved = PetRoom.view.y - y0;
+  const y1 = PetRoom.view.y;
+  await tick(300);
+  out.stopped = Math.abs(PetRoom.view.y - y1) < 1e-6;
+  /* 電腦視窗開著的時候,按 W 不會在背後走路 */
+  StudentApp.openPc('pet');
+  const y2 = PetRoom.view.y;
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true }));
+  await tick(300);
+  window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w', bubbles: true }));
+  out.pcBlocksKeys = PetRoom.view.y === y2;
+  StudentApp.closePc();
+  Object.assign(PetRoom.view, { x: 0, y: -2.6, yaw: 0, pitch: -0.2 });
   return out;
 });
 ok('點地板,守護獸就走過去',
    Math.hypot(wk.afterTap.x - wk.before.x, wk.afterTap.y - wk.before.y) > 0.3,
    JSON.stringify(wk.before) + ' → ' + JSON.stringify(wk.afterTap));
-ok('拖曳是環顧,不會叫牠走', wk.dragDidNotWalk === true);
-ok('點到天花板不算(不然牠會往背後跑)', wk.ceilingIgnored === true);
-ok('按住 W 往前走,放開就停', wk.wMoved > 0.2 && wk.stopped === true,
+ok('點一下是叫守護獸,學生自己不動', wk.viewStill === true);
+ok('拖曳是看四周,不會叫牠走', wk.dragTurned && wk.dragDidNotWalk, wk.dragTurned + ' / ' + wk.dragDidNotWalk);
+ok('點兩下是學生自己走過去(守護獸不跟著跑到同一個點)', wk.walked > 0.5 && wk.petNotThere,
+   wk.walked.toFixed(2) + ' 公尺');
+ok('按住 W 往前走,放開就停', wk.wMoved > 0.4 && wk.stopped === true,
    wk.wMoved.toFixed(2) + ' 公尺');
-ok('地上看得到其他站點的腳印', wk.spots >= 1, wk.spots + ' 個');
-ok('點腳印就走到那個站點', wk.went === true);
+ok('電腦視窗開著的時候按 W 不會在背後走路', wk.pcBlocksKeys === true);
 
 /* ---------- 電腦視窗的三個分頁 ---------- */
 const d = await f().evaluate(() => {

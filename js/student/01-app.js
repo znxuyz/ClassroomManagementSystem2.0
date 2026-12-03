@@ -441,6 +441,7 @@ const StudentApp = {
     /* 房間轉動時電腦要跟著走。PetRoom 不認得學生端的東西,
        所以用一個 hook 掛上去,而不是讓它去呼叫 StudentApp。 */
     PetRoom.onFrame = () => this.syncRoomPc();
+    PetRoom.onPc = () => this.openPc();
     this.syncRoomPc();      // 第一次畫完也要擺一次(位置是算出來的,不在 HTML 裡)
     /* 只掛一次。每次重畫都掛一個的話,上一節課的監聽還在,
        一節課下來會累積上百個。 */

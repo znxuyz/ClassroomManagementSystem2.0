@@ -37,7 +37,32 @@ const INDEX = 'file://' + new URL('../index.html', import.meta.url).pathname;
    回傳 { page, close, errors } —— errors 會蒐集 console 錯誤與未捕捉例外。
    firebase 的 CDN 在測試環境連不到,那幾個 net:: 錯誤要忽略,
    不然每一套都會「失敗」在和程式無關的地方。 */
-export async function openApp(chromium, { width = 1440, height = 900 } = {}) {
+/* http:真的用一台本機伺服器開,不是 file://。
+   正式站是 GitHub Pages(https),有些事 file:// 下會被瀏覽器擋掉 ——
+   例如把圖片放進 WebGL 當貼圖(房間裡的守護獸)。
+   要測「學生真的看到的那一條路」就得用 http。 */
+async function serve() {
+  const { createServer } = await import('node:http');
+  const { readFile } = await import('node:fs/promises');
+  const { extname, join, normalize } = await import('node:path');
+  const root = new URL('..', import.meta.url).pathname;
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+                  '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp',
+                  '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json' };
+  const srv = createServer(async (req, res) => {
+    const path = normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^(\.\.[\/\\])+/, '');
+    try {
+      const body = await readFile(join(root, path === '/' ? 'index.html' : path));
+      res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' });
+      res.end(body);
+    } catch (e) { res.writeHead(404); res.end(); }
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  return srv;
+}
+
+export async function openApp(chromium, { width = 1440, height = 900, http = false } = {}) {
+  const srv = http ? await serve() : null;
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width, height } });
   const errors = [];
@@ -55,10 +80,10 @@ export async function openApp(chromium, { width = 1440, height = 900 } = {}) {
       errors.push('console: ' + m.text());
     }
   });
-  await page.goto(INDEX);
+  await page.goto(srv ? `http://127.0.0.1:${srv.address().port}/index.html` : INDEX);
   await page.waitForFunction(() => typeof serializeState === 'function'
     && typeof NAV_GROUPS !== 'undefined');
-  return { page, errors, close: () => browser.close() };
+  return { page, errors, close: async () => { await browser.close(); if (srv) srv.close(); } };
 }
 
 /* ============================================

@@ -1,122 +1,100 @@
 /* ============================================
-   守護獸的房間:站在房間裡環顧四周 + 家具
+   守護獸的房間:即時 3D,可以自由走動
    ────────────────────────────────────────────
-   房間是 Blender 預先算好的一圈圖,拖曳就換圖 —— 看起來像在轉頭,
-   其實只是在翻圖片。為什麼不用 three.js:畫質是 Cycles 的全域光
-   (地板的反光、窗戶的光斑、家具的落影,即時渲染做不出來),
-   而且載入的只是幾張圖,教室的筆電和學生的手機都跑得動。
+   ── 為什麼從「預先算好的照片」改成即時 3D ──
+   上一版是 Blender 算好的照片:相機站在幾個固定的點,每轉 20 度拍一張。
+   畫質好(全域光),但**只能站在那幾個點、只能一格一格地轉**,
+   而且房間每大一點、每多一個站點,就要多算幾個小時的圖。
+   老師要的是「真的能在房間裡走」—— 那只有即時 3D 做得到。
 
-   ── 從「繞著房間看」改成「站在房間裡看」 ──
-   第一版的相機在房間外面繞圈,像在看一個娃娃屋:畫面邊緣一定會露出
-   外牆和背景,而且只能左右各轉幾十度。現在相機站在房間正中央,
-   原地轉一整圈,四面牆和天花板都算進去了 —— 畫面百分之百是房間裡面。
+   現在用 three.js 在瀏覽器裡即時畫:
+     · 走到哪裡都可以,轉頭是連續的
+     · 房間多大只是改一個數字,不必重算任何圖
+     · 光影改用即時的:太陽從窗戶照進來(有影子)、天花板的燈、
+       半球光補暗部。比 Cycles 平一點,但窗戶的光斑還在
 
-   跟著變的三件事:
-     · 轉動會**繞回來**。最後一格的右邊是第一格,可以一直轉下去。
-     · 可以上下看。算圖時畫面算得比要顯示的高,拖上下就是滑動那一段
-       (meta.view 是顯示的比例)。上下的範圍因此是有限的 ——
-       那不是偷懶,是這個做法本來的邊界,而且抬頭看天花板也沒什麼好看。
-     · 家具只要一張圖。相機在正中央,看任何一件東西都是從房間中心
-       往外看,永遠同一側對著自己;搬到哪裡、轉到哪一格都還是對的。
+   ── 為什麼不是 ES module、不是載入一個模型檔 ──
+   這個專案沒有 build step,而且 file:// 下 module 與 fetch 都會被擋。
+   所以 three.js 用傳統 <script> 版(vendor/three/three.min.js,r147),
+   而且**進到房間才載**(老師端不必多載 600KB);
+   房間本身直接用程式蓋 —— 都是方塊、圓柱、圓錐,不需要模型檔,
+   顏色換風格就是改材質的顏色。
 
-   ── 圖和容器不一樣大,所以座標要先換算 ──
-   算出來的圖是固定比例,螢幕什麼形狀都有。圖會先放大到至少蓋滿容器
-   (cover),再加上上下看的位移。**所以不能直接把 0~1 當成容器的百分比**
-   —— 要先算出圖在容器裡實際佔的那一塊(rect()),家具才會站在地板上
-   而不是飄在半空中。
+   ── 座標 ──
+   地板座標 (x, y) 和上一版一樣:x 往右、y 往後牆(窗戶那一面),
+   原點在房間正中央。存起來的家具位置因此不必搬。
+   three.js 是 y 朝上、z 朝自己,所以 地板 (x, y) = three (x, 0, -y)。
+   轉頭角度 yaw:0 = 面向後牆,往左轉是正的。
 
-   守護獸本身是**那 32 張插畫**,不是 3D 模型 ——
-   那些圖的品質比任何 image-to-3D 出來的都好,而且一毛錢都不用再花。
-
-   ── 讓 2D 的東西真的站在地板上 ──
-   地板是一個平面,所以「地板座標 ↔ 畫面座標」是一個 3×3 的單應矩陣。
-   Blender 算圖時把每一個角度的矩陣一起導出來(room-data.js 裡的 H)。
-
-     · 地板 → 畫面:H @ (x, y, 1),用來擺東西
-     · 畫面 → 地板:H 的反矩陣,用來知道「學生把家具拖到哪裡」
-
-   大小用 unit:地面上一個單位高投影出來佔畫面高的幾成,
-   站得越後面這個數字越小 —— 拿它當縮放,透視就是對的,不是猜的係數。
-
-   ── 可以走動(兩種) ──
-   · **學生自己走**:房間裡有幾個站點(meta.stations),每一個站點都是
-     「站在那裡原地轉一圈」的一疊圖。地上那幾圈腳印就是其他站點,
-     點下去走過去 —— 圖換成那個站點的同一個方向,中間用一段往前
-     推進的淡出接起來,看起來是走過去而不是瞬間移動。
-     為什麼不能隨便走:圖是預先算的,相機在哪裡就只能從哪裡看。
-   · **守護獸走動**:點地板,牠就走過去;WASD 也可以(以畫面為準:
-     W 往前、S 往回、A 左、D 右)。牠只是一張 2D 圖,所以「走」就是
-     每一幀把地板座標挪一點再投影一次 —— 和擺家具是同一套數學。
-     走到畫面邊緣時鏡頭會跟著轉,不然一下子就走出畫面找不到了。
-
-   ── 誰擋住誰 ──
-   離相機近的畫在上面。每一件東西都有地板座標,算一下到相機的距離排序就好。
-   不排的話,守護獸會站在睡墊「後面」卻畫在睡墊上面。
+   ── 守護獸是那 32 張插畫,不是 3D 模型 ──
+   放成一張永遠面向鏡頭的 Sprite,腳踩在地板上、有一圈影子。
+   在 3D 場景裡,所以家具擋得住牠、牠也擋得住家具 —— 不必自己排前後。
 ============================================ */
 
 const PetRoom = {
-  BASE: 'assets/room/',
+  THREE_SRC: 'vendor/three/three.min.js',
 
-  meta: null,
+  meta: null,         // 載入之後:{ room, wallH }。false = 這台用不了(沒有 WebGL)
   items: null,        // 型錄:買得到哪些家具
   styles: null,       // 型錄:買得到哪些房間風格
-  style: 'wood',      // 現在用哪一種風格
-  placed: [],         // 這位學生擺了哪些、擺在哪 [{id, x, y}]
-  station: 0,         // 站在哪一個站點(第 0 個是正中央)
-  frame: 0,
-  pan: 0,             // 上下看:-1 是看到最低(地板),+1 是看到最高(天花板)
-  /* 守護獸站哪裡。相機在正中央,所以**不能是 (0,0)** ——
-     那是鏡頭所在的位置,牠會糊在臉上。放在面向書桌那一側的中距離,
-     一進房間就看得到牠,而且不會擋住桌上那台電腦。 */
-  petSpot: { x: 0.9, y: 2.7 },
-  el: null,
+  style: 'wood',
+  placed: [],         // 這位學生擺了哪些、擺在哪 [{id, x, y, r}]
   editing: false,
-  _drag: null,
   onChange: null,     // 擺好之後要存起來(學生端接雲端)
-  onFrame: null,      // 轉到別的角度時通知外面(房間裡的熱區要跟著走)
+  onFrame: null,      // 鏡頭動了就通知外面(房間裡那台電腦的熱區要跟著走)
+  el: null,
+
+  /* 房間的大小(公尺)。即時 3D 的好處:這裡改一個數字就好 */
+  ROOM: 12,
+  WALL_H: 3.2,
+  EYE: 1.45,          // 小學生的視線高度
+
+  /* 學生站哪裡、看哪裡 */
+  view: { x: 0, y: -2.6, yaw: 0, pitch: -0.2 },
+  /* 守護獸站哪裡。一進來就在正前方 */
+  petSpot: { x: 0.8, y: 0.6 },
 
   /* ---------- 載入 ----------
-     資料從 assets/room/*-data.js 進來(index.html 用 <script> 載),
-     **不是 fetch 一份 JSON** —— 老師是雙擊 index.html 打開這個系統的,
-     而 file:// 下 fetch 讀本機檔案會被瀏覽器擋掉,房間就永遠不會出現。
-
-     房間的圖是額外的資產,老師可能根本沒放(或還沒 git pull)。
-     沒有就安靜退回原本的守護獸畫面 —— 不要讓一個裝飾功能把整個分頁弄壞。 */
+     家具與風格的型錄從 assets/room/*-data.js 進來(<script> 載的)。
+     three.js 用到的時候才載。沒有 WebGL(很舊的電腦、被關掉)
+     就安靜退回原本的守護獸畫面 —— 一個裝飾功能不該把整個分頁弄壞。 */
   async load() {
     if (this.meta !== null) return this.meta;
-    const data = (typeof window !== 'undefined') ? window.PET_ROOM : null;
-    /* data.ref 是「家具是在哪裡算的」。沒有這一欄就是**舊的那一疊圖**
-       (相機在房間外面繞圈那一版)—— 那些圖和現在的畫法對不起來,
-       硬畫出來家具會飄在半空中。當成沒有房間,退回原本的守護獸畫面,
-       等老師把新的圖 git pull 下來。 */
-    /* 只有一個站點的舊格式(frames 放在最外層)也收:包成一個站點。
-       flat 記著它的圖是放在 shells/<風格>/NN.webp,不是多一層站點資料夾。 */
-    if (data && !data.stations && data.frames && data.frames.length) {
-      data.stations = [{ x: 0, y: 0, frames: data.frames }];
-      data.flat = true;
-    }
-    if (data && data.stations && data.stations.length
-        && data.stations[0].frames.length && data.ref) {
-      this.meta = data;
-      this.station = 0;
-      /* 一進來面向書桌那一面(第 0 格:窗戶、書桌、電腦都在這裡),
-         守護獸就站在前面。以前從第 8 格開始,而守護獸站在背後 ——
-         牠會走、會被收起來之後,一進房間就看不到牠了。 */
-      this.frame = 0;
-      this.items = (typeof window !== 'undefined' && window.PET_ROOM_ITEMS) || [];
-      this.styles = (typeof window !== 'undefined' && window.PET_ROOM_STYLES) || [];
-      if (!this.styleById(this.style) && this.styles.length) {
-        this.style = this.styles[0].id;
-      }
-    } else {
+    const w = (typeof window !== 'undefined') ? window : {};
+    this.items = w.PET_ROOM_ITEMS || [];
+    this.styles = w.PET_ROOM_STYLES || [];
+    if (!this.styles.length || !this.webgl() || !(await this.loadThree())) {
       this.meta = false;
-      this.items = [];
-      this.styles = [];
+      return false;
     }
+    if (!this.styleById(this.style)) this.style = this.freeStyle();
+    this.meta = { room: this.ROOM, wallH: this.WALL_H };
     return this.meta;
   },
 
   available() { return !!this.meta; },
+
+  webgl() {
+    try {
+      const c = document.createElement('canvas');
+      return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    } catch (e) { return false; }
+  },
+
+  loadThree() {
+    if (typeof THREE !== 'undefined') return Promise.resolve(true);
+    if (this._threeP) return this._threeP;
+    this._threeP = new Promise(res => {
+      const s = document.createElement('script');
+      const v = (document.querySelector('script[src*="feature-petroom.js"]') || {}).src || '';
+      const q = v.indexOf('?') >= 0 ? v.slice(v.indexOf('?')) : '';
+      s.src = this.THREE_SRC + q;
+      s.onload = () => res(typeof THREE !== 'undefined');
+      s.onerror = () => res(false);
+      document.head.appendChild(s);
+    });
+    return this._threeP;
+  },
 
   itemById(id) { return (this.items || []).find(i => i.id === id) || null; },
 
@@ -128,683 +106,939 @@ const PetRoom = {
     return f ? f.id : ((this.styles || [])[0] || {}).id;
   },
 
-  /* 房間背景那一格的圖。風格只是換一疊圖,相機完全沒動 ——
-     所以投影矩陣、家具的位置、守護獸站的地方都不必跟著變。 */
-  shellSrc(styleId, i, k) {
-    const n = String(i).padStart(2, '0');
-    if (this.meta && this.meta.flat) return `${this.BASE}shells/${styleId}/${n}.webp`;
-    return `${this.BASE}shells/${styleId}/${k === undefined ? this.station : k}/${n}.webp`;
-  },
-
-  /* 現在這個站點的那一圈,與現在看著的那一格 */
-  frames() { return this.meta.stations[this.station].frames; },
-  cur() { return this.meta ? this.frames()[this.frame] : null; },
-
-  /* 家具和守護獸要套上這一種風格的色調。
-     家具的圖只算過白天那一套(算五套要兩個小時),所以夜晚的房間裡
-     要是不壓暗,會變成「暗房間裡擺著一件中午的飯碗」。 */
-  tint() {
-    const st = this.styleById(this.style);
-    return (st && st.tint) || '';
-  },
-
   setStyle(id) {
     if (!this.styleById(id)) return false;
     this.style = id;
+    if (this.scene) this.paint();
     return true;
   },
 
-  /* ---------- 幾何 ---------- */
-
-  /* 圖在容器裡實際佔的那一塊(像素)。
-
-     圖會先放大到**至少蓋滿**容器(cover,寬和高取比較需要的那一個倍率),
-     然後加上「上下看」的位移。留黑邊的話畫面會剩中間一條,沉浸感就沒了。
-
-     上下能看多少不是隨便定的:圖算得比要顯示的高(meta.view 是顯示的
-     比例),多出來的那一段就是可以滑動的範圍。容器越扁,多出來的越多,
-     可以看的上下範圍就越大 —— 這是自然的結果,不必另外設限。 */
-  rect(cw, ch) {
-    const m = this.meta;
-    const view = m.view || 1;
-    /* 高度的基準是「顯示的那一段要剛好等於容器高」,
-       所以整張圖要放大到 ch / view 那麼高。 */
-    const s = Math.max(cw / m.width, (ch / view) / m.height);
-    const w = m.width * s, h = m.height * s;
-    const slack = Math.max(0, (h - ch) / 2);
-    return { w, h, slack,
-             left: (cw - w) / 2,
-             top: (ch - h) / 2 + this.pan * slack };
+  /* ---------- 房間風格:顏色與光 ----------
+     數值是線性色彩(和 Blender 那一版同一組),輸出時才轉成 sRGB。
+     夜晚是唯一把光整個調暗、天花板的燈調亮的。 */
+  LOOKS: {
+    wood:   { floor: [0.50, 0.32, 0.17], wall: [0.93, 0.88, 0.77], trim: [0.52, 0.36, 0.22],
+              sun: [1.0, 0.90, 0.72], sky: [0.80, 0.90, 1.0], sunK: 1, ambK: 1, lampK: 1 },
+    forest: { floor: [0.30, 0.19, 0.09], wall: [0.30, 0.46, 0.26], trim: [0.20, 0.15, 0.08],
+              sun: [0.88, 1.0, 0.60], sky: [0.46, 0.86, 0.38], sunK: 1, ambK: 1, lampK: 1 },
+    sakura: { floor: [0.62, 0.60, 0.26], wall: [0.96, 0.84, 0.80], trim: [0.30, 0.16, 0.12],
+              sun: [1.0, 0.80, 0.78], sky: [1.0, 0.62, 0.74], sunK: 1, ambK: 1, lampK: 1 },
+    ocean:  { floor: [0.82, 0.78, 0.66], wall: [0.38, 0.72, 0.86], trim: [0.92, 0.92, 0.90],
+              sun: [0.92, 0.98, 1.0], sky: [0.26, 0.70, 1.0], sunK: 1, ambK: 1, lampK: 1 },
+    night:  { floor: [0.22, 0.15, 0.09], wall: [0.16, 0.19, 0.34], trim: [0.12, 0.10, 0.14],
+              sun: [0.44, 0.58, 1.0], sky: [0.04, 0.09, 0.30], sunK: 0.2, ambK: 0.22, lampK: 2.0 }
   },
 
-  /* 現在這一格的 rect。元素都掛在 .room 裡面,所以用它的大小。 */
-  box() {
-    const el = this.el;
-    if (!el) return null;
-    return this.rect(el.clientWidth || 1, el.clientHeight || 1);
-  },
+  look() { return this.LOOKS[this.style] || this.LOOKS.wood; },
 
-  /* 地板 (x, y) → 畫面上的比例座標 (0~1) */
-  toScreen(f, x, y) {
-    const H = f.H;
-    const w = H[2][0] * x + H[2][1] * y + H[2][2];
-    const cx = (H[0][0] * x + H[0][1] * y + H[0][2]) / w;
-    const cy = (H[1][0] * x + H[1][1] * y + H[1][2]) / w;
-    return { x: cx * 0.5 + 0.5, y: 1 - (cy * 0.5 + 0.5) };
-  },
+  /* 舊版的濾鏡。即時 3D 的光本身就跟著風格變,不必再套一層 */
+  tint() { return ''; },
 
-  /* 畫面上的比例座標 → 地板 (x, y)。
-     3×3 反矩陣,自己寫比拉一個矩陣函式庫進來划算。 */
-  toFloor(f, sx, sy) {
-    const H = f.H;
-    const cx = (sx - 0.5) * 2, cy = ((1 - sy) - 0.5) * 2;
-    /* H @ (x,y,1) = w·(cx, cy, 1) 整理成兩條二元一次方程式:
-         (H00 - cx·H20)x + (H01 - cx·H21)y = cx·H22 - H02
-         (H10 - cy·H20)x + (H11 - cy·H21)y = cy·H22 - H12 */
-    const a = H[0][0] - cx * H[2][0], b = H[0][1] - cx * H[2][1];
-    const c = H[1][0] - cy * H[2][0], d = H[1][1] - cy * H[2][1];
-    const e = cx * H[2][2] - H[0][2], g = cy * H[2][2] - H[1][2];
-    const det = a * d - b * c;
-    if (!det) return { x: 0, y: 0 };
-    return { x: (e * d - b * g) / det, y: (a * g - e * c) / det };
-  },
-
-  /* 這一點該縮多大。家具的圖是在「參考位置」算的,所以縮放是
-     **和參考位置比**:站得比參考位置遠就縮小,近就放大。
-     透視是 1/距離,所以直接拿距離比,不是猜一個係數。 */
-  scaleAt(f, x, y) {
-    const c = f.cam;
-    const d = Math.hypot(c[0] - x, c[1] - y, c[2]);
-    const ref = this.meta.ref;
-    /* 參考距離是「**正中央**的相機到參考位置」—— 家具是在那裡算的。
-       用現在這個站點的相機去算的話,走到別的站點之後
-       所有東西都會被放大一倍(站點 3 到參考位置有 4.6 公尺)。 */
-    const d0 = Math.hypot(ref.x, c[2]);
-    return d0 / Math.max(0.35, d);     // 太靠近鏡頭的話會爆掉,夾一下
-  },
-
-  depthAt(f, x, y) {
-    const c = f.cam;
-    return -Math.hypot(c[0] - x, c[1] - y, c[2]);   // 近的大 → 畫在上面
-  },
-
-  /* 平貼在地上的東西(地毯)永遠墊在最下面。
-     照距離排的話,學生把地毯拖到守護獸前面,地毯就會蓋住牠的腳 ——
-     看起來像牠陷進地毯裡。地板上的東西沒有「擋住」這回事。 */
-  zOf(f, p) {
-    const it = this.itemById(p.id);
-    if (it && it.flat) return 10;
-    return Math.round(1000 + this.depthAt(f, p.x, p.y) * 10);
-  },
-
-  /* 不要讓東西被拖到牆外面去。
-
-     而且**不能放在房間正中央** —— 相機就站在那裡,擺在那裡的家具會
-     整個糊在鏡頭上。所以中間留一個圈,太靠近就往外推。 */
-  MIN_R: 1.1,
-
-  clampFloor(p) {
-    /* 每一個站點都是鏡頭會站的地方,所以家具一個都不能壓 ——
-       擺在別的站點上,走過去的時候它就糊在臉上。 */
-    let q = this.inRoom(p);
-    for (const st of this.meta.stations) q = this.keepOff(q, st, this.MIN_R);
-    return this.inRoom(q);
-  },
-
-  inRoom(p) {
-    const half = (this.meta.room || 6) / 2 - 0.45;
+  /* ---------- 地板座標的限制 ---------- */
+  inRoom(p, pad) {
+    const half = this.ROOM / 2 - (pad === undefined ? 0.45 : pad);
     return { x: Math.max(-half, Math.min(half, Number(p.x) || 0)),
              y: Math.max(-half, Math.min(half, Number(p.y) || 0)) };
   },
 
-  /* 離 c 太近就沿著原本的方向推到 r 那麼遠 */
+  /* 書桌靠著後牆,誰都不能走進去 */
+  DESK: { x: -3.6, y: 12 / 2 - 0.45, w: 1.7, d: 0.9 },   // 靠後牆(ROOM / 2 - 0.45)
+
+  outOfDesk(p, pad) {
+    const d = this.DESK;
+    const hx = d.w / 2 + pad, hy = d.d / 2 + pad;
+    const dx = p.x - d.x, dy = p.y - d.y;
+    if (Math.abs(dx) >= hx || Math.abs(dy) >= hy) return p;
+    // 從最近的那一邊推出去
+    const ex = hx - Math.abs(dx), ey = hy - Math.abs(dy);
+    return ex < ey ? { x: d.x + Math.sign(dx || 1) * hx, y: p.y }
+                   : { x: p.x, y: d.y + Math.sign(dy || -1) * hy };
+  },
+
   keepOff(p, c, r) {
     const dx = p.x - c.x, dy = p.y - c.y;
     const d = Math.hypot(dx, dy);
     if (d >= r) return p;
-    /* 剛好在正中心的話沒有方向可以推,預設往書桌的反方向(前面) */
     const a = d < 1e-4 ? -Math.PI / 2 : Math.atan2(dy, dx);
     return { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r };
   },
 
-  /* 守護獸只要離**現在的鏡頭**夠遠:牠會走,而站點是空地,
-     走過別的站點沒有關係。
+  /* 家具:在房間裡、不壓在書桌上 */
+  clampFloor(p) {
+    return this.inRoom(this.outOfDesk(this.inRoom(p), 0.4));
+  },
 
-     為什麼是 1.9 公尺:鏡頭只往下壓 10 度,寬螢幕上畫面的下緣大約是
-     往下 30 度 —— 站得比 2.5 公尺近,腳就跑到畫面外面,看起來是一隻
-     大到蓋滿畫面、又被切掉一半的獸(老師的截圖就是這樣)。
-     再近一點的部分交給 keepPetInView() 自動往下看。 */
-  PET_R: 1.9,
-  PET_H: 1.1,
+  /* 家具擋路的半徑(地毯是平的,可以走上去) */
+  RADIUS: { bed: 0.85, toybox: 0.7, shelf: 0.6, lamp: 0.35, plant: 0.4,
+            bowl: 0.35, water: 0.35, ball: 0.3 },
 
+  solid(p, pad, skipId) {
+    let q = this.outOfDesk(p, pad);
+    for (const it of this.placed) {
+      const r = this.RADIUS[it.id];
+      if (!r || it.id === skipId) continue;
+      q = this.keepOff(q, it, r + pad);
+    }
+    return this.inRoom(q, pad + 0.1);
+  },
+
+  /* 守護獸:不穿過家具、不貼在鏡頭上(太近會蓋滿整個畫面) */
+  PET_R: 1.3,
   clampPet(p) {
-    const st = this.meta.stations[this.station];
-    return this.inRoom(this.keepOff(this.inRoom(p), st, this.PET_R));
+    let q = this.solid(this.inRoom(p), 0.3);
+    q = this.keepOff(q, this.view, this.PET_R);
+    return this.solid(q, 0.3);
+  },
+
+  /* 學生:不穿牆、不穿家具、不穿過守護獸 */
+  clampView(p) {
+    let q = this.solid(this.inRoom(p, 0.35), 0.3);
+    q = this.keepOff(q, this.petSpot, 0.6);
+    return this.solid(q, 0.3);
   },
 
   /* ---------- 畫 ---------- */
   html(pet) {
     if (!this.meta) return '';
-    const m = this.meta;
+    this._pet = pet;
     return `
-      <div class="room ${this.editing ? 'is-editing' : ''}" id="petRoom"
-           style="aspect-ratio:${m.width}/${m.height}">
-        ${/* 繞一圈,所以第 0 格的鄰居是最後一格 —— 用餘數算,
-             不然轉過頭的那一瞬間會是空白的。 */''}
-        ${this.frames().map((fr, i) => {
-          const n = this.frames().length;
-          const d = Math.abs(i - this.frame);
-          const near = Math.min(d, n - d) <= 1;
-          return `
-          <img class="room-bg ${i === this.frame ? 'on' : ''}"
-               data-i="${i}" alt=""
-               ${near ? `src="${this.shellSrc(this.style, i)}"`
-                      : `data-src="${this.shellSrc(this.style, i)}"`}
-               loading="${i === this.frame ? 'eager' : 'lazy'}" />`;
-        }).join('')}
-
-        ${/* filter 一定要有值:空字串會變成無效的 `filter:`,
-             那一層就**不會**自己形成一個堆疊脈絡,
-             裡面家具與守護獸的 z-index(一千起跳)會跑出去和
-             電腦視窗比大小 —— 結果是守護獸畫在視窗上面(踩過)。 */''}
-        <div class="room-stage" id="roomStage" style="filter:${this.tint() || 'none'}">
-          ${this.placed.map((p, i) => this.itemHtml(p, i)).join('')}
-          ${/* 其他站點:地上的一圈腳印,點了就走過去 */''}
-          ${m.stations.map((st, k) => `
-            <button class="room-spot" type="button" data-k="${k}"
-                    aria-label="走到這裡" title="走到這裡"></button>`).join('')}
-          <div class="room-pet" id="roomPet">
-            <div class="room-shadow"></div>
-            <img class="room-pet-img" src="${escapeHtml(pet.img)}"
-                 alt="${escapeHtml(pet.name)}" draggable="false" />
-          </div>
-        </div>
-
+      <div class="room ${this.editing ? 'is-editing' : ''}" id="petRoom" tabindex="0"
+           aria-label="${escapeHtml(pet.name)}的房間">
         <div class="room-hint">${this.hint()}</div>
       </div>`;
   },
 
   hint() {
-    if (this.editing) return '拖曳家具擺到喜歡的位置';
-    return this.meta.stations.length > 1
-      ? '拖曳環顧四周 · 點地板讓牠走過去 · 點腳印自己走過去'
-      : '拖曳環顧四周 · 點地板讓牠走過去';
+    if (this.editing) return '拖曳家具換位置 · 點一下家具轉方向';
+    /* 手機、平板沒有鍵盤:不要叫孩子按 WASD */
+    const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+    return touch
+      ? '拖曳看四周 · 點地板讓牠走過去 · 點兩下自己走過去'
+      : '拖曳看四周 · WASD 或方向鍵走路 · 點地板讓牠走過去 · 點兩下自己走過去';
   },
 
-  /* 家具的圖是**裁過**的(整張畫面幾乎都是透明的,留著只是浪費)。
-     box 記著那一塊原本在畫面的哪個位置,照著擺回去就和沒裁一樣。
-     外層那一格仍然是整個畫面大小 —— 縮放中心要用畫面座標算。 */
-  itemHtml(p, i) {
-    const it = this.itemById(p.id);
-    if (!it) return '';
-    /* 一件家具**一張圖**。相機站在房間正中央,看出去永遠是同一側
-       對著自己,所以同一張搬到哪一格、哪個位置都還是對的。
-       (相機在外面繞圈的那一版做不到,那時一件家具要存一整圈。)
-
-       圖是**裁過**的(整張畫面幾乎都是透明的,留著只是浪費)。
-       box 記著那一塊原本在畫面的哪個位置,照著擺回去就和沒裁一樣 ——
-       不照著擺的話會被拉滿整格,家具又變形又站錯地方。 */
-    const b = it.box || [0, 0, 1, 1];
-    return `
-      <div class="room-item" data-idx="${i}" title="${escapeHtml(it.name)}">
-        <img class="room-item-img on" alt="${escapeHtml(it.name)}"
-             draggable="false"
-             style="left:${b[0] * 100}%;top:${b[1] * 100}%;
-                    width:${b[2] * 100}%;height:${b[3] * 100}%"
-             src="${this.BASE}items/${escapeHtml(p.id)}/00.webp" />
-      </div>`;
-  },
-
+  /* 學生端每次重畫都會換掉這一塊 HTML。WebGL 的 context 一個瀏覽器分頁
+     只能開十幾個,所以 renderer 與場景**只建一次**,每次掛回新的容器。 */
   mount() {
     if (!this.meta) return;
     this.el = document.getElementById('petRoom');
     if (!this.el) return;
-    this.place();
-    this.keepPetInView();
+    if (!this.renderer) this.build();
+    this.el.insertBefore(this.renderer.domElement, this.el.firstChild);
+    this.setPetImage(this._pet && this._pet.img);
+    this.mountPetDom();
+    this.syncItems();
+    this.resize();
     this.wire();
+    this.start();
   },
 
-  /* 把守護獸和每一件家具擺到這一格該在的位置、該有的大小、該有的前後順序。
-     家具的圖是在**原點**算的,所以擺法是「把原點那一點搬到目標那一點」——
-     縮放中心也設在原點的畫面位置,縮起來才不會飄。 */
-  place() {
-    if (!this.el) return;
-    const f = this.cur();
-    const b = this.box();
-    if (!b) return;
+  /* ---------- 建場景 ---------- */
+  build() {
+    const T = THREE;
+    const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+    r.outputEncoding = T.sRGBEncoding;
+    r.toneMapping = T.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.05;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = T.PCFSoftShadowMap;
+    /* 教室的筆電很舊:像素比壓在 1.5,畫面還是清楚,GPU 少畫一半 */
+    r.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    r.domElement.className = 'room-canvas';
+    this.renderer = r;
 
-    /* 背景圖:放大到蓋滿容器,再加上「上下看」的位移。
-       用算出來的像素去擺,不交給 object-fit —— 家具要和地板對齊,
-       就必須知道圖到底被放到哪裡、放多大。 */
-    this.el.querySelectorAll('.room-bg').forEach(img => {
-      img.style.left = b.left + 'px';
-      img.style.top = b.top + 'px';
-      img.style.width = b.w + 'px';
-      img.style.height = b.h + 'px';
-    });
+    const scene = new T.Scene();
+    this.scene = scene;
+    this.camera = new T.PerspectiveCamera(60, 1, 0.05, 60);
+    this.ray = new T.Raycaster();
 
-    /* 圖上的比例座標 → 容器裡的像素 */
-    const px = (s) => ({ x: b.left + s.x * b.w, y: b.top + s.y * b.h });
+    this.mats = {};
+    const M = (name, c, rough, extra) => {
+      const m = new T.MeshStandardMaterial(Object.assign(
+        { color: new T.Color(c[0], c[1], c[2]), roughness: rough === undefined ? 0.7 : rough,
+          metalness: 0 }, extra || {}));
+      this.mats[name] = m;
+      return m;
+    };
+    const L = this.look();
+    M('floor', L.floor, 0.55, { map: this.plankTexture() });
+    M('wall', L.wall, 0.95, { map: this.noiseTexture() });
+    M('trim', L.trim, 0.55);
+    M('ceiling', [0.95, 0.94, 0.92], 0.95);
+    this.mats.sky = new T.MeshBasicMaterial({ color: new T.Color(...L.sky) });
+    M('desk', [0.46, 0.30, 0.17], 0.5);
+    M('dark', [0.10, 0.10, 0.12], 0.4);
+    M('screen', [0.6, 0.8, 1.0], 0.2, { emissive: new T.Color(0.45, 0.72, 1.0), emissiveIntensity: 1.2 });
+    M('keys', [0.80, 0.80, 0.83], 0.5);
+    M('door', [0.58, 0.40, 0.24], 0.5);
+    M('knob', [0.78, 0.68, 0.36], 0.3, { metalness: 0.8 });
+    M('picA', [0.42, 0.62, 0.78], 0.8);
+    M('picB', [0.86, 0.66, 0.42], 0.8);
+    M('picC', [0.56, 0.72, 0.52], 0.8);
+    M('cork', [0.66, 0.48, 0.30], 0.9);
+    M('clock', [0.96, 0.95, 0.92], 0.6);
+    M('hand', [0.18, 0.18, 0.20], 0.5);
+    M('metal', [0.70, 0.70, 0.74], 0.35, { metalness: 0.7 });
+    M('lampsh', [0.96, 0.90, 0.75], 0.6, { emissive: new T.Color(1.0, 0.88, 0.62), emissiveIntensity: 0.9 });
+    // 家具
+    M('cush', [0.78, 0.45, 0.38], 0.9);
+    M('cush2', [0.92, 0.82, 0.70], 0.92);
+    M('bowl', [0.86, 0.86, 0.88], 0.35);
+    M('bowlin', [0.55, 0.38, 0.24], 0.7);
+    M('water', [0.45, 0.72, 0.88], 0.15);
+    M('leaf', [0.25, 0.48, 0.26], 0.7);
+    M('pot', [0.68, 0.42, 0.32], 0.65);
+    M('ballA', [0.86, 0.32, 0.30], 0.35);
+    M('ballB', [0.96, 0.93, 0.86], 0.35);
+    M('rug', [0.35, 0.55, 0.42], 0.95);
+    M('rug2', [0.78, 0.74, 0.60], 0.95);
+    M('bookA', [0.70, 0.30, 0.28], 0.8);
+    M('bookB', [0.28, 0.45, 0.62], 0.8);
+    M('bookC', [0.85, 0.70, 0.35], 0.8);
+    M('woodD', [0.40, 0.25, 0.13], 0.6);
 
-    const pet = document.getElementById('roomPet');
-    if (pet) {
-      const s = px(this.toScreen(f, this.petSpot.x, this.petSpot.y));
-      const k = this.scaleAt(f, this.petSpot.x, this.petSpot.y);
-      pet.style.left = s.x + 'px';
-      pet.style.top = s.y + 'px';
-      /* 守護獸的圖大約 1.1 個單位高(公尺)。這是唯一一個靠眼睛調的數字。
-         以前是 1.55 —— 和學生的視線一樣高,一走近就把整個畫面擋住。 */
-      pet.style.setProperty('--h', (this.meta.ref.unit * this.PET_H * k * b.h) + 'px');
-      pet.style.zIndex = String(Math.round(1000 + this.depthAt(f, this.petSpot.x, this.petSpot.y) * 10));
-      /* 牠現在會走了,所以也會走到背後去 —— 和家具一樣要收起來 */
-      pet.style.visibility = this.behind(f, this.petSpot.x, this.petSpot.y) ? 'hidden' : '';
+    this.buildRoom();
+    this.buildLights();
+    this.buildPet();
+    this.itemMeshes = {};
+    this.paint();
+  },
+
+  /* 幾個小工具:Blender 那一版的尺寸是 z 朝上,這裡照抄、換軸 */
+  box(parent, sx, sy, sz, x, y, z, mat, opt) {
+    const T = THREE;
+    const m = new T.Mesh(new T.BoxGeometry(sx, sz, sy), mat);
+    m.position.set(x, z, -y);
+    m.castShadow = !(opt && opt.noCast);
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  },
+  cyl(parent, rTop, rBot, h, x, y, z, mat, seg) {
+    const T = THREE;
+    const m = new T.Mesh(new T.CylinderGeometry(rTop, rBot, h, seg || 32), mat);
+    m.position.set(x, z, -y);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  },
+  ball(parent, r, x, y, z, mat, sx, sy, sz) {
+    const T = THREE;
+    const m = new T.Mesh(new T.SphereGeometry(r, 24, 16), mat);
+    m.position.set(x, z, -y);
+    m.scale.set(sx || 1, sz || 1, sy || 1);
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  },
+
+  /* 木地板的紋路:畫在一張 canvas 上當貼圖。一條一條長短不一的木條,
+     每條深淺差一點 —— 純色的地板一走動就看不出自己在動。
+     貼圖是灰階的,顏色由材質給(換風格只換顏色)。 */
+  plankTexture() {
+    const T = THREE;
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const g = c.getContext('2d');
+    const rows = 10, rh = 512 / rows;
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    /* 每一排從一個隨機的位置開始鋪,鋪滿一整圈(512)。
+       每一塊畫兩次(x 與 x-512):貼圖左右接起來的時候木條是連續的,
+       不然每 3 公尺會有一條從頭到尾的直線(踩過)。 */
+    for (let i = 0; i < rows; i++) {
+      const start = rnd() * 512;
+      let x = start;
+      while (x < start + 512) {
+        const len = Math.min(140 + rnd() * 200, start + 512 - x);
+        const v = 200 + Math.floor(rnd() * 55);
+        const grain = Array.from({ length: 5 }, () => [rnd() > 0.5, rnd() * rh, 1 + rnd() * 2]);
+        for (const ox of [x, x - 512]) {
+          g.fillStyle = `rgb(${v},${v},${v})`;
+          g.fillRect(ox, i * rh, len, rh);
+          g.globalAlpha = 0.08;                     // 木紋:幾條很淡的橫線
+          for (const [dark, y, hgt] of grain) {
+            g.fillStyle = dark ? '#000' : '#fff';
+            g.fillRect(ox, i * rh + y, len, hgt);
+          }
+          g.globalAlpha = 1;
+          g.fillStyle = 'rgba(0,0,0,.45)';
+          g.fillRect(ox, i * rh, 2, rh);            // 接縫
+        }
+        x += len;
+      }
+      g.fillStyle = 'rgba(0,0,0,.5)';
+      g.fillRect(0, i * rh, 512, 2);
+    }
+    const t = new T.CanvasTexture(c);
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.repeat.set(this.ROOM / 3, this.ROOM / 3);    // 一張 = 3 公尺見方,一條 30 公分寬
+    t.encoding = T.sRGBEncoding;
+    t.anisotropy = 4;
+    return t;
+  },
+
+  /* 牆面:很淡的雜點。完全平的顏色在即時光下像塑膠 */
+  noiseTexture() {
+    const T = THREE;
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const img = g.createImageData(128, 128);
+    let seed = 3;
+    for (let i = 0; i < img.data.length; i += 4) {
+      seed = (seed * 16807) % 2147483647;
+      const v = 242 + (seed % 14);
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    const t = new T.CanvasTexture(c);
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.repeat.set(8, 2);
+    t.encoding = T.sRGBEncoding;
+    return t;
+  },
+
+  /* 後牆的窗戶(x 中心)。窗台高 1.2、窗高 1.5 */
+  WINDOWS: [-0.6, 2.2, 4.6],
+  WIN: { w: 1.9, h: 1.5, z: 1.95 },
+
+  buildRoom() {
+    const T = THREE;
+    const S = this.scene, m = this.mats;
+    const R = this.ROOM, H = this.WALL_H, half = R / 2, th = 0.2;
+    const room = new T.Group();
+    S.add(room);
+    this.roomGroup = room;
+
+    // 地板
+    const floor = new T.Mesh(new T.PlaneGeometry(R, R), m.floor);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    floor.name = 'floor';
+    room.add(floor);
+    this.floor = floor;
+    // 天花板
+    const ceil = new T.Mesh(new T.PlaneGeometry(R, R), m.ceiling);
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.y = H;
+    room.add(ceil);
+
+    // 三面完整的牆
+    this.box(room, R + th * 2, th, H, 0, -half - th / 2, H / 2, m.wall);          // 前
+    this.box(room, th, R, H, -half - th / 2, 0, H / 2, m.wall);                   // 左
+    this.box(room, th, R, H, half + th / 2, 0, H / 2, m.wall);                    // 右
+
+    /* 後牆有窗:拆成「窗台下一整條 + 窗上一整條 + 窗與窗之間的幾塊」。
+       窗口是空的(沒有玻璃),外面一塊天空色的板子 —— 太陽才照得進來。 */
+    const W = this.WIN, by = half + th / 2;
+    const bot = W.z - W.h / 2, top = W.z + W.h / 2;
+    this.box(room, R + th * 2, th, bot, 0, by, bot / 2, m.wall);
+    this.box(room, R + th * 2, th, H - top, 0, by, (top + H) / 2, m.wall);
+    let x0 = -half - th;
+    for (const wx of this.WINDOWS.concat([half + th + W.w / 2])) {
+      const x1 = wx - W.w / 2;
+      if (x1 > x0) this.box(room, x1 - x0, th, W.h, (x0 + x1) / 2, by, W.z, m.wall);
+      x0 = wx + W.w / 2;
+    }
+    for (const wx of this.WINDOWS) {
+      const sky = new T.Mesh(new T.PlaneGeometry(W.w + 1.4, W.h + 1.0), m.sky);
+      sky.position.set(wx, W.z, -(half + 0.9));
+      room.add(sky);
+      // 窗框:上下通到底、左右縮短塞中間(四根都通到底的話角會重疊)
+      const fy = half - 0.02;
+      this.box(room, W.w + 0.2, 0.14, 0.12, wx, fy, top, m.trim);
+      this.box(room, W.w + 0.2, 0.22, 0.10, wx, fy - 0.04, bot, m.trim);          // 窗台
+      this.box(room, 0.12, 0.14, W.h - 0.12, wx - W.w / 2, fy, W.z, m.trim);
+      this.box(room, 0.12, 0.14, W.h - 0.12, wx + W.w / 2, fy, W.z, m.trim);
+      this.box(room, 0.07, 0.10, W.h - 0.12, wx, fy, W.z, m.trim);
     }
 
-    /* 其他站點的腳印。現在站的這一個、背後的、擺設模式下都不畫 ——
-       擺設的時候點地板是在搬家具,不是要走過去。 */
-    const unit = this.meta.ref.unit * b.h;
-    this.el.querySelectorAll('.room-spot').forEach(el => {
-      const k = Number(el.dataset.k);
-      const st = this.meta.stations[k];
-      const hide = k === this.station || this.editing || this.behind(f, st.x, st.y);
-      el.style.display = hide ? 'none' : '';
-      if (hide) return;
-      const s = px(this.toScreen(f, st.x, st.y));
-      const d = unit * 0.9 * this.scaleAt(f, st.x, st.y);
-      el.style.left = s.x + 'px';
-      el.style.top = s.y + 'px';
-      el.style.width = d + 'px';
-      el.style.height = (d * 0.42) + 'px';
+    // 踢腳板
+    const k = 0.18;
+    this.box(room, R, 0.04, k, 0, half - 0.02, k / 2, m.trim, { noCast: true });
+    this.box(room, R, 0.04, k, 0, -half + 0.02, k / 2, m.trim, { noCast: true });
+    this.box(room, 0.04, R, k, -half + 0.02, 0, k / 2, m.trim, { noCast: true });
+    this.box(room, 0.04, R, k, half - 0.02, 0, k / 2, m.trim, { noCast: true });
+
+    /* 牆上的東西。四面牆各有焦點 —— 走動、轉頭的時候才知道自己在哪 */
+    const wy = half - 0.01;
+    // 前牆:門 + 布告欄
+    this.box(room, 1.05, 0.08, 2.12, 2.0, -wy + 0.04, 1.06, m.door);
+    this.box(room, 1.25, 0.05, 0.12, 2.0, -wy + 0.025, 2.18, m.trim);
+    this.box(room, 0.09, 0.05, 2.12, 1.4, -wy + 0.025, 1.06, m.trim);
+    this.box(room, 0.09, 0.05, 2.12, 2.6, -wy + 0.025, 1.06, m.trim);
+    this.ball(room, 0.055, 2.42, -wy + 0.12, 1.02, m.knob);
+    this.box(room, 1.8, 0.04, 1.1, -2.6, -wy + 0.02, 1.6, m.trim);
+    this.box(room, 1.66, 0.03, 0.96, -2.6, -wy + 0.045, 1.6, m.cork);
+    [[-3.1, 1.75, 'picA'], [-2.5, 1.5, 'picB'], [-2.0, 1.78, 'picC']].forEach(([x, z, c]) =>
+      this.box(room, 0.36, 0.02, 0.28, x, -wy + 0.065, z, m[c], { noCast: true }));
+    // 右牆:三幅畫
+    [[-2.2, 1.95, 0.62, 0.78, 'picA'], [0.2, 1.8, 0.9, 0.64, 'picB'],
+     [2.6, 2.0, 0.6, 0.6, 'picC']].forEach(([y, z, w, h, c]) => {
+      this.box(room, 0.05, w + 0.1, h + 0.1, wy - 0.025, y, z, m.trim, { noCast: true });
+      this.box(room, 0.03, w, h, wy - 0.05, y, z, m[c], { noCast: true });
     });
+    // 左牆:時鐘 + 海報 + 一排矮櫃
+    const clock = new T.Group();
+    const rim = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.05, 40), m.trim);
+    const face = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.06, 40), m.clock);
+    rim.rotation.z = face.rotation.z = Math.PI / 2;
+    clock.add(rim, face);
+    const hh = new T.Mesh(new T.BoxGeometry(0.02, 0.14, 0.02), m.hand);
+    hh.position.set(0.035, 0.06, 0);
+    const mh = new T.Mesh(new T.BoxGeometry(0.02, 0.02, 0.18), m.hand);
+    mh.position.set(0.035, 0, 0.07);
+    clock.add(hh, mh);
+    clock.position.set(-wy + 0.03, 2.15, 1.0);
+    room.add(clock);
+    this.box(room, 0.04, 0.9, 1.2, -wy + 0.02, 1.4, 1.65, m.trim, { noCast: true });
+    this.box(room, 0.03, 0.8, 1.1, -wy + 0.045, 1.4, 1.65, m.picC, { noCast: true });
+    this.box(room, 0.02, 0.5, 0.3, -wy + 0.065, 1.4, 1.9, m.picB, { noCast: true });
+    this.box(room, 0.45, 2.4, 0.8, -half + 0.23, -2.6, 0.4, m.trim);
+    this.box(room, 0.47, 2.44, 0.05, -half + 0.23, -2.6, 0.82, m.woodD);
 
-    /* 家具那張圖是在「第 0 格、參考位置」算的。
-       所以擺法是:把**圖上參考位置那一點**搬到目標那一點,再按距離縮放
-       —— 縮放的中心也設在同一點,縮起來才不會飄。 */
-    const ref = this.meta.ref;
-    const o = px({ x: ref.screen[0], y: ref.screen[1] });
-    this.el.querySelectorAll('.room-item').forEach(el => {
-      const p = this.placed[Number(el.dataset.idx)];
-      if (!p) return;
-      el.style.left = b.left + 'px';
-      el.style.top = b.top + 'px';
-      el.style.width = b.w + 'px';
-      el.style.height = b.h + 'px';
-      const s = px(this.toScreen(f, p.x, p.y));
-      const k = this.scaleAt(f, p.x, p.y);
-      el.style.transformOrigin = (o.x - b.left) + 'px ' + (o.y - b.top) + 'px';
-      el.style.transform = `translate(${s.x - o.x}px, ${s.y - o.y}px) scale(${k})`;
-      el.style.zIndex = String(this.zOf(f, p));
-      /* 轉到背後去的東西要收起來。單應矩陣對「在相機後面」的點
-         照樣算得出一個座標 —— 那個座標是鏡像的,畫出來是一件
-         憑空出現在牆上的家具。 */
-      el.style.visibility = this.tooClose(f, p.x, p.y) || this.behind(f, p.x, p.y)
-        ? 'hidden' : '';
+    // 天花板的燈
+    this.lampSpots = [[0, 0], [-3, -3], [3, -3], [-3, 3], [3, 3]];
+    for (const [lx, ly] of this.lampSpots) {
+      this.cyl(room, 0.02, 0.02, 0.3, lx, ly, H - 0.15, m.metal, 8);
+      const sh = this.cyl(room, 0.2, 0.42, 0.34, lx, ly, H - 0.45, m.lampsh);
+      sh.castShadow = false;
+    }
+
+    /* 書桌與電腦。房間裡固定有的東西,學生拿不掉也搬不動。
+       點螢幕會打開那台「電腦」(學生端的資料視窗)。 */
+    const d = this.DESK;
+    const dx = d.x, dy = d.y;
+    this.box(room, 1.5, 0.66, 0.07, dx, dy, 0.74, m.desk);
+    this.box(room, 0.08, 0.6, 0.74, dx - 0.68, dy, 0.37, m.desk);
+    this.box(room, 0.08, 0.6, 0.74, dx + 0.68, dy, 0.37, m.desk);
+    this.box(room, 0.46, 0.22, 0.04, dx, dy + 0.02, 0.80, m.dark);
+    this.box(room, 0.08, 0.08, 0.26, dx, dy + 0.06, 0.93, m.dark);
+    this.box(room, 0.92, 0.07, 0.58, dx, dy + 0.11, 1.34, m.dark);
+    this.box(room, 0.42, 0.12, 0.02, dx, dy - 0.2, 0.79, m.keys);
+    this.screen = this.box(room, 0.84, 0.02, 0.5, dx, dy + 0.07, 1.34, m.screen, { noCast: true });
+    this.screen.name = 'screen';
+  },
+
+  buildLights() {
+    const T = THREE;
+    const S = this.scene;
+    const half = this.ROOM / 2;
+    this.hemi = new T.HemisphereLight(0xfff6ea, 0x8a6a4a, 0.55);
+    S.add(this.hemi);
+    this.amb = new T.AmbientLight(0xffffff, 0.18);
+    S.add(this.amb);
+
+    /* 太陽從後牆的窗戶斜斜照進來。牆會擋光,所以地板上只有
+       窗戶形狀的那幾塊亮 —— 有這幾塊光斑,房間才有方向感。 */
+    const sun = new T.DirectionalLight(0xffffff, 1.5);
+    sun.position.set(-4, 7, -(half + 7));
+    sun.target.position.set(1.5, 0, 0.5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const sc = sun.shadow.camera;
+    sc.left = -11; sc.right = 11; sc.top = 11; sc.bottom = -11; sc.near = 1; sc.far = 40;
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.03;
+    S.add(sun, sun.target);
+    this.sun = sun;
+
+    // 天花板的燈:不投影子(五盞都投的話舊筆電跑不動),只是把房間照亮
+    this.lamps = this.lampSpots.map(([x, y]) => {
+      const l = new T.PointLight(0xffe2b8, 0.35, 9, 1.6);
+      l.position.set(x, this.WALL_H - 0.7, -y);
+      S.add(l);
+      return l;
     });
   },
 
-  /* 站點換了之後,家具可能就在鏡頭腳邊。
-     那個距離縮放會爆掉,畫出來是一大片糊在畫面上的東西。 */
-  tooClose(f, x, y) {
-    return Math.hypot(f.cam[0] - x, f.cam[1] - y) < 0.7;
+  /* 換風格:改材質顏色與光,不必重建任何東西 */
+  paint() {
+    const T = THREE, L = this.look(), m = this.mats;
+    m.floor.color.setRGB(...L.floor).multiplyScalar(1.35);
+    m.wall.color.setRGB(...L.wall);
+    m.trim.color.setRGB(...L.trim);
+    m.sky.color.setRGB(...L.sky).multiplyScalar(1.6);
+    this.sun.color.setRGB(...L.sun);
+    this.sun.intensity = 1.5 * L.sunK;
+    this.hemi.intensity = 0.55 * L.ambK;
+    this.amb.intensity = 0.18 * L.ambK;
+    this.lamps.forEach(l => { l.intensity = 0.35 * L.lampK; });
+    m.lampsh.emissiveIntensity = 0.9 * Math.max(1, L.lampK * 0.8);
+    this.scene.background = new T.Color(...L.sky);
+    this.dirty = true;
   },
 
-  /* 這一點是不是在相機後面(或視野外太多)。
-     相機站在原點附近往 angle 的方向看,所以用夾角判斷就夠。 */
-  behind(f, x, y) {
-    const a = (f.angle || 0) * Math.PI / 180;
-    /* 看出去的方向:第 0 格面向 +Y,角度往 -X 轉(和 Blender 一致) */
-    const dx = -Math.sin(a), dy = Math.cos(a);
-    const c = f.cam;
-    const vx = x - c[0], vy = y - c[1];
-    const len = Math.hypot(vx, vy) || 1;
-    // 視野 70 度,留一點邊 —— 剛好在邊緣的東西還是要畫出一半
-    return (vx * dx + vy * dy) / len < Math.cos(Math.PI / 180 * 62);
+  /* ---------- 守護獸 ---------- */
+  PET_H: 1.1,
+
+  buildPet() {
+    const T = THREE;
+    const sm = new T.SpriteMaterial({ transparent: true, depthWrite: false });
+    const sp = new T.Sprite(sm);
+    sp.center.set(0.5, 0);           // 錨點在腳底
+    sp.name = 'pet';
+    sp.visible = false;              // 貼圖載進來才出現(沒貼圖的 Sprite 是一塊白板)
+    sp.scale.set(this.PET_H, this.PET_H, 1);
+    this.pet = sp;
+    // 影子:一圈從中間往外淡掉的圓,平貼在地上
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(0,0,0,.45)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    const sh = new T.Mesh(new T.PlaneGeometry(1, 1),
+      new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
+    sh.rotation.x = -Math.PI / 2;
+    this.petShadow = sh;
+    this.scene.add(sp, sh);
   },
 
-  /* 轉到第 i 格。**會繞回來** —— 站在房間裡轉頭本來就轉得完一圈,
-     轉到最後一格卻停住的話,學生會以為卡住了。 */
-  show(i) {
-    const n = this.frames().length;
-    i = ((i % n) + n) % n;
-    if (i === this.frame) return;
-    this.frame = i;
-    this.syncBg();
-    this.place();
-    this.preload();
-    if (this.onFrame) this.onFrame(i);
-  },
-
-  /* 哪幾張要顯示、哪幾張要先載進來。
-     繞一圈的鄰居是用餘數算的,不是 i±1 —— 不然轉過第 0 格的時候
-     會有一瞬間是空白的。 */
-  syncBg() {
-    if (!this.el) return;
-    const n = this.frames().length;
-    const near = k => {
-      const d = Math.abs(k - this.frame);
-      return Math.min(d, n - d) <= 1;
+  setPetImage(src) {
+    if (!src || src === this._petSrc) return;
+    this._petSrc = src;
+    this.petDom = false;
+    const fallback = () => {
+      /* 雙擊 index.html 打開(file://)的時候,瀏覽器不准把本機的圖片
+         放進 WebGL。退一步:用一張蓋在畫面上的 <img>,位置每一幀投影出來。
+         代價是家具擋不住牠(牠永遠畫在最上面),但至少看得到牠。 */
+      this.petDom = true;
+      this.pet.visible = false;
+      this.mountPetDom();
     };
-    this.el.querySelectorAll('.room-bg').forEach(img => {
-      const k = Number(img.dataset.i);
-      if (near(k) && !img.getAttribute('src') && img.dataset.src) {
-        img.src = img.dataset.src;
-      }
-      img.classList.toggle('on', k === this.frame);
-    });
+    /* file:// 一定會被擋,不必先試(試了會在 console 留一行紅字) */
+    if (location.protocol === 'file:') { fallback(); return; }
+    new THREE.TextureLoader().load(src, t => {
+      t.encoding = THREE.sRGBEncoding;
+      this.pet.material.map = t;
+      this.pet.material.needsUpdate = true;
+      this._petAspect = (t.image && t.image.width / t.image.height) || 1;
+      this.pet.visible = true;
+    }, undefined, fallback);
   },
 
-  /* 上下看。範圍是 -1 ~ +1,超過就停住 ——
-     圖只算了那麼高,再往上就是圖的外面了。 */
-  setPan(v) {
-    const p = Math.max(-1, Math.min(1, v));
-    if (p === this.pan) return;
-    this.pan = p;
-    this.place();
-    if (this.onFrame) this.onFrame(this.frame);
+  mountPetDom() {
+    if (!this.petDom || !this.el) return;
+    const had = this.el.querySelector('.room-pet-dom');
+    if (had) { if (had.getAttribute('src') !== this._petSrc) had.src = this._petSrc; return; }
+    const img = document.createElement('img');
+    img.className = 'room-pet-dom';
+    img.alt = (this._pet && this._pet.name) || '';
+    img.draggable = false;
+    img.src = this._petSrc;
+    this.el.appendChild(img);
+  },
+
+  /* <img> 那一條路:腳底與頭頂各投影一次,得到位置和高度 */
+  placePetDom(lift) {
+    const img = this.el && this.el.querySelector('.room-pet-dom');
+    if (!img) return;
+    const T = THREE, p = this.petSpot;
+    const feet = new T.Vector3(p.x, lift, -p.y).project(this.camera);
+    const head = new T.Vector3(p.x, lift + this.PET_H, -p.y).project(this.camera);
+    if (feet.z > 1 || head.z > 1) { img.style.display = 'none'; return; }
+    const w = this.el.clientWidth, h = this.el.clientHeight;
+    const fy = (1 - feet.y) / 2 * h, hy = (1 - head.y) / 2 * h;
+    img.style.display = '';
+    img.style.left = ((feet.x + 1) / 2 * w) + 'px';
+    img.style.top = fy + 'px';
+    img.style.height = Math.max(1, fy - hy) + 'px';
+  },
+
+  /* ---------- 家具 ----------
+     每一件都蓋在原點,面向 +y(後牆);擺的時候搬過去、轉 r 度。 */
+  buildItem(id) {
+    const T = THREE, m = this.mats;
+    const g = new T.Group();
+    const b = (...a) => this.box(g, ...a);
+    const c = (...a) => this.cyl(g, ...a);
+    const s = (...a) => this.ball(g, ...a);
+    switch (id) {
+      case 'bed': b(1.5, 1.0, 0.22, 0, 0, 0.11, m.cush); b(1.3, 0.8, 0.14, 0, 0, 0.26, m.cush2); break;
+      case 'bowl': c(0.34, 0.30, 0.16, 0, 0, 0.08, m.bowl); c(0.27, 0.27, 0.02, 0, 0, 0.16, m.bowlin); break;
+      case 'water': c(0.30, 0.26, 0.18, 0, 0, 0.09, m.bowl); c(0.24, 0.24, 0.02, 0, 0, 0.175, m.water); break;
+      case 'plant':
+        c(0.26, 0.33, 0.44, 0, 0, 0.22, m.pot);
+        s(0.36, 0, 0, 0.72, m.leaf); s(0.26, 0.22, 0.1, 0.52, m.leaf); s(0.24, -0.2, -0.12, 0.58, m.leaf);
+        break;
+      case 'toybox': b(1.1, 0.8, 0.62, 0, 0, 0.31, m.trim); b(1.16, 0.86, 0.08, 0, 0, 0.66, m.woodD); break;
+      case 'rug': {
+        const r1 = c(1.35, 1.35, 0.02, 0, 0, 0.01, m.rug, 64);
+        const r2 = c(1.05, 1.05, 0.022, 0, 0, 0.012, m.rug2, 64);
+        r1.castShadow = r2.castShadow = false;
+        break;
+      }
+      case 'ball': {
+        s(0.28, 0, 0, 0.28, m.ballA);
+        for (let i = 0; i < 3; i++) {
+          const t = new T.Mesh(new T.TorusGeometry(0.281, 0.03, 8, 40), m.ballB);
+          t.position.y = 0.28;
+          t.rotation.y = i * Math.PI / 3;
+          g.add(t);
+        }
+        break;
+      }
+      case 'lamp': {
+        c(0.26, 0.26, 0.05, 0, 0, 0.025, m.metal);
+        c(0.035, 0.035, 1.3, 0, 0, 0.65, m.metal, 12);
+        const sh = c(0.18, 0.30, 0.40, 0, 0, 1.45, m.lampsh);
+        sh.castShadow = false;
+        break;
+      }
+      case 'shelf': {
+        [0.03, 0.52, 1.01].forEach(z => b(1.0, 0.32, 0.06, 0, 0, z, m.trim));
+        b(0.06, 0.32, 1.04, -0.47, 0, 0.52, m.trim);
+        b(0.06, 0.32, 1.04, 0.47, 0, 0.52, m.trim);
+        const books = [m.bookA, m.bookB, m.bookC];
+        [[0, 0.26], [1, 0.75]].forEach(([row, z]) => {
+          for (let i = 0; i < 5; i++) {
+            const h = 0.36 + 0.04 * ((i + row) % 3);
+            b(0.11, 0.24, h, -0.34 + i * 0.17, 0, z + 0.02 + (h - 0.36) / 2 - 0.02,
+              books[(i + row) % 3]);
+          }
+        });
+        break;
+      }
+      default: b(0.5, 0.5, 0.5, 0, 0, 0.25, m.trim);
+    }
+    g.userData.id = id;
+    g.traverse(o => { o.userData.item = id; });
+    return g;
+  },
+
+  /* 場景裡的家具跟著 placed 走:多的建、少的拿掉、全部擺到位置上 */
+  syncItems() {
+    if (!this.scene) return;
+    const want = new Set(this.placed.map(p => p.id));
+    Object.keys(this.itemMeshes).forEach(id => {
+      if (!want.has(id)) { this.scene.remove(this.itemMeshes[id]); delete this.itemMeshes[id]; }
+    });
+    this.placed.forEach(p => {
+      let g = this.itemMeshes[p.id];
+      if (!g) { g = this.itemMeshes[p.id] = this.buildItem(p.id); this.scene.add(g); }
+      g.position.set(p.x, 0, -p.y);
+      g.rotation.y = (p.r || 0) * Math.PI / 180;
+    });
+    this.dirty = true;
+  },
+
+  /* ---------- 每一幀 ---------- */
+  start() {
+    if (this._raf) return;
+    let last = 0;
+    const tick = t => {
+      if (!this.el || !this.el.isConnected) { this._raf = 0; this.keys = {}; return; }
+      /* 上限放寬到 0.12 秒:舊筆電一秒可能只畫十幾幀,上限太緊的話
+         走路會變成慢動作。再大就會一步跨進牆裡,所以分兩半走。 */
+      const dt = last ? Math.min(0.12, (t - last) / 1000) : 1 / 60;
+      last = t;
+      this.step(dt / 2);
+      this.step(dt / 2);
+      this.draw(t / 1000);
+      this._raf = requestAnimationFrame(tick);
+    };
+    this._raf = requestAnimationFrame(tick);
+  },
+
+  resize() {
+    if (!this.el || !this.renderer) return;
+    const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1;
+    if (w === this._w && h === this._h) return;
+    this._w = w; this._h = h;
+    this.renderer.setSize(w, h, false);
+    const cam = this.camera;
+    cam.aspect = w / h;
+    /* 寬螢幕維持水平約 75 度;直的手機螢幕改用垂直視野,不然左右只剩一條縫 */
+    const hfov = 75 * Math.PI / 180;
+    const vfov = 2 * Math.atan(Math.tan(hfov / 2) / cam.aspect) * 180 / Math.PI;
+    cam.fov = Math.max(48, Math.min(78, vfov));
+    cam.updateProjectionMatrix();
+    this.dirty = true;
+  },
+
+  draw(sec) {
+    this.resize();
+    const v = this.view, cam = this.camera;
+    cam.position.set(v.x, this.EYE, -v.y);
+    cam.rotation.order = 'YXZ';
+    cam.rotation.set(v.pitch, v.yaw, 0);
+
+    // 守護獸:呼吸、走路時顛一下、被點時跳起來
+    const p = this.petSpot;
+    let lift = 0, sy = 1 + Math.sin(sec * 1.85) * 0.009;
+    if (this._walking) lift = Math.abs(Math.sin(sec * 10)) * 0.05;
+    if (this._hop) {
+      const k = (sec * 1000 - this._hop) / 900;
+      if (k >= 1) this._hop = 0;
+      else lift = Math.sin(k * Math.PI) * 0.28;
+    }
+    const a = this._petAspect || 1;
+    this.pet.scale.set(this.PET_H * a, this.PET_H * sy, 1);
+    this.pet.position.set(p.x, lift, -p.y);
+    this.petShadow.position.set(p.x, 0.012, -p.y);
+    const ss = 0.75 - lift * 0.8;
+    this.petShadow.scale.set(ss, ss * 0.8, 1);
+    if (this.petDom) this.placePetDom(lift);
+
+    this.renderer.render(this.scene, cam);
+    if (this.onFrame) this.onFrame();
+  },
+
+  /* 電腦螢幕在容器裡的位置(像素)。轉到看不到的時候是 null ——
+     學生端用它擺「點擊查看個人資料」那一塊熱區。 */
+  deskRect() {
+    if (!this.screen || !this.camera || !this.el) return null;
+    const T = THREE;
+    const g = this.screen.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const bb = g.boundingBox;
+    const w = this.el.clientWidth, h = this.el.clientHeight;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const cx of [bb.min.x, bb.max.x]) for (const cy of [bb.min.y, bb.max.y]) {
+      const v = new T.Vector3(cx, cy, bb.max.z).applyMatrix4(this.screen.matrixWorld);
+      v.project(this.camera);
+      if (v.z > 1 || v.z < -1) return null;     // 在鏡頭後面
+      const sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h;
+      x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+    }
+    if (x1 < 0 || x0 > w || y1 < 0 || y0 > h) return null;
+    // 從螢幕到鏡頭之間被家具或守護獸擋住了也不算 —— 點下去會是點到那一件
+    return { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+  },
+
+  /* ---------- 走路 ---------- */
+  SPEED: 2.2,           // 學生走路(公尺/秒)
+  TURN: 1.8,            // 方向鍵轉頭(弧度/秒)
+  PET_SPEED: 1.6,
+  keys: {},
+  petTo: null,
+  walkTo: null,
+
+  /* 前進一小步。拆出來是為了測試可以不靠時間直接推。回傳有沒有動 */
+  step(dt) {
+    const k = this.keys, v = this.view;
+    let moved = false;
+    if (k.tl) { v.yaw += this.TURN * dt; moved = true; }
+    if (k.tr) { v.yaw -= this.TURN * dt; moved = true; }
+    const fb = (k.f ? 1 : 0) - (k.b ? 1 : 0);
+    const lr = (k.r ? 1 : 0) - (k.l ? 1 : 0);
+    let vx = 0, vy = 0;
+    if (fb || lr) {
+      this.walkTo = null;
+      // 前 = 鏡頭看出去的方向(只看水平),右 = 畫面的右邊
+      const a = v.yaw;
+      vx = -Math.sin(a) * fb + Math.cos(a) * lr;
+      vy = Math.cos(a) * fb + Math.sin(a) * lr;
+    } else if (this.walkTo) {
+      vx = this.walkTo.x - v.x;
+      vy = this.walkTo.y - v.y;
+      if (Math.hypot(vx, vy) < 0.03) { this.walkTo = null; vx = vy = 0; }
+    }
+    const len = Math.hypot(vx, vy);
+    if (len > 0) {
+      const go = Math.min(len, this.SPEED * dt);
+      const n = this.clampView({ x: v.x + vx / len * go, y: v.y + vy / len * go });
+      if (Math.hypot(n.x - v.x, n.y - v.y) < 1e-4) this.walkTo = null;   // 撞到東西就停
+      else { v.x = n.x; v.y = n.y; moved = true; }
+    }
+
+    /* 守護獸 */
+    const p = this.petSpot;
+    /* 學生走遠了,牠就跟上來(走到學生前面一點)。
+       不跟的話走到房間另一頭,回頭找不到牠。 */
+    if (!this.petTo && !this.editing && Math.hypot(p.x - v.x, p.y - v.y) > 5.5) {
+      const a = v.yaw + 0.5;
+      this.petTo = this.clampPet({ x: v.x - Math.sin(a) * 2.4, y: v.y + Math.cos(a) * 2.4 });
+    }
+    let petMoved = false;
+    if (this.petTo) {
+      const dx = this.petTo.x - p.x, dy = this.petTo.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 0.03) this.petTo = null;
+      else {
+        const go = Math.min(d, this.PET_SPEED * dt);
+        const n = this.clampPet({ x: p.x + dx / d * go, y: p.y + dy / d * go });
+        if (Math.hypot(n.x - p.x, n.y - p.y) < 1e-4) this.petTo = null;
+        else { this.petSpot = n; petMoved = true; }
+      }
+    }
+    // 學生走過來太近:牠讓一讓
+    if (moved && Math.hypot(p.x - v.x, p.y - v.y) < this.PET_R) {
+      this.petSpot = this.clampPet(this.petSpot);
+    }
+    this._walking = petMoved;
+    return moved || petMoved;
+  },
+
+  petGo(x, y) {
+    this.petTo = this.clampPet({ x, y });
+    return this.petTo;
+  },
+
+  goTo(x, y) {
+    this.walkTo = this.clampView({ x, y });
+    return this.walkTo;
+  },
+
+  poke() {
+    this._hop = performance.now();
   },
 
   /* ---------- 操作 ---------- */
+
+  /* 螢幕上的一點打到什麼:守護獸、電腦、家具、或地板上的哪裡 */
+  pick(clientX, clientY) {
+    const T = THREE;
+    const r = this.el.getBoundingClientRect();
+    const ndc = new T.Vector2(((clientX - r.left) / r.width) * 2 - 1,
+                              -((clientY - r.top) / r.height) * 2 + 1);
+    this.ray.setFromCamera(ndc, this.camera);
+    const objs = [this.pet, this.screen, this.floor].concat(Object.values(this.itemMeshes));
+    const hits = this.ray.intersectObjects(objs, true);
+    for (const h of hits) {
+      const o = h.object;
+      if (o === this.pet) {
+        if (!this.pet.visible || !this.pet.material.map) continue;
+        return { kind: 'pet' };
+      }
+      if (o === this.screen) return { kind: 'pc' };
+      if (o.userData.item) return { kind: 'item', id: o.userData.item, x: h.point.x, y: -h.point.z };
+      if (o === this.floor) return { kind: 'floor', x: h.point.x, y: -h.point.z };
+    }
+    return null;
+  },
+
+  /* 只打地板(拖家具的時候用 —— 不能被家具自己擋住) */
+  floorAt(clientX, clientY) {
+    const T = THREE;
+    const r = this.el.getBoundingClientRect();
+    const ndc = new T.Vector2(((clientX - r.left) / r.width) * 2 - 1,
+                              -((clientY - r.top) / r.height) * 2 + 1);
+    this.ray.setFromCamera(ndc, this.camera);
+    const h = this.ray.intersectObject(this.floor, false)[0];
+    return h ? { x: h.point.x, y: -h.point.z } : null;
+  },
+
+  onPc: null,         // 點到電腦螢幕(學生端接上去開視窗)
+  _lastTap: -1e9,     // 上一次點地板的時間(判斷是不是點兩下)
+
   wire() {
     const el = this.el;
+    if (el._wired) return;
+    el._wired = true;
+    let drag = null;
 
-    /* 用 pointer 事件,滑鼠和觸控同一套 ——
-       教室裡有觸控筆電,分兩套寫一定會有一邊忘記測。 */
-    const down = e => {
-      if (e.target.closest('.room-spot')) return;      // 腳印自己會處理
-      const item = this.editing && e.target.closest('.room-item');
-      if (item) {
-        // 搬家具
-        this._drag = { kind: 'item', el: item, idx: Number(item.dataset.idx) };
-        item.classList.add('is-moving');
-      } else if (e.target.closest('.room-pet') && !this.editing) {
-        return;                                   // 點守護獸是逗牠
+    el.addEventListener('pointerdown', e => {
+      el.focus({ preventScroll: true });
+      const hit = this.editing ? this.pick(e.clientX, e.clientY) : null;
+      if (hit && hit.kind === 'item') {
+        const p = this.placed.find(q => q.id === hit.id);
+        drag = { kind: 'item', p, x: e.clientX, y: e.clientY, moved: false };
       } else {
-        this._drag = { kind: 'turn', x: e.clientX, y: e.clientY,
-                       from: this.frame, pan: this.pan };
+        drag = { kind: 'look', x: e.clientX, y: e.clientY, yaw: this.view.yaw,
+                 pitch: this.view.pitch, moved: false };
       }
       el.setPointerCapture(e.pointerId);
       el.classList.add('is-drag');
-    };
+    });
 
-    const move = e => {
-      if (!this._drag) return;
-      if (this._drag.kind === 'turn') {
-        /* 原地環顧:左右轉一圈,上下在算得出來的範圍內滑動。
-           拖過整個寬度 = 轉半圈(180 度)。拖一次就轉完一整圈太敏感,
-           小朋友會整個轉過頭找不到自己的守護獸。 */
-        const w = el.clientWidth || 1;
-        const h = el.clientHeight || 1;
-        const d = (e.clientX - this._drag.x) / w;
-        if (Math.hypot(e.clientX - this._drag.x, e.clientY - this._drag.y) > 6) {
-          this._drag.moved = true;
-        }
-        this.show(Math.round(this._drag.from - d * (this.frames().length / 2)));
-        /* 上下:畫面跟著手指走(往下拖 = 看上面),和看地圖一樣。
-           拖過整個高度 = 從最低看到最高。 */
-        this.setPan(this._drag.pan + (e.clientY - this._drag.y) / h * 2);
+    el.addEventListener('pointermove', e => {
+      if (!drag) return;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
+      if (!drag.moved) return;
+      if (drag.kind === 'look') {
+        /* 拖過整個寬度 = 轉半圈。畫面跟著手指走,和看地圖一樣 */
+        const w = el.clientWidth || 1, h = el.clientHeight || 1;
+        this.view.yaw = drag.yaw + (e.clientX - drag.x) / w * Math.PI;
+        this.view.pitch = Math.max(-1.0, Math.min(0.6,
+          drag.pitch + (e.clientY - drag.y) / h * 1.4));
         return;
       }
-      // 把滑鼠的位置換回地板座標 —— 這就是單應矩陣的反矩陣在做的事。
-      // 位置要先扣掉圖在容器裡的位移,不然拖起來會整個偏掉。
-      const p = this.floorAt(e);
-      if (!p) return;
-      const cur = this.placed[this._drag.idx];
-      if (cur) { cur.x = p.x; cur.y = p.y; this.place(); }
-    };
+      const f = this.floorAt(e.clientX, e.clientY);
+      if (f && drag.p) {
+        const q = this.clampFloor(f);
+        drag.p.x = q.x; drag.p.y = q.y;
+        this.syncItems();
+      }
+    });
 
     const up = e => {
-      if (!this._drag) return;
-      if (this._drag.kind === 'item') {
-        this._drag.el.classList.remove('is-moving');
-        if (this.onChange) this.onChange(this.placed);
-      } else if (!this._drag.moved && !this.editing) {
-        /* 點一下(沒有拖)= 叫守護獸走過去。
-           拖曳是環顧,所以要先確定手指幾乎沒動才算是「點」。 */
-        const p = this.floorAt(e, true);
-        if (p) this.petGo(p.x, p.y);
-      }
-      this._drag = null;
+      if (!drag) return;
+      const d = drag;
+      drag = null;
       el.classList.remove('is-drag');
       try { el.releasePointerCapture(e.pointerId); } catch (err) { /* 已經放開了 */ }
+      if (d.kind === 'item') {
+        if (!d.moved && d.p) d.p.r = ((d.p.r || 0) + 45) % 360;   // 點一下 = 轉方向
+        this.syncItems();
+        if (this.onChange) this.onChange(this.placed);
+        return;
+      }
+      if (d.moved || e.type === 'pointercancel') return;
+      /* 原地點一下(沒有拖):看點到什麼 */
+      if (e.target.closest && e.target.closest('.room-pet-dom')) { this.poke(); return; }
+      const hit = this.pick(e.clientX, e.clientY);
+      if (!hit || this.editing) return;
+      if (hit.kind === 'pet') { this.poke(); return; }
+      if (hit.kind === 'pc') { if (this.onPc) this.onPc(); return; }
+      if (hit.kind === 'floor' || hit.kind === 'item') {
+        /* 用事件自己的時間(手指按下去的那一刻),不是處理到這裡的時間 ——
+           舊筆電畫一幀要好幾百毫秒,兩下之間會被拖長,永遠點不成兩下 */
+        const now = e.timeStamp;
+        if (now - this._lastTap < 350) {
+          /* 點兩下 = 自己走過去。第一下已經叫守護獸往那裡走了,收回來 */
+          this.petTo = this._petBefore || null;
+          this.goTo(hit.x, hit.y);
+          this._lastTap = -1e9;
+        } else {
+          this._petBefore = this.petTo;
+          this.petGo(hit.x, hit.y);
+          this._lastTap = now;
+        }
+      }
     };
-
-    el.addEventListener('pointerdown', down);
-    el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
 
-    // 左右鍵也能轉。有些孩子用鍵盤比較順,而且這是無障礙的基本。
-    el.tabIndex = 0;
-    el.addEventListener('keydown', e => {
-      if (e.key === 'ArrowLeft') { this.show(this.frame - 1); e.preventDefault(); }
-      if (e.key === 'ArrowRight') { this.show(this.frame + 1); e.preventDefault(); }
-      if (e.key === 'ArrowUp') { this.setPan(this.pan + 0.25); e.preventDefault(); }
-      if (e.key === 'ArrowDown') { this.setPan(this.pan - 0.25); e.preventDefault(); }
-    });
-
-    el.querySelectorAll('.room-spot').forEach(b => {
-      b.addEventListener('click', e => {
-        e.stopPropagation();
-        this.go(Number(b.dataset.k));
-      });
-    });
-
-    /* WASD 走守護獸。掛在 window 上(只掛一次):孩子按下去之前
-       不會先去點房間讓它拿到焦點。打字的地方不攔。 */
+    /* 鍵盤:WASD 與方向鍵。掛在 window 上(只掛一次),孩子不必先點房間。
+       打字的地方、電腦視窗開著的時候不攔。 */
     if (!this._onKey) {
-      const map = { w: 'f', s: 'b', a: 'l', d: 'r' };
+      const map = { w: 'f', s: 'b', a: 'l', d: 'r', arrowup: 'f', arrowdown: 'b',
+                    arrowleft: 'tl', arrowright: 'tr' };
       const typing = t => t && t.closest
         && t.closest('input, textarea, select, [contenteditable="true"], .pc-back');
       this._onKey = e => {
         const k = map[(e.key || '').toLowerCase()];
         if (!k || !this.el || !this.el.isConnected || this.editing) return;
-        if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+        if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)
+            || document.querySelector('.pc-back')) return;
         this.keys[k] = e.type === 'keydown';
         e.preventDefault();
-        if (e.type === 'keydown') { this.petTo = null; this.loop(); }
       };
       window.addEventListener('keydown', this._onKey);
       window.addEventListener('keyup', this._onKey);
-      // 視窗失去焦點時 keyup 收不到,不清掉的話牠會一直走下去
+      // 視窗失去焦點時 keyup 收不到,不清掉的話會一直走下去
       window.addEventListener('blur', () => { this.keys = {}; });
     }
-
-    /* 視窗大小一變,圖蓋滿容器的倍率就變了 —— 家具不跟著重算的話
-       會整排偏掉,看起來像浮在地板上面。 */
-    if (!this._onResize) {
-      this._onResize = () => { if (this.el && this.el.isConnected) this.place(); };
-      window.addEventListener('resize', this._onResize);
-    }
-
-    const pet = document.getElementById('roomPet');
-    if (pet) {
-      pet.addEventListener('pointerdown', e => {
-        if (this.editing) return;
-        e.stopPropagation();
-        this.poke();
-      });
-    }
   },
 
-  /* 滑鼠/手指的位置 → 地板座標。
-     位置要先扣掉圖在容器裡的位移,不然拖起來會整個偏掉。
-     forPet:點在地平線上面(牆、天花板)的話不算 —— 反矩陣對那些點
-     照樣算得出座標,但那是鏡頭後面的鏡像點,守護獸會往背後跑。 */
-  floorAt(e, forPet) {
-    const r = this.el.getBoundingClientRect();
-    const b = this.box();
-    const f = this.cur();
-    const sx = (e.clientX - r.left - b.left) / b.w;
-    const sy = (e.clientY - r.top - b.top) / b.h;
-    const raw = this.toFloor(f, sx, sy);
-    if (!forPet) return this.clampFloor(raw);
-    const H = f.H;
-    if (H[2][0] * raw.x + H[2][1] * raw.y + H[2][2] <= 0) return null;
-    if (this.behind(f, raw.x, raw.y)) return null;
-    return this.clampPet(raw);
-  },
+  /* ---------- 家具的增減 ---------- */
 
-  /* ---------- 守護獸走動 ---------- */
-  SPEED: 1.6,          // 公尺/秒。小朋友的守護獸,跑太快會像在滑
-  keys: {},
-  petTo: null,
-  _raf: 0,
-
-  petGo(x, y) {
-    this.petTo = this.clampPet({ x, y });
-    this.loop();
-  },
-
-  loop() {
-    if (this._raf || typeof requestAnimationFrame === 'undefined') return;
-    let last = 0;
-    const tick = t => {
-      const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60;
-      last = t;
-      const going = this.step(dt);
-      const pet = document.getElementById('roomPet');
-      if (pet) pet.classList.toggle('is-walking', going);
-      this._raf = going ? requestAnimationFrame(tick) : 0;
-    };
-    this._raf = requestAnimationFrame(tick);
-  },
-
-  /* 走一小步。回傳還要不要繼續走。拆出來是為了測試可以不靠時間直接推 */
-  step(dt) {
-    if (!this.meta || !this.el || !this.el.isConnected) { this.keys = {}; this.petTo = null; return false; }
-    const k = this.keys;
-    const p = this.petSpot;
-    let vx = 0, vy = 0;
-    const fb = (k.f ? 1 : 0) - (k.b ? 1 : 0);
-    const lr = (k.r ? 1 : 0) - (k.l ? 1 : 0);
-    if (fb || lr) {
-      /* 以畫面為準:往前 = 鏡頭看出去的方向,右 = 畫面的右邊 */
-      const a = (this.cur().angle || 0) * Math.PI / 180;
-      vx = -Math.sin(a) * fb + Math.cos(a) * lr;
-      vy = Math.cos(a) * fb + Math.sin(a) * lr;
-    } else if (this.petTo) {
-      vx = this.petTo.x - p.x;
-      vy = this.petTo.y - p.y;
-      if (Math.hypot(vx, vy) < 0.02) { this.petTo = null; return false; }
-    } else {
-      return false;
-    }
-    const len = Math.hypot(vx, vy);
-    const go = Math.min(len, this.SPEED * dt);
-    const next = this.clampPet({ x: p.x + vx / len * go, y: p.y + vy / len * go });
-    /* 撞到牆或鏡頭邊上就停 —— 不然按著 W 會一直原地踏步 */
-    if (Math.hypot(next.x - p.x, next.y - p.y) < 1e-4) { this.petTo = null; return !!(fb || lr); }
-    this.petSpot = next;
-    this.place();
-    if (fb || lr) this.follow();
-    this.keepPetInView();
-    return true;
-  },
-
-  /* 守護獸的腳要在畫面裡。走近的時候鏡頭自動往下看(只往下,不往上拉 ——
-     學生自己抬頭看天花板的時候不要被拉回來)。 */
-  keepPetInView() {
-    const b = this.box();
-    const f = this.cur();
-    if (!b || !b.slack || !this.el) return;
-    if (this.behind(f, this.petSpot.x, this.petSpot.y)) return;
-    const ch = this.el.clientHeight || 1;
-    const s = this.toScreen(f, this.petSpot.x, this.petSpot.y);
-    const want = (ch * 0.94 - (ch - b.h) / 2 - s.y * b.h) / b.slack;
-    if (want < this.pan) this.setPan(Math.max(-1, want));
-  },
-
-  /* 守護獸走到畫面邊緣時鏡頭跟著轉一格。
-     點地板的那一種不必:點得到的地方本來就在畫面裡。 */
-  follow() {
-    const f = this.cur();
-    const b = this.box();
-    if (!b || !this.el) return;
-    const w = this.el.clientWidth || 1;
-    const x = b.left + this.toScreen(f, this.petSpot.x, this.petSpot.y).x * b.w;
-    if (this.behind(f, this.petSpot.x, this.petSpot.y)) return;
-    if (x < w * 0.15) this.show(this.frame - 1);
-    else if (x > w * 0.85) this.show(this.frame + 1);
-  },
-
-  /* ---------- 學生走到另一個站點 ----------
-     方向不變(同一格角度),只換站點。所有站點用同一組角度算,
-     所以「轉到第 i 格」在每一個站點都是同一個方向。 */
-  go(k) {
-    const st = this.meta && this.meta.stations[k];
-    if (!st || k === this.station) return false;
-    const el = this.el;
-    const f = this.cur();
-    /* 舊的那張圖往腳印的方向放大、淡掉 —— 看起來是走進去,
-       不是瞬間換一張圖。新的那張在底下已經換好了。 */
-    const old = el && el.querySelector('.room-bg.on');
-    if (old && !(window.matchMedia
-                 && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      const b = this.box();
-      const s = this.toScreen(f, st.x, st.y);
-      const ghost = old.cloneNode();
-      ghost.classList.add('room-bg-leave');
-      ghost.removeAttribute('data-i');
-      ghost.style.transformOrigin = (s.x * b.w) + 'px ' + (s.y * b.h) + 'px';
-      el.insertBefore(ghost, el.querySelector('.room-stage'));
-      ghost.addEventListener('animationend', () => ghost.remove());
-      setTimeout(() => ghost.remove(), 900);      // 保險:動畫沒跑的時候
-    }
-    this.station = k;
-    if (el) {
-      el.querySelectorAll('.room-bg').forEach(img => {
-        const i = Number(img.dataset.i);
-        img.removeAttribute('src');
-        img.dataset.src = this.shellSrc(this.style, i);
-      });
-    }
-    this.syncBg();
-    /* 守護獸剛好站在新的站點上的話,牠要讓開 ——
-       往前走到看得到的地方,而不是大到蓋滿整個畫面。 */
-    const pet = this.petSpot;
-    if (Math.hypot(pet.x - st.x, pet.y - st.y) < this.PET_R + 0.05) {
-      this.petSpot = this.clampPet(pet);
-      const a = (this.cur().angle || 0) * Math.PI / 180;
-      this.petGo(st.x - Math.sin(a) * 2.6, st.y + Math.cos(a) * 2.6);
-    }
-    this.place();
-    this.keepPetInView();
-    this.preload();
-    if (this.onFrame) this.onFrame(this.frame);
-    return true;
-  },
-
-  /* 其他站點同一個方向的那一張先載起來,點腳印的時候才不會先空白一下 */
-  preload() {
-    if (!this.meta || this.meta.flat || typeof Image === 'undefined') return;
-    this.meta.stations.forEach((st, k) => {
-      if (k === this.station) return;
-      const im = new Image();
-      im.src = this.shellSrc(this.style, this.frame, k);
-    });
-  },
-
-  /* 逗牠。動畫跑完要把 class 拿掉,不然第二次點不會再播。 */
-  poke() {
-    const pet = document.getElementById('roomPet');
-    if (!pet || pet.classList.contains('is-happy')) return;
-    pet.classList.add('is-happy');
-    setTimeout(() => pet.classList.remove('is-happy'), 900);
-  },
-
-  /* ---------- 家具 ---------- */
-
-  /* 擺一件新的。放在**現在看著的那個方向**,學生再自己拖 ——
-     固定放在同一個地方的話,轉到別面牆再買一件,它會出現在背後,
-     學生會以為沒買到。 */
+  /* 擺一件新的:放在**眼前**兩公尺,學生再自己拖。
+     固定放在同一個地方的話,學生在房間另一頭買的會出現在背後。 */
   add(id) {
     if (!this.itemById(id)) return false;
     if (this.placed.some(p => p.id === id)) return false;   // 一樣的只有一件
-    const f = this.cur();
-    const a = (f.angle || 0) * Math.PI / 180;
-    const r = 1.9;
-    this.placed.push(Object.assign({ id },
-      this.clampFloor({ x: f.cam[0] - Math.sin(a) * r, y: f.cam[1] + Math.cos(a) * r })));
+    const v = this.view;
+    const at = this.clampFloor({ x: v.x - Math.sin(v.yaw) * 2, y: v.y + Math.cos(v.yaw) * 2 });
+    this.placed.push({ id, x: at.x, y: at.y, r: 0 });
+    this.syncItems();
     if (this.onChange) this.onChange(this.placed);
     return true;
   },
@@ -813,6 +1047,7 @@ const PetRoom = {
     const i = this.placed.findIndex(p => p.id === id);
     if (i < 0) return false;
     this.placed.splice(i, 1);
+    this.syncItems();
     if (this.onChange) this.onChange(this.placed);
     return true;
   },
@@ -822,17 +1057,19 @@ const PetRoom = {
   setPlaced(list) {
     this.placed = (list || [])
       .filter(p => p && this.itemById(p.id))
-      .map(p => Object.assign({ id: p.id },
+      .filter((p, i, a) => a.findIndex(q => q.id === p.id) === i)
+      .map(p => Object.assign({ id: p.id, r: ((Number(p.r) || 0) % 360 + 360) % 360 },
         this.clampFloor({ x: Number(p.x) || 0, y: Number(p.y) || 0 })))
       .slice(0, 12);
+    this.syncItems();
     return this.placed;
   },
 
   setEditing(on) {
     this.editing = !!on;
+    this.keys = {};
     if (this.el) this.el.classList.toggle('is-editing', this.editing);
     const hint = this.el && this.el.querySelector('.room-hint');
     if (hint) hint.textContent = this.hint();
-    if (this.el) this.place();      // 腳印在擺設模式下要收起來
   }
 };
