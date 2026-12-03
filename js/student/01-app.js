@@ -74,7 +74,8 @@ const StudentApp = {
     this.unsubPurchases = Cloud.watchMyPurchases(
       this.classInfo.classId, Cloud.uid, list => {
         this.myPurchases = list;
-        if (!this.activeQuiz && this.tab === 'shop') this.render();
+        /* 兌換頁要更新狀態;房間裡也要,剛換到的家具要出現在擺設清單 */
+        if (!this.activeQuiz && /^shop|^pet$/.test(this.tab)) this.render();
       });
   },
 
@@ -299,7 +300,7 @@ const StudentApp = {
         () => Cloud.getMyRoomLayout(classId, Cloud.uid), { placed: [], style: '' });
       PetRoom.setPlaced(saved.placed);
       /* 風格要先確認這位學生真的換過 —— 資料被改過也不會憑空多一種。 */
-      if (saved.style && RoomShop.hasStyle(this.student, saved.style)) {
+      if (saved.style && RoomShop.hasStyle(this.roomStudent(), saved.style)) {
         PetRoom.setStyle(saved.style);
       } else {
         PetRoom.setStyle(PetRoom.freeStyle());
@@ -405,7 +406,7 @@ const StudentApp = {
           ${this.tab === 'pet'  ? this.renderPetTab()  : ''}
           ${this.tab === 'rank' ? this.renderRankTab() : ''}
           ${this.tab === 'quiz' ? this.renderQuizTab() : ''}
-          ${this.tab === 'shop' ? this.renderShopTab() : ''}
+          ${/^shop/.test(this.tab) ? this.renderShopTab() : ''}
           ${this.tab === 'homework' ? this.renderHomeworkTab() : ''}
           ${this.tab === 'war'  ? this.renderWarTab()  : ''}
           ${this.tab === 'blocks' ? this.renderBlocksTab() : ''}

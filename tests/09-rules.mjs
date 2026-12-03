@@ -312,6 +312,22 @@ s = await writeEvent('KID1_UID_q4__r2', Object.assign({}, base4, {
   hexKey: '0,0', answer: 2, points: 2, round: 2 }));
 ok('文件 id 掛別人的 uid → 擋下來', s === DENY, 'HTTP ' + s);
 
+// ── 還沒交的考卷/作業:那一份不存在,學生查得到「沒有」,不能是權限不足 ──
+// (以前會被判成權限不足,學生畫面一直掛著「作答紀錄讀不到」)
+s = await req('GET', '/classes/C1/submissions/z9__KID0_UID', 'kid0');
+ok('學生查自己還沒交的考卷 → 沒有這份(不是權限不足)', s === 404, 'HTTP ' + s);
+s = await req('GET', '/classes/C1/submissions/z9__KID1_UID', 'kid0');
+ok('查同學還沒交的考卷 → 擋下來(不能拿來探誰交了沒)', s === DENY, 'HTTP ' + s);
+await seed('/classes/C1/submissions/z1__KID1_UID', { uid: 'KID1_UID', quizId: 'z1', answers: [1] });
+s = await req('GET', '/classes/C1/submissions/z1__KID1_UID', 'kid0');
+ok('同學交了的考卷仍然讀不到', s === DENY, 'HTTP ' + s);
+s = await req('GET', '/classes/C1/submissions/z1__KID1_UID', 'kid1');
+ok('自己交了的考卷讀得到', s === ALLOW, 'HTTP ' + s);
+s = await req('GET', '/classes/C1/hwsubs/h9__KID0_UID', 'kid0');
+ok('學生查自己還沒交的作業 → 沒有這份(不是權限不足)', s === 404, 'HTTP ' + s);
+s = await req('GET', '/classes/C1/hwsubs/h9__KID1_UID', 'kid0');
+ok('查同學還沒交的作業 → 擋下來', s === DENY, 'HTTP ' + s);
+
 stop();
 cleanLog();
 process.exit(report('安全規則(真的規則引擎)', lines, []) ? 0 : 1);

@@ -171,7 +171,12 @@ const StudentPreview = {
     { id: 'pet',    name: '守護獸' },
     { id: 'rank',   name: '排行榜' },
     { id: 'quiz',   name: '測驗',     need: () => (state.quizzes || []).some(q => q.status === 'open') },
-    { id: 'shop',   name: '兌換',     need: () => (state.shopItems || []).some(i => i.active) },
+    { id: 'shopRoom',  name: '兌換・家具',
+      need: () => (state.shopItems || []).some(i => i.active && RoomShop.isRoomThing(i.id)) },
+    { id: 'shopFruit', name: '兌換・果實',
+      need: () => (state.shopItems || []).some(i => i.active && SkillEngine.isFruit(i.id)) },
+    { id: 'shop',   name: '兌換・獎品', need: () => (state.shopItems || []).some(i => i.active
+      && !RoomShop.isRoomThing(i.id) && !SkillEngine.isFruit(i.id)) },
     { id: 'war',    name: '蜂巢戰紀', need: () => !!(TerritoryGame.config
                                                      && TerritoryGame.config.status === 'running') },
     { id: 'blocks', name: '積木冒險', need: () => (state.blockTasks || [])

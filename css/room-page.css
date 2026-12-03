@@ -66,7 +66,9 @@
   backdrop-filter: blur(14px) saturate(1.2);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   border: 1px solid rgba(255, 255, 255, .16);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .28);
+  /* 不加陰影:這條是可以捲動的(overflow-y: auto),陰影會被捲動框
+     切成一塊方方正正的灰底,貼在卡片旁邊(老師回報過)。
+     卡片本身的毛玻璃與邊框已經足夠把它和房間分開。 */
   color: #fff;
   line-height: 1.5;
 }
@@ -149,7 +151,7 @@
   backdrop-filter: blur(14px) saturate(1.2);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   border: 1px solid rgba(255, 255, 255, .16);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+  /* 同上:不加陰影 */
 }
 
 .dock-btn {

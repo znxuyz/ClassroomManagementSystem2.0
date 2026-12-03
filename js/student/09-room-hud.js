@@ -87,9 +87,10 @@ Object.assign(StudentApp, {
 
      挑戰那一顆的紅點不能省:收起來的時候,
      學生只剩這裡會知道老師出了新的東西。 */
-  DOCK_ORDER: ['challenge', 'homework', 'shop', 'rank', 'help'],
-  DOCK_ICON: { challenge: '📝', homework: '📚', shop: '🎁', rank: '🏅',
-               help: '❓', quiz: '📄', war: '🐝', blocks: '🧩' },
+  DOCK_ORDER: ['challenge', 'homework', 'store', 'rank', 'help'],
+  DOCK_ICON: { challenge: '📝', homework: '📚', store: '🎁', rank: '🏅',
+               help: '❓', quiz: '📄', war: '🐝', blocks: '🧩',
+               shopRoom: '🪑', shopFruit: '🍎', shop: '🎀' },
   dockOpen: null,      // 展開的是哪一個下拉
 
   /* 點大項:展開或收起它的下拉。這是一個下拉,不是一個分頁 ——
@@ -332,7 +333,7 @@ Object.assign(StudentApp, {
           <div class="pc-more">
             還有 <strong>${left}</strong> 個技能沒學會。
             <button class="btn btn-accent btn-small"
-                    onclick="StudentApp.closePc(); StudentApp.setTab('shop')">
+                    onclick="StudentApp.closePc(); StudentApp.setTab('shopFruit')">
               去兌換商店看看
             </button>
           </div>` : ''}

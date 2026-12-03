@@ -17,8 +17,9 @@
    這個專案沒有 build step,而且 file:// 下 module 與 fetch 都會被擋。
    所以 three.js 用傳統 <script> 版(vendor/three/three.min.js,r147),
    而且**進到房間才載**(老師端不必多載 600KB);
-   房間本身直接用程式蓋 —— 都是方塊、圓柱、圓錐,不需要模型檔,
-   顏色換風格就是改材質的顏色。
+   房間本身直接用程式蓋 —— 都是方塊、圓柱、圓錐,不需要模型檔。
+   五種風格各長什麼樣子(牆、地板、窗、燈、書桌、地毯)在
+   js/feature-petroom-themes.js;換風格是整間拆掉重蓋(paint())。
 
    ── 座標 ──
    地板座標 (x, y) 和上一版一樣:x 往右、y 往後牆(窗戶那一面),
@@ -113,20 +114,31 @@ const PetRoom = {
     return true;
   },
 
-  /* ---------- 房間風格:顏色與光 ----------
-     數值是線性色彩(和 Blender 那一版同一組),輸出時才轉成 sRGB。
-     夜晚是唯一把光整個調暗、天花板的燈調亮的。 */
+  /* ---------- 房間風格:光與家具的配色 ----------
+     牆、地板、窗、燈、書桌長什麼樣子在 js/feature-petroom-themes.js;
+     這裡只管光(太陽、補光、天花板的燈)與幾件家具的配色。
+     顏色是線性的(0–1),輸出時才轉成 sRGB。 */
   LOOKS: {
-    wood:   { floor: [0.50, 0.32, 0.17], wall: [0.93, 0.88, 0.77], trim: [0.52, 0.36, 0.22],
-              sun: [1.0, 0.90, 0.72], sky: [0.80, 0.90, 1.0], sunK: 1, ambK: 1, lampK: 1 },
-    forest: { floor: [0.30, 0.19, 0.09], wall: [0.30, 0.46, 0.26], trim: [0.20, 0.15, 0.08],
-              sun: [0.88, 1.0, 0.60], sky: [0.46, 0.86, 0.38], sunK: 1, ambK: 1, lampK: 1 },
-    sakura: { floor: [0.62, 0.60, 0.26], wall: [0.96, 0.84, 0.80], trim: [0.30, 0.16, 0.12],
-              sun: [1.0, 0.80, 0.78], sky: [1.0, 0.62, 0.74], sunK: 1, ambK: 1, lampK: 1 },
-    ocean:  { floor: [0.82, 0.78, 0.66], wall: [0.38, 0.72, 0.86], trim: [0.92, 0.92, 0.90],
-              sun: [0.92, 0.98, 1.0], sky: [0.26, 0.70, 1.0], sunK: 1, ambK: 1, lampK: 1 },
-    night:  { floor: [0.22, 0.15, 0.09], wall: [0.16, 0.19, 0.34], trim: [0.12, 0.10, 0.14],
-              sun: [0.44, 0.58, 1.0], sky: [0.04, 0.09, 0.30], sunK: 0.2, ambK: 0.22, lampK: 2.0 }
+    wood:   { sun: [1.0, 0.90, 0.72], sky: [0.80, 0.90, 1.0], sunK: 1, ambK: 1, lampK: 1,
+              hemi: [1.0, 0.96, 0.90], ground: [0.54, 0.42, 0.29], lamp: [1.0, 0.88, 0.72],
+              trim: [0.52, 0.36, 0.22], woodD: [0.40, 0.25, 0.13],
+              cush: [0.78, 0.45, 0.38], cush2: [0.92, 0.82, 0.70] },
+    forest: { sun: [0.95, 1.0, 0.72], sky: [0.70, 0.86, 0.62], sunK: 1, ambK: 0.95, lampK: 1.5,
+              hemi: [0.90, 1.0, 0.84], ground: [0.36, 0.30, 0.18], lamp: [1.0, 0.78, 0.50],
+              trim: [0.34, 0.21, 0.10], woodD: [0.24, 0.14, 0.06],
+              cush: [0.42, 0.56, 0.30], cush2: [0.86, 0.80, 0.62] },
+    sakura: { sun: [1.0, 0.90, 0.88], sky: [0.95, 0.85, 0.90], sunK: 1, ambK: 1.05, lampK: 1.1,
+              hemi: [1.0, 0.95, 0.95], ground: [0.60, 0.50, 0.40], lamp: [1.0, 0.93, 0.82],
+              trim: [0.40, 0.24, 0.14], woodD: [0.22, 0.12, 0.06],
+              cush: [0.80, 0.40, 0.52], cush2: [0.98, 0.88, 0.90] },
+    ocean:  { sun: [0.70, 0.92, 1.0], sky: [0.26, 0.70, 1.0], sunK: 0.95, ambK: 1.1, lampK: 1.4,
+              hemi: [0.62, 0.86, 1.0], ground: [0.30, 0.45, 0.55], lamp: [0.62, 0.86, 1.0],
+              trim: [0.85, 0.86, 0.84], woodD: [0.62, 0.56, 0.46],
+              cush: [0.24, 0.52, 0.72], cush2: [0.92, 0.90, 0.80] },
+    night:  { sun: [0.44, 0.58, 1.0], sky: [0.04, 0.09, 0.30], sunK: 0.25, ambK: 0.4, lampK: 2.2,
+              hemi: [0.55, 0.60, 1.0], ground: [0.12, 0.10, 0.25], lamp: [0.85, 0.75, 1.0],
+              trim: [0.16, 0.18, 0.28], woodD: [0.10, 0.11, 0.18],
+              cush: [0.30, 0.28, 0.62], cush2: [0.62, 0.66, 0.90] }
   },
 
   look() { return this.LOOKS[this.style] || this.LOOKS.wood; },
@@ -261,11 +273,7 @@ const PetRoom = {
       return m;
     };
     const L = this.look();
-    M('floor', L.floor, 0.55, { map: this.plankTexture() });
-    M('wall', L.wall, 0.95, { map: this.noiseTexture() });
     M('trim', L.trim, 0.55);
-    M('ceiling', [0.95, 0.94, 0.92], 0.95);
-    this.mats.sky = new T.MeshBasicMaterial({ color: new T.Color(...L.sky) });
     M('desk', [0.46, 0.30, 0.17], 0.5);
     M('dark', [0.10, 0.10, 0.12], 0.4);
     M('screen', [0.6, 0.8, 1.0], 0.2, { emissive: new T.Color(0.45, 0.72, 1.0), emissiveIntensity: 1.2 });
@@ -297,7 +305,6 @@ const PetRoom = {
     M('bookC', [0.85, 0.70, 0.35], 0.8);
     M('woodD', [0.40, 0.25, 0.13], 0.6);
 
-    this.buildRoom();
     this.buildLights();
     this.buildPet();
     this.itemMeshes = {};
@@ -333,195 +340,10 @@ const PetRoom = {
     return m;
   },
 
-  /* 木地板的紋路:畫在一張 canvas 上當貼圖。一條一條長短不一的木條,
-     每條深淺差一點 —— 純色的地板一走動就看不出自己在動。
-     貼圖是灰階的,顏色由材質給(換風格只換顏色)。 */
-  plankTexture() {
-    const T = THREE;
-    const c = document.createElement('canvas');
-    c.width = c.height = 512;
-    const g = c.getContext('2d');
-    const rows = 10, rh = 512 / rows;
-    let seed = 7;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    /* 每一排從一個隨機的位置開始鋪,鋪滿一整圈(512)。
-       每一塊畫兩次(x 與 x-512):貼圖左右接起來的時候木條是連續的,
-       不然每 3 公尺會有一條從頭到尾的直線(踩過)。 */
-    for (let i = 0; i < rows; i++) {
-      const start = rnd() * 512;
-      let x = start;
-      while (x < start + 512) {
-        const len = Math.min(140 + rnd() * 200, start + 512 - x);
-        const v = 200 + Math.floor(rnd() * 55);
-        const grain = Array.from({ length: 5 }, () => [rnd() > 0.5, rnd() * rh, 1 + rnd() * 2]);
-        for (const ox of [x, x - 512]) {
-          g.fillStyle = `rgb(${v},${v},${v})`;
-          g.fillRect(ox, i * rh, len, rh);
-          g.globalAlpha = 0.08;                     // 木紋:幾條很淡的橫線
-          for (const [dark, y, hgt] of grain) {
-            g.fillStyle = dark ? '#000' : '#fff';
-            g.fillRect(ox, i * rh + y, len, hgt);
-          }
-          g.globalAlpha = 1;
-          g.fillStyle = 'rgba(0,0,0,.45)';
-          g.fillRect(ox, i * rh, 2, rh);            // 接縫
-        }
-        x += len;
-      }
-      g.fillStyle = 'rgba(0,0,0,.5)';
-      g.fillRect(0, i * rh, 512, 2);
-    }
-    const t = new T.CanvasTexture(c);
-    t.wrapS = t.wrapT = T.RepeatWrapping;
-    t.repeat.set(this.ROOM / 3, this.ROOM / 3);    // 一張 = 3 公尺見方,一條 30 公分寬
-    t.encoding = T.sRGBEncoding;
-    t.anisotropy = 4;
-    return t;
-  },
-
-  /* 牆面:很淡的雜點。完全平的顏色在即時光下像塑膠 */
-  noiseTexture() {
-    const T = THREE;
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const g = c.getContext('2d');
-    const img = g.createImageData(128, 128);
-    let seed = 3;
-    for (let i = 0; i < img.data.length; i += 4) {
-      seed = (seed * 16807) % 2147483647;
-      const v = 242 + (seed % 14);
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-      img.data[i + 3] = 255;
-    }
-    g.putImageData(img, 0, 0);
-    const t = new T.CanvasTexture(c);
-    t.wrapS = t.wrapT = T.RepeatWrapping;
-    t.repeat.set(8, 2);
-    t.encoding = T.sRGBEncoding;
-    return t;
-  },
-
   /* 後牆的窗戶(x 中心)。窗台高 1.2、窗高 1.5 */
   WINDOWS: [-0.6, 2.2, 4.6],
   WIN: { w: 1.9, h: 1.5, z: 1.95 },
-
-  buildRoom() {
-    const T = THREE;
-    const S = this.scene, m = this.mats;
-    const R = this.ROOM, H = this.WALL_H, half = R / 2, th = 0.2;
-    const room = new T.Group();
-    S.add(room);
-    this.roomGroup = room;
-
-    // 地板
-    const floor = new T.Mesh(new T.PlaneGeometry(R, R), m.floor);
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    floor.name = 'floor';
-    room.add(floor);
-    this.floor = floor;
-    // 天花板
-    const ceil = new T.Mesh(new T.PlaneGeometry(R, R), m.ceiling);
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.y = H;
-    room.add(ceil);
-
-    // 三面完整的牆
-    this.box(room, R + th * 2, th, H, 0, -half - th / 2, H / 2, m.wall);          // 前
-    this.box(room, th, R, H, -half - th / 2, 0, H / 2, m.wall);                   // 左
-    this.box(room, th, R, H, half + th / 2, 0, H / 2, m.wall);                    // 右
-
-    /* 後牆有窗:拆成「窗台下一整條 + 窗上一整條 + 窗與窗之間的幾塊」。
-       窗口是空的(沒有玻璃),外面一塊天空色的板子 —— 太陽才照得進來。 */
-    const W = this.WIN, by = half + th / 2;
-    const bot = W.z - W.h / 2, top = W.z + W.h / 2;
-    this.box(room, R + th * 2, th, bot, 0, by, bot / 2, m.wall);
-    this.box(room, R + th * 2, th, H - top, 0, by, (top + H) / 2, m.wall);
-    let x0 = -half - th;
-    for (const wx of this.WINDOWS.concat([half + th + W.w / 2])) {
-      const x1 = wx - W.w / 2;
-      if (x1 > x0) this.box(room, x1 - x0, th, W.h, (x0 + x1) / 2, by, W.z, m.wall);
-      x0 = wx + W.w / 2;
-    }
-    for (const wx of this.WINDOWS) {
-      const sky = new T.Mesh(new T.PlaneGeometry(W.w + 1.4, W.h + 1.0), m.sky);
-      sky.position.set(wx, W.z, -(half + 0.9));
-      room.add(sky);
-      // 窗框:上下通到底、左右縮短塞中間(四根都通到底的話角會重疊)
-      const fy = half - 0.02;
-      this.box(room, W.w + 0.2, 0.14, 0.12, wx, fy, top, m.trim);
-      this.box(room, W.w + 0.2, 0.22, 0.10, wx, fy - 0.04, bot, m.trim);          // 窗台
-      this.box(room, 0.12, 0.14, W.h - 0.12, wx - W.w / 2, fy, W.z, m.trim);
-      this.box(room, 0.12, 0.14, W.h - 0.12, wx + W.w / 2, fy, W.z, m.trim);
-      this.box(room, 0.07, 0.10, W.h - 0.12, wx, fy, W.z, m.trim);
-    }
-
-    // 踢腳板
-    const k = 0.18;
-    this.box(room, R, 0.04, k, 0, half - 0.02, k / 2, m.trim, { noCast: true });
-    this.box(room, R, 0.04, k, 0, -half + 0.02, k / 2, m.trim, { noCast: true });
-    this.box(room, 0.04, R, k, -half + 0.02, 0, k / 2, m.trim, { noCast: true });
-    this.box(room, 0.04, R, k, half - 0.02, 0, k / 2, m.trim, { noCast: true });
-
-    /* 牆上的東西。四面牆各有焦點 —— 走動、轉頭的時候才知道自己在哪 */
-    const wy = half - 0.01;
-    // 前牆:門 + 布告欄
-    this.box(room, 1.05, 0.08, 2.12, 2.0, -wy + 0.04, 1.06, m.door);
-    this.box(room, 1.25, 0.05, 0.12, 2.0, -wy + 0.025, 2.18, m.trim);
-    this.box(room, 0.09, 0.05, 2.12, 1.4, -wy + 0.025, 1.06, m.trim);
-    this.box(room, 0.09, 0.05, 2.12, 2.6, -wy + 0.025, 1.06, m.trim);
-    this.ball(room, 0.055, 2.42, -wy + 0.12, 1.02, m.knob);
-    this.box(room, 1.8, 0.04, 1.1, -2.6, -wy + 0.02, 1.6, m.trim);
-    this.box(room, 1.66, 0.03, 0.96, -2.6, -wy + 0.045, 1.6, m.cork);
-    [[-3.1, 1.75, 'picA'], [-2.5, 1.5, 'picB'], [-2.0, 1.78, 'picC']].forEach(([x, z, c]) =>
-      this.box(room, 0.36, 0.02, 0.28, x, -wy + 0.065, z, m[c], { noCast: true }));
-    // 右牆:三幅畫
-    [[-2.2, 1.95, 0.62, 0.78, 'picA'], [0.2, 1.8, 0.9, 0.64, 'picB'],
-     [2.6, 2.0, 0.6, 0.6, 'picC']].forEach(([y, z, w, h, c]) => {
-      this.box(room, 0.05, w + 0.1, h + 0.1, wy - 0.025, y, z, m.trim, { noCast: true });
-      this.box(room, 0.03, w, h, wy - 0.05, y, z, m[c], { noCast: true });
-    });
-    // 左牆:時鐘 + 海報 + 一排矮櫃
-    const clock = new T.Group();
-    const rim = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.05, 40), m.trim);
-    const face = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.06, 40), m.clock);
-    rim.rotation.z = face.rotation.z = Math.PI / 2;
-    clock.add(rim, face);
-    const hh = new T.Mesh(new T.BoxGeometry(0.02, 0.14, 0.02), m.hand);
-    hh.position.set(0.035, 0.06, 0);
-    const mh = new T.Mesh(new T.BoxGeometry(0.02, 0.02, 0.18), m.hand);
-    mh.position.set(0.035, 0, 0.07);
-    clock.add(hh, mh);
-    clock.position.set(-wy + 0.03, 2.15, 1.0);
-    room.add(clock);
-    this.box(room, 0.04, 0.9, 1.2, -wy + 0.02, 1.4, 1.65, m.trim, { noCast: true });
-    this.box(room, 0.03, 0.8, 1.1, -wy + 0.045, 1.4, 1.65, m.picC, { noCast: true });
-    this.box(room, 0.02, 0.5, 0.3, -wy + 0.065, 1.4, 1.9, m.picB, { noCast: true });
-    this.box(room, 0.45, 2.4, 0.8, -half + 0.23, -2.6, 0.4, m.trim);
-    this.box(room, 0.47, 2.44, 0.05, -half + 0.23, -2.6, 0.82, m.woodD);
-
-    // 天花板的燈
-    this.lampSpots = [[0, 0], [-3, -3], [3, -3], [-3, 3], [3, 3]];
-    for (const [lx, ly] of this.lampSpots) {
-      this.cyl(room, 0.02, 0.02, 0.3, lx, ly, H - 0.15, m.metal, 8);
-      const sh = this.cyl(room, 0.2, 0.42, 0.34, lx, ly, H - 0.45, m.lampsh);
-      sh.castShadow = false;
-    }
-
-    /* 書桌與電腦。房間裡固定有的東西,學生拿不掉也搬不動。
-       點螢幕會打開那台「電腦」(學生端的資料視窗)。 */
-    const d = this.DESK;
-    const dx = d.x, dy = d.y;
-    this.box(room, 1.5, 0.66, 0.07, dx, dy, 0.74, m.desk);
-    this.box(room, 0.08, 0.6, 0.74, dx - 0.68, dy, 0.37, m.desk);
-    this.box(room, 0.08, 0.6, 0.74, dx + 0.68, dy, 0.37, m.desk);
-    this.box(room, 0.46, 0.22, 0.04, dx, dy + 0.02, 0.80, m.dark);
-    this.box(room, 0.08, 0.08, 0.26, dx, dy + 0.06, 0.93, m.dark);
-    this.box(room, 0.92, 0.07, 0.58, dx, dy + 0.11, 1.34, m.dark);
-    this.box(room, 0.42, 0.12, 0.02, dx, dy - 0.2, 0.79, m.keys);
-    this.screen = this.box(room, 0.84, 0.02, 0.5, dx, dy + 0.07, 1.34, m.screen, { noCast: true });
-    this.screen.name = 'screen';
-  },
+  LAMP_SPOTS: [[0, 0], [-3, -3], [3, -3], [-3, 3], [3, 3]],
 
   buildLights() {
     const T = THREE;
@@ -547,7 +369,7 @@ const PetRoom = {
     this.sun = sun;
 
     // 天花板的燈:不投影子(五盞都投的話舊筆電跑不動),只是把房間照亮
-    this.lamps = this.lampSpots.map(([x, y]) => {
+    this.lamps = this.LAMP_SPOTS.map(([x, y]) => {
       const l = new T.PointLight(0xffe2b8, 0.35, 9, 1.6);
       l.position.set(x, this.WALL_H - 0.7, -y);
       S.add(l);
@@ -555,21 +377,58 @@ const PetRoom = {
     });
   },
 
-  /* 換風格:改材質顏色與光,不必重建任何東西 */
+  /* 換風格:整間房間(牆、地板、窗、燈、書桌、牆上的東西)拆掉重蓋,
+     光與家具的顏色跟著換。地毯的外型也跟風格走,所以家具全部重建。
+     舊的那一套的貼圖與形狀要釋放 —— 學生來回切幾次風格,
+     顯示卡的記憶體不能一直長上去。 */
   paint() {
     const T = THREE, L = this.look(), m = this.mats;
-    m.floor.color.setRGB(...L.floor).multiplyScalar(1.35);
-    m.wall.color.setRGB(...L.wall);
-    m.trim.color.setRGB(...L.trim);
-    m.sky.color.setRGB(...L.sky).multiplyScalar(1.6);
+    ['trim', 'woodD', 'cush', 'cush2'].forEach(k => m[k].color.setRGB(...L[k]));
+    if (this.roomGroup) {
+      this.scene.remove(this.roomGroup);
+      this.dispose(this.roomGroup);
+    }
+    const built = RoomThemes.build(this, this.style);
+    this.roomGroup = built.group;
+    this.floor = built.floor;
+    this.anim = built.anim;
+    this.scene.add(built.group);
+    this.parts = Object.assign({ style: this.style }, RoomThemes.spec(this.style));
+
     this.sun.color.setRGB(...L.sun);
     this.sun.intensity = 1.5 * L.sunK;
+    this.hemi.color.setRGB(...L.hemi);
+    this.hemi.groundColor.setRGB(...L.ground);
     this.hemi.intensity = 0.55 * L.ambK;
     this.amb.intensity = 0.18 * L.ambK;
-    this.lamps.forEach(l => { l.intensity = 0.35 * L.lampK; });
+    this.lamps.forEach(l => { l.intensity = 0.35 * L.lampK; l.color.setRGB(...L.lamp); });
     m.lampsh.emissiveIntensity = 0.9 * Math.max(1, L.lampK * 0.8);
     this.scene.background = new T.Color(...L.sky);
+
+    // 地毯換了外型:家具全部拿掉重建
+    Object.keys(this.itemMeshes || {}).forEach(id => {
+      this.scene.remove(this.itemMeshes[id]);
+      this.dispose(this.itemMeshes[id]);
+      delete this.itemMeshes[id];
+    });
+    this.syncItems();
     this.dirty = true;
+  },
+
+  /* 釋放一整組東西的形狀,以及這一套風格自己建的材質與貼圖
+     (共用的家具材質不放,下一套還要用) */
+  dispose(group) {
+    const done = new Set();
+    group.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+      ms.forEach(mt => {
+        if (!mt.userData.own || done.has(mt)) return;
+        done.add(mt);
+        ['map', 'emissiveMap', 'bumpMap'].forEach(k => { if (mt[k]) mt[k].dispose(); });
+        mt.dispose();
+      });
+    });
   },
 
   /* ---------- 守護獸 ---------- */
@@ -668,12 +527,7 @@ const PetRoom = {
         s(0.36, 0, 0, 0.72, m.leaf); s(0.26, 0.22, 0.1, 0.52, m.leaf); s(0.24, -0.2, -0.12, 0.58, m.leaf);
         break;
       case 'toybox': b(1.1, 0.8, 0.62, 0, 0, 0.31, m.trim); b(1.16, 0.86, 0.08, 0, 0, 0.66, m.woodD); break;
-      case 'rug': {
-        const r1 = c(1.35, 1.35, 0.02, 0, 0, 0.01, m.rug, 64);
-        const r2 = c(1.05, 1.05, 0.022, 0, 0, 0.012, m.rug2, 64);
-        r1.castShadow = r2.castShadow = false;
-        break;
-      }
+      case 'rug': RoomThemes.rug(this, this.style, g); break;   // 外型跟著房間風格
       case 'ball': {
         s(0.28, 0, 0, 0.28, m.ballA);
         for (let i = 0; i < 3; i++) {
@@ -717,7 +571,11 @@ const PetRoom = {
     if (!this.scene) return;
     const want = new Set(this.placed.map(p => p.id));
     Object.keys(this.itemMeshes).forEach(id => {
-      if (!want.has(id)) { this.scene.remove(this.itemMeshes[id]); delete this.itemMeshes[id]; }
+      if (!want.has(id)) {
+        this.scene.remove(this.itemMeshes[id]);
+        this.dispose(this.itemMeshes[id]);
+        delete this.itemMeshes[id];
+      }
     });
     this.placed.forEach(p => {
       let g = this.itemMeshes[p.id];
@@ -785,6 +643,10 @@ const PetRoom = {
     const ss = 0.75 - lift * 0.8;
     this.petShadow.scale.set(ss, ss * 0.8, 1);
     if (this.petDom) this.placePetDom(lift);
+
+    // 風格裡會動的東西:水波、星星、水母、窗外的雲與花瓣
+    (this.anim || []).forEach(f => f(sec));
+    Object.values(this.itemMeshes).forEach(g => { if (g.userData.tick) g.userData.tick(sec); });
 
     this.renderer.render(this.scene, cam);
     if (this.onFrame) this.onFrame();

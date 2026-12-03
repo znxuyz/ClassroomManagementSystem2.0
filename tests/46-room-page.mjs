@@ -201,8 +201,9 @@ const wk = await f().evaluate(async () => {
      不然學生走過去的時候,牠也跑到同一個點,兩個撞在一起 */
   const gx = r.left + r.width * 0.7, gy = r.top + r.height * 0.8;
   const target = PetRoom.pick(gx, gy);
+  /* 兩下之間不等計時器:測試機用 CPU 模擬繪圖,一幀要好幾百毫秒,
+     setTimeout 會被拖到 350ms 以上,變成兩次單點(真的手指不會這樣) */
   ev('pointerdown', gx, gy); ev('pointerup', gx, gy);
-  await tick(80);
   ev('pointerdown', gx, gy); ev('pointerup', gx, gy);
   for (let i = 0; i < 60 && PetRoom.walkTo; i++) await tick(100);
   out.walked = Math.hypot(PetRoom.view.x, PetRoom.view.y + 2.6);
@@ -284,6 +285,93 @@ ok('明細在視窗裡自己捲(不要把分頁推出畫面)',
    d.scrolls === 'auto' || d.scrolls === 'scroll', d.scrolls);
 ok('點視窗裡面不會關掉', d.stillOpenOnInside === true);
 ok('點旁邊的暗背景會關掉', d.closedOnBackdrop === true);
+
+/* ---------- 五種風格的電腦都點得開 ----------
+   換風格之後書桌的外型整個不一樣(懸浮控制台、日式矮桌、貝殼桌……),
+   但「點電腦看個人資料」不能因此壞掉。用真的滑鼠點熱區。 */
+const styleIds = await f().evaluate(() => PetRoom.styles.map(s => s.id));
+const pcOpens = [];
+for (const id of styleIds) {
+  await f().evaluate(async id => {
+    StudentApp.closePc();
+    PetRoom.setStyle(id);
+    Object.assign(PetRoom.view, { x: -2.2, y: 3.2, yaw: 0.55, pitch: -0.15 });
+    PetRoom.petSpot = { x: 2, y: 0 };
+    await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+  }, id);
+  await page.waitForTimeout(150);
+  const box = await f().evaluate(() => {
+    const el = document.getElementById('roomPc');
+    if (!el || el.style.display === 'none') return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  let opened = false;
+  if (box) {
+    const fr = await page.$('iframe');
+    const fb = await fr.boundingBox();
+    const scale = await page.evaluate(() => {
+      const ifr = document.querySelector('iframe');
+      return ifr.getBoundingClientRect().width / ifr.offsetWidth;
+    });
+    await page.mouse.click(fb.x + box.x * scale, fb.y + box.y * scale);
+    await page.waitForTimeout(250);
+    opened = await f().evaluate(() => !!document.querySelector('.pc-back'));
+  }
+  pcOpens.push(id + (opened ? '✓' : '✗'));
+}
+await f().evaluate(() => { StudentApp.closePc(); PetRoom.setStyle('wood'); });
+ok('五種風格的電腦(外型都不一樣)都點得開個人資料',
+   pcOpens.every(x => x.endsWith('✓')), pcOpens.join(' '));
+
+/* ---------- 兌換:分類,而且家具不用等老師 ---------- */
+await page.evaluate(() => {
+  listRoomItems();
+  listSkillFruits();
+  StudentPreview.push();
+});
+await page.waitForTimeout(900);
+const sh = await f().evaluate(async () => {
+  const out = {};
+  StudentApp.dockOpen = 'store';
+  StudentApp.render();
+  out.subs = [...document.querySelectorAll('.dock-sub .dock-label')].map(e => e.textContent.trim());
+  StudentApp.setTab('shopRoom');
+  const txt = () => (document.querySelector('.student-pane') || {}).innerText || '';
+  out.roomPage = txt();
+  StudentApp.setTab('shopFruit');
+  out.fruitPage = txt();
+  /* 送出一張家具的申請(老師那一端還沒結算):房間的擺設清單裡馬上就有 */
+  StudentApp.myPurchases = [{ id: 'p1', itemId: 'room_bed', itemName: '睡墊', status: 'pending',
+    currency: 'point', requestedPrice: 45, createdAt: Date.now() }];
+  StudentApp.setTab('shopRoom');
+  out.bedCard = [...document.querySelectorAll('.prize-card')]
+    .filter(c => /睡墊/.test(c.innerText)).map(c => c.querySelector('button').innerText.trim())[0];
+  out.record = txt();
+  StudentApp.setTab('pet');
+  out.tray = StudentApp.roomTrayHtml(StudentApp.student);
+  out.canPlace = (() => { StudentApp.toggleRoomItem('bed'); return PetRoom.placed.some(p => p.id === 'bed'); })();
+  StudentApp.myPurchases = [];
+  return out;
+});
+ok('兌換底下分成「家具裝飾、技能果實」,和學習挑戰一樣是展開的',
+   sh.subs.includes('家具裝飾') && sh.subs.includes('技能果實'), sh.subs.join('/'));
+ok('家具裝飾那一頁只有家具與風格,沒有果實',
+   /睡墊/.test(sh.roomPage) && /房間風格/.test(sh.roomPage) && !/技能果實/.test(sh.roomPage));
+ok('技能果實那一頁只有果實,沒有家具',
+   /技能果實/.test(sh.fruitPage) && !/睡墊/.test(sh.fruitPage));
+ok('**家具不用等老師**:送出的那一刻就算擁有', sh.bedCard === '已擁有', sh.bedCard);
+ok('兌換紀錄寫「兌換成功」,不是「等老師確認」', /兌換成功/.test(sh.record) && !/老師確認|等老師發放/.test(sh.record));
+ok('剛換到的家具馬上出現在擺設清單、擺得進房間', /睡墊/.test(sh.tray) && sh.canPlace === true);
+const shopJs = readFileSync(new URL('../js/feature-shop.js', import.meta.url), 'utf8');
+ok('老師那一端把家具、房間風格當成自動發放(不進待發放清單)',
+   /function isSystemShopItem[\s\S]{0,400}RoomShop\.isRoomThing/.test(shopJs));
+
+/* ---------- 左邊那條選單旁邊沒有灰色的底 ----------
+   這條是會捲動的;卡片有陰影的話,陰影被捲動框切成一塊方方的灰底 */
+const rail = await f().evaluate(() => [...document.querySelectorAll('.side-rail .hud-card, .side-rail .room-dock')]
+  .map(e => getComputedStyle(e).boxShadow));
+ok('左邊兩塊卡片沒有會被切成灰底的陰影', rail.length === 2 && rail.every(x => x === 'none'), rail.join(' | '));
 
 /* ---------- 房間的圖還沒放進來 ---------- */
 const e = await f().evaluate(() => {

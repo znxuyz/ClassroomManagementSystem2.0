@@ -150,7 +150,7 @@ Object.assign(StudentApp, {
 
   /* 換房間風格。只能換自己有的 —— 資料被改過也不會憑空多一種。 */
   pickRoomStyle(id) {
-    if (!RoomShop.hasStyle(this.student, id)) {
+    if (!RoomShop.hasStyle(this.roomStudent(), id)) {
       toast('這一種房間風格還沒換到');
       return;
     }
@@ -162,7 +162,7 @@ Object.assign(StudentApp, {
   /* 下面那一排:點一下擺進房間,再點一下收起來。
      沒買過的擺不進去 —— 資料被改過也不會憑空多一件家具。 */
   toggleRoomItem(id) {
-    if (!RoomShop.has(this.student, id)) {
+    if (!RoomShop.has(this.roomStudent(), id)) {
       toast('這件家具還沒換到');
       return;
     }

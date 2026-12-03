@@ -175,9 +175,30 @@ const r = await page.evaluate(async () => {
 
   /* ---- 風格 ---- */
   out.freeStyle = PetRoom.freeStyle();
-  const wall0 = PetRoom.mats.wall.color.getHexString();
+  /* 換風格是整間房間換一套:窗、燈、書桌、地毯、牆的貼圖都不一樣 */
+  const look = () => ({ parts: JSON.stringify(Object.assign({}, PetRoom.parts, { style: '' })),
+                        wallTex: PetRoom.mats.wall.map && PetRoom.mats.wall.map.image,
+                        screen: PetRoom.screen, floor: PetRoom.floor });
+  const before = look();
   out.switched = PetRoom.setStyle('night') && PetRoom.style === 'night';
-  out.wallChanged = PetRoom.mats.wall.color.getHexString() !== wall0;
+  const after = look();
+  out.wallChanged = before.wallTex !== after.wallTex && before.parts !== after.parts
+    && before.screen !== after.screen && !!after.screen && after.floor !== before.floor;
+  /* 五種的零件組合都不一樣(不是同一個房間換顏色) */
+  const combos = PetRoom.styles.map(st => {
+    PetRoom.setStyle(st.id);
+    const p = PetRoom.parts;
+    return [p.window, p.lamp, p.desk, p.rug].join('/');
+  });
+  out.combos = combos;
+  out.allDiffer = new Set(combos.map(c => c.split('/')[0])).size === combos.length
+    && new Set(combos.map(c => c.split('/')[2])).size === combos.length;
+  /* 每一種的電腦都點得到(熱區算得出來) */
+  out.screens = PetRoom.styles.every(st => {
+    PetRoom.setStyle(st.id);
+    return PetRoom.screen && PetRoom.screen.name === 'screen' && PetRoom.screen.parent;
+  });
+  PetRoom.setStyle('night');
   out.nightDim = PetRoom.sun.intensity < 1;
   out.unknownStyle = PetRoom.setStyle('沒這種');
   out.stillNight = PetRoom.style;
@@ -255,7 +276,9 @@ ok('座標是 NaN 或超出房間的會被拉回來', r.sanitised === true);
 ok('拖到書桌上的家具會被推出來', r.offDesk === true);
 
 ok('一開始用的是免費那一種風格', r.freeStyle === 'wood');
-ok('換風格是換顏色(不重建場景)', r.switched && r.wallChanged);
+ok('換風格是整間房間換一套(牆、窗、燈、書桌都換了)', r.switched && r.wallChanged);
+ok('五種風格的窗戶、書桌都不一樣', r.allDiffer, (r.combos || []).join(' | '));
+ok('每一種風格的電腦都還在、點得到', r.screens === true);
 ok('夜晚的太陽是暗的', r.nightDim === true);
 ok('型錄裡沒有的風格換不了,也不會把現在這個弄壞',
    r.unknownStyle === false && r.stillNight === 'night');

@@ -53,8 +53,11 @@ const STARTER_SHOP_ITEMS = [
    改名卡買了就能在守護獸頁面改名。所以不必經過「標記已發放」,
    扣點成功就直接記成已發放,也不會佔著老師的待發放清單。
    老師自己上架的獎品(鉛筆、免寫一次作業、和老師吃午餐)照舊要發。 */
+/* 家具與房間風格也是:它們只存在於系統裡,老師沒有東西要親手交出去,
+   放進「待發放」只會讓老師多按一次、學生多等一次(老師回報過)。 */
 function isSystemShopItem(itemId) {
-  return itemId === RENAME_CARD_ID || SkillEngine.isFruit(itemId);
+  return itemId === RENAME_CARD_ID || SkillEngine.isFruit(itemId)
+      || (typeof RoomShop !== 'undefined' && RoomShop.isRoomThing(itemId));
 }
 
 function addRenameCard() {

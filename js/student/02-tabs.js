@@ -27,7 +27,13 @@ Object.assign(StudentApp, {
       { key: 'blocks', name: '積木冒險' }
     ] },
     { key: 'homework', name: '作業' },
-    { key: 'shop', name: '兌換' },
+    /* 兌換也照挑戰的做法分成幾類。全部擠在一頁的時候,果實一排一排
+       把家具推到很下面,孩子找不到自己想換的那一種。 */
+    { key: 'store', name: '兌換', items: [
+      { key: 'shopRoom',  name: '家具裝飾' },
+      { key: 'shopFruit', name: '技能果實' },
+      { key: 'shop',      name: '獎品' }
+    ] },
     { key: 'help', name: '說明' }
   ],
 
@@ -49,6 +55,15 @@ Object.assign(StudentApp, {
     if (key === 'homework') {
       const list = this.homeworkList ? this.homeworkList() : [];
       return { live: list.length > 0, badge: this.homeworkPending() };
+    }
+    /* 兌換的三類:有上架才看得到。「獎品」是老師自己上架的實體獎品;
+       整間商店都還沒上架時也留著它,裡面是「老師還沒上架」的空狀態 ——
+       整個兌換不見的話,孩子會以為功能壞了。 */
+    if (key === 'shop' || key === 'shopRoom' || key === 'shopFruit') {
+      const n = this.shopCounts();
+      if (key === 'shopRoom') return { live: n.room > 0, badge: 0 };
+      if (key === 'shopFruit') return { live: n.fruit > 0, badge: 0 };
+      return { live: n.normal > 0 || n.room + n.fruit === 0, badge: 0 };
     }
     if (key === 'blocks') {
       const list = this.blockTasks || [];
@@ -141,9 +156,10 @@ Object.assign(StudentApp, {
      全螢幕的房間也用同一份(見 renderRoomPage)—— 兩邊各寫一份的話,
      改一個按鈕要記得改兩個地方。 */
   roomTrayHtml(s) {
-    const owned = RoomShop.owned(s);
+    const mine = this.roomStudent();
+    const owned = RoomShop.owned(mine);
     const inRoom = new Set(PetRoom.placed.map(p => p.id));
-    const styles = RoomShop.ownedStyles(s);
+    const styles = RoomShop.ownedStyles(mine);
 
     return `
       ${styles.length > 1 ? `
@@ -416,9 +432,10 @@ Object.assign(StudentApp, {
        讓學生按了才被拒絕是很差的體驗。家具同理,一件只需要一個。 */
     const roomOf = RoomShop.rawId(item.id);
     const styleOf = RoomShop.rawStyleId(item.id);
+    const mine = this.roomStudent();
     const owned = (!!fruitOf && SkillEngine.owns(this.student, fruitOf.id))
-               || (!!roomOf && RoomShop.has(this.student, roomOf))
-               || (!!styleOf && RoomShop.hasStyle(this.student, styleOf));
+               || (!!roomOf && RoomShop.has(mine, roomOf))
+               || (!!styleOf && RoomShop.hasStyle(mine, styleOf));
     // 兩種都付不起才算真的買不起
     const broke = (!byPoint || tooPoor) && (!byStar || tooFew);
     const disabled = soldOut || broke || waiting || owned;
@@ -429,7 +446,8 @@ Object.assign(StudentApp, {
           ? skillIconHtml(fruitOf, 56)
           : escapeHtml(item.icon || '🎁')}</div>
         <div class="prize-body">
-          <div class="prize-name">${escapeHtml(item.name)}</div>
+          <div class="prize-name">${escapeHtml(styleOf && PetRoom.styleById(styleOf)
+            ? PetRoom.styleById(styleOf).name + '(房間風格)' : item.name)}</div>
           ${item.description
             ? `<div class="prize-desc">${escapeHtml(item.description)}</div>` : ''}
           ${/* 兩種幣都能買的時候,兩顆按鈕上寫的就是兩個價錢 ——
@@ -446,7 +464,7 @@ Object.assign(StudentApp, {
         </div>
         ${owned || waiting || soldOut || broke ? `
         <button class="btn btn-accent btn-small" disabled>
-          ${owned ? '已擁有' : waiting ? '處理中' : soldOut ? '已兌完'
+          ${owned ? '已擁有' : waiting ? (this.isAutoItem(item.id) ? '已兌換' : '處理中') : soldOut ? '已兌完'
             : byPoint && byStar
               ? `還差 ${Math.min(item.price - env.points, item.starPrice - env.stars)}`
               : byStar ? `還差 ${item.starPrice - env.stars} ★`
@@ -464,13 +482,54 @@ Object.assign(StudentApp, {
       </div>`;
   },
 
+  /* ---------- 兌換分成三類 ---------- */
+  SHOP_KIND(id) {
+    if (RoomShop.isRoomThing(id)) return 'room';
+    if (SkillEngine.isFruit(id)) return 'fruit';
+    return 'normal';
+  },
+
+  shopCounts() {
+    const n = { room: 0, fruit: 0, normal: 0 };
+    (this.shopItems || []).filter(i => i.active).forEach(i => { n[this.SHOP_KIND(i.id)]++; });
+    return n;
+  },
+
+  /* 系統內建的虛擬獎品(家具、房間風格、技能果實、改名卡)不必等老師確認 ——
+     老師那一端開著就會自動扣點、自動發放(見 js/feature-shop.js 的 isSystemShopItem)。
+     學生這一端在那之前就先**當作已經有了**:送出的那一刻家具就擺得進房間,
+     不用等。萬一老師那一端判定不成立(例如點數其實不夠),申請單會變成
+     「未成立」,這裡就自然不再算他有。 */
+  isAutoItem(itemId) {
+    return RoomShop.isRoomThing(itemId) || SkillEngine.isFruit(itemId)
+        || itemId === RENAME_CARD_ID;
+  },
+
+  /* 送出了、還沒結算的申請 */
+  pendingBuys() {
+    return (this.myPurchases || []).filter(p => p.status === 'pending');
+  },
+
+  /* 房間用的「我」:背包 + 還在路上的家具與風格 */
+  roomStudent() {
+    const s = this.student || {};
+    const extra = this.pendingBuys().map(p => p.itemId).filter(id => RoomShop.isRoomThing(id));
+    return extra.length ? Object.assign({}, s, { inventory: (s.inventory || []).concat(extra) }) : s;
+  },
+
+  /* 畫面上給孩子看的餘額要扣掉還在路上的那幾筆 ——
+     不扣的話,同一份點數可以連按好幾件,結算時後面幾件才被退回來。 */
+  pendingCost(cur) {
+    return this.pendingBuys().filter(p => (p.currency === 'star') === (cur === 'star'))
+      .reduce((a, p) => a + (Number(p.requestedPrice) || 0), 0);
+  },
+
   renderShopTab() {
-    const items = (this.shopItems || []).filter(i => i.active);
-    const points = this.student ? this.student.currentPoints : 0;
-    const stars = this.myStars();
+    const all = (this.shopItems || []).filter(i => i.active);
+    const points = Math.max(0, (this.student ? this.student.currentPoints : 0) - this.pendingCost('point'));
+    const stars = Math.max(0, this.myStars() - this.pendingCost('star'));
     const env = { points, stars,
-      pending: (this.myPurchases || [])
-        .filter(p => p.status === 'pending').map(p => p.itemId) };
+      pending: this.pendingBuys().map(p => p.itemId) };
 
     const balance = `
       <div class="prize-balance">
@@ -481,51 +540,57 @@ Object.assign(StudentApp, {
                <span>星星</span><strong>★ ${stars}</strong></span>` : ''}
       </div>`;
 
-    if (items.length === 0) {
+    if (all.length === 0) {
       return balance + this.pageEmpty('🎁', '老師還沒上架任何獎品',
         '獎品上架之後,就可以用可用積分來換。');
     }
 
-    const fruits = items.filter(i => SkillEngine.isFruit(i.id));
-    const rooms = items.filter(i => RoomShop.isRoomThing(i.id));
-    const normal = items.filter(i =>
-      !SkillEngine.isFruit(i.id) && !RoomShop.isRoomThing(i.id));
-    const groups = groupByArea(fruits, it => {
-      const sk = SkillEngine.skillOfFruit(it.id);
-      return sk && sk.area;
-    });
+    const kind = this.tab === 'shopRoom' ? 'room' : this.tab === 'shopFruit' ? 'fruit' : 'normal';
+    const items = all.filter(i => this.SHOP_KIND(i.id) === kind);
+    const grid = list => `<div class="prize-grid">${list.map(i => this.prizeCard(i, env)).join('')}</div>`;
+    let body = '';
 
-    return `
-      ${balance}
-      ${normal.length ? `
-        ${groups.length || rooms.length
-           ? '<div class="prize-group-title">🎁 獎品</div>' : ''}
-        <div class="prize-grid">${normal.map(i => this.prizeCard(i, env)).join('')}</div>`
-        : ''}
-      ${rooms.length ? `
-        <div class="prize-group-title">🪑 守護獸的房間<small>家具可以自由擺放,
-          風格可以隨時切換</small></div>
-        <div class="prize-grid">${rooms.map(i => this.prizeCard(i, env)).join('')}</div>`
-        : ''}
-      ${groups.length ? `
+    if (kind === 'room') {
+      const styles = items.filter(i => RoomShop.isStyle(i.id));
+      const furniture = items.filter(i => RoomShop.isFurniture(i.id));
+      body = `
+        ${styles.length ? `
+          <div class="prize-group-title">🏠 房間風格<small>整間房間換一套:牆、地板、窗戶、燈、書桌都會變</small></div>
+          ${grid(styles)}` : ''}
+        ${furniture.length ? `
+          <div class="prize-group-title">🪑 家具<small>換到馬上就能擺進房間,不用等老師</small></div>
+          ${grid(furniture)}` : ''}`;
+    } else if (kind === 'fruit') {
+      const groups = groupByArea(items, it => {
+        const sk = SkillEngine.skillOfFruit(it.id);
+        return sk && sk.area;
+      });
+      body = `
         <div class="prize-group-title">✦ 技能果實<small>買一次就永久擁有,
           守護獸每進化一階就更強</small></div>
         ${groups.map(g => `
           <div class="prize-subgroup">
             <div class="prize-subtitle">${g.info.icon} ${escapeHtml(g.info.name)}</div>
-            <div class="prize-grid">${g.items.map(i => this.prizeCard(i, env)).join('')}</div>
-          </div>`).join('')}` : ''}
-      ${this.renderMyPurchases()}`;
+            ${grid(g.items)}
+          </div>`).join('')}`;
+    } else {
+      body = items.length ? grid(items)
+        : this.pageEmpty('🎁', '老師還沒上架獎品', '老師上架之後,就可以用可用積分來換。');
+    }
+
+    return `${balance}${body}${this.renderMyPurchases(kind)}`;
   },
 
-  renderMyPurchases() {
+  renderMyPurchases(kind) {
     const list = (this.myPurchases || [])
-      .filter(p => p.status !== 'pending')
+      .filter(p => !kind || this.SHOP_KIND(p.itemId) === kind)
+      .filter(p => p.status !== 'pending' || this.isAutoItem(p.itemId))
       .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
       .slice(0, 10);
     if (list.length === 0) return '';
 
     const label = p => ({
+      pending: '兌換成功',
       paid: p.currency === 'star' ? '已扣星星,等老師發放' : '已扣點,等老師發放',
       delivered: '已領取',
       rejected: '未成立',
@@ -541,14 +606,17 @@ Object.assign(StudentApp, {
               <span class="student-history-reason">
                 ${escapeHtml(p.itemIcon || '🎁')} ${escapeHtml(p.itemName)}
                 <span class="prize-status ${p.status}">${
-                  p.status === 'delivered' && p.auto ? '可以使用了' : label(p)
+                  (p.status === 'delivered' && p.auto) || (p.status === 'paid' && this.isAutoItem(p.itemId))
+                    ? '可以使用了' : label(p)
                 }</span>
                 ${p.status === 'rejected' && p.reason
                   ? `<span class="prize-reason">${escapeHtml(p.reason)}</span>` : ''}
               </span>
               <span class="student-history-points neg">
                 ${p.settledPrice != null
-                  ? (p.currency === 'star' ? '-★' + p.settledPrice : '-' + p.settledPrice) : ''}
+                  ? (p.currency === 'star' ? '-★' + p.settledPrice : '-' + p.settledPrice)
+                  : p.status === 'pending'
+                    ? (p.currency === 'star' ? '-★' + p.requestedPrice : '-' + p.requestedPrice) : ''}
               </span>
             </div>`).join('')}
         </div>
@@ -593,8 +661,15 @@ Object.assign(StudentApp, {
         skillId: useId ? 'shop_discount' : '',
         skillUseId: useId || ''
       });
-      toast(useId
-        ? '✦ 已送出兌換(帶著 🏷️ 議價)'
+      /* 家具與風格:送出的那一刻就擺得進房間(見 roomStudent),
+         所以直接說「換到了」,不要叫孩子等老師 */
+      toast(RoomShop.isRoomThing(item.id)
+        ? (RoomShop.isStyle(item.id)
+            ? '✦ 換到了!回房間按「擺設」就可以換風格'
+            : '✦ 換到了!回房間按「擺設」就可以擺進去')
+        : fruit ? '✦ 換到了!果實會自動送到守護獸身上,不用等老師'
+        : item.id === RENAME_CARD_ID ? '✦ 換到了!改名卡會自動送到,不用等老師'
+        : useId ? '✦ 已送出兌換(帶著 🏷️ 議價)'
         : '✦ 已送出兌換,老師確認後就會扣點');
     } catch (e) {
       console.error(e);

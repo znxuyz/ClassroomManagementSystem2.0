@@ -112,8 +112,13 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/classes/$(classId)).data.teacherUid == request.auth.uid;
         }
         allow create, update: if isMine();
+        /* 還沒交的那一份不存在(resource == null)—— 讀它的 uid 會直接判成
+           權限不足,學生畫面就跳出「作業紀錄讀不到」。不存在的時候改看
+           文件 id 是不是掛自己的 uid:讀得到的也只是「沒有這份」。 */
         allow read: if isClassTeacher()
-                    || (signedIn() && resource.data.uid == request.auth.uid);
+                    || (signedIn() && (resource == null
+                          ? subId.matches('.*__' + request.auth.uid)
+                          : resource.data.uid == request.auth.uid));
         allow delete: if isClassTeacher();
       }
 
@@ -712,8 +717,13 @@ service cloud.firestore {
 
         allow create: if isMine();
         allow update: if isMine() && keepsFirst();
+        /* 還沒交卷的時候這一份不存在。學生一打開系統就會去查「我交過了沒」,
+           以前那一查被判成權限不足,畫面上掛著「這些功能暫時讀不到:
+           作答紀錄(權限不足)」(老師回報過)。不存在就看文件 id 是不是自己的 */
         allow read: if isClassTeacher()
-                    || (signedIn() && resource.data.uid == request.auth.uid);
+                    || (signedIn() && (resource == null
+                          ? subId.matches('.*__' + request.auth.uid)
+                          : resource.data.uid == request.auth.uid));
         allow delete: if isClassTeacher();
       }
     }
