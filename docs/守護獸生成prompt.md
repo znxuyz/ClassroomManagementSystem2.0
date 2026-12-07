@@ -126,6 +126,23 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `bigfoot` | 大腳怪 | 🦍 | Bigfoot (Sasquatch), shaggy brown fur, huge furry feet, gentle shy smile, empty hands | brown shell with a giant footprint mark | gold leaf-shaped (not green) forest ornaments, autumn leaves swirling in orange and gold |
 | `cockatrice` | 雞蛇 | 🐓 | Cockatrice, rooster chick with red comb, orange-gold feathers, small bat-like wings, curly purple serpent tail | orange shell with a red comb crest pattern | knight crest helmet, sunrise light and feather sparks |
 
-和台灣特有種一樣,每一系都是 8 隻:三系共 24 種 × 4 階 = 96 張,可以一系一系做。**決定好要哪幾隻之後**,
+### 新增候選:克蘇魯神話
+
+給學生用的,**一律畫成可愛、不嚇人**的版本:大眼睛、圓滾滾、表情友善。
+每一隻的 {LOOK} 都已經帶了 `cute, friendly, not scary`,不要拿掉。
+克蘇魯一般畫成綠色,這裡改成藍紫色(綠幕會把綠色挖掉)。
+
+| 代號 | 名稱 | emoji | {LOOK} | {EGG} | {GUARDIAN} |
+|---|---|---|---|---|---|
+| `cthulhu` | 克蘇魯 | 🐙 | baby Cthulhu, cute and friendly not scary, round teal-blue head with short face tentacles, tiny bat-like purple wings, chubby body, big sparkly eyes | deep teal shell with a small tentacle sigil | ancient gold crown and runic ornaments, deep-sea whirlpool and starry abyss glow |
+| `shoggoth` | 修格斯 | 🫧 | Shoggoth as a cute friendly blob slime, iridescent black-purple jelly body with rainbow sheen, many little round blinking eyes, happy | glossy black shell with rainbow oil-slick swirl | gold rings floating around it, rainbow bubble energy |
+| `deepone` | 深潛者 | 🐟 | Deep One as a cute friendly little fish-folk, blue-grey scales, big round fish eyes, fin ears, webbed hands, gill frills, not scary | pearly blue shell with scale pattern | coral-gold tiara and shell armor, rising bubbles and ocean light |
+| `migo` | 米戈 | 🦀 | Mi-Go as a cute friendly fungus-crab alien, pink-coral shell body, mushroom-cap head that glows softly, translucent membrane wings, small pincers, not scary | pink speckled shell with a mushroom spot pattern | silver space gear, floating crystal cylinders, cosmic glow |
+| `elderthing` | 古老者 | ⭐ | Elder Thing as a cute friendly barrel-shaped creature, lavender-grey ridged body, starfish-shaped head with little eyes on each tip, folded fan wings, not scary | lavender shell with a five-pointed star crest | Antarctic ice-crystal armor, aurora light in blue and violet |
+| `nightgaunt` | 夜魘 | 🦇 | Nightgaunt as a cute friendly shadow bat-imp, smooth black body, small curved horns, bat wings, tail, a smiling face with two glowing round eyes (not faceless), not scary | matte black shell with two tiny glowing eye dots | silver crescent moon emblem, night clouds and starlight |
+| `yith` | 伊斯人 | 🐚 | Great Race of Yith as a cute friendly cone-shaped creature, cream ridged cone body, two little claw arms, one stalk with a big round eye, a small trumpet-flower tail stalk, not scary | cream cone-striped shell | floating golden clocks and time-spiral runes |
+| `ulthar` | 烏撒之貓 | 🐈 | Cat of Ulthar, mysterious elegant black cat with a white star on the chest, glowing amber eyes, cute and friendly | black shell with a white star and moon pattern | moonlit dreamlands aura, floating star lanterns, silver collar with a moonstone |
+
+和台灣特有種一樣,每一系都是 8 隻:四系共 32 種 × 4 階 = 128 張,可以一系一系做。**決定好要哪幾隻之後**,
 系統要改的地方在 `js/01-constants.js`(`PET_SPECIES`、`STAGE_ICONS`)與
 `assets/pets/README.md` 的檔名表;圖還沒上傳的會自動先用 emoji 顯示。
