@@ -167,7 +167,7 @@ js/student/01-app.js      學生端主畫面、render()、房間頁
 js/student/02-tabs.js     NAV 分類與 tabState(誰看得到、掛幾)
 js/student/09-room-hud.js 左側選單 + 資訊卡 + 房間裡那台電腦
 js/feature-petroom.js     房間的互動(走路、擺設、守護獸)
-docs/守護獸生成prompt.md      守護獸插畫的 Midjourney prompt + 新增守護獸候選(神話、古生物、元素、星座、花、甜點,共十系)
+docs/守護獸生成prompt.md      守護獸插畫的 Midjourney prompt + 新增守護獸候選(台灣、神話、古生物、元素、星座、花、甜點,十一系各 12 隻)
 js/feature-petroom-themes.js  五種風格長什麼樣子(牆、窗、燈、書桌、地毯、每一件家具)
 js/blocks/                積木冒險(01 定義 / 02 直譯 / 03 判對錯 / 04 編輯器)
 tests/                    50 套,檔名就是在測什麼

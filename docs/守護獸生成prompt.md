@@ -72,9 +72,9 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 
 ## 物種表
 
-### 已經在系統裡的八隻(台灣特有種)
+### 台灣特有種(12 隻)
 
-給補圖或重畫用。
+前 8 隻已經在系統裡(給補圖或重畫用),標「(新)」的 4 隻是新加的。
 
 | 代號 | 名稱 | {LOOK} | {EGG} | {GUARDIAN} |
 |---|---|---|---|---|
@@ -86,8 +86,12 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `pangolin` | 穿山甲 | pangolin, overlapping warm brown scales, pink face and belly, long curled tail | brown shell with scale pattern | golden scale armor, earth crystal energy |
 | `deer` | 山羌 | Reeves's muntjac, small reddish-brown deer, short spike antlers, dark V lines on the face | reddish-brown shell with white leaf marks | golden antler crown, forest-spirit light (use warm gold, not green) |
 | `macaque` | 台灣獼猴 | Formosan rock macaque, grey-brown fur, pink face, long tail | grey shell with a pink peach mark | golden headband, peach-blossom and cloud energy |
+| `leopard` | 台灣雲豹(新) | Formosan clouded leopard, pale tawny-grey fur with large dark cloud-shaped blotches, very long thick tail, long upper fangs that look cute | pale grey shell with dark cloud-shaped blotches | silver moon collar, misty mountain cloud energy |
+| `serow` | 台灣長鬃山羊(新) | Formosan serow, dark brown goat with short pointed black horns, shaggy mane on the neck, pale throat patch | dark brown shell with a rocky cliff pattern | golden horn caps, rocky cliff crystals and mountain wind |
+| `spoonbill` | 黑面琵鷺(新) | black-faced spoonbill, white feathers, black spoon-shaped bill and black face, golden-yellow crest in breeding season | white shell with a black spoon-bill mark | golden crest crown, wetland water ripples and sunset glow |
+| `dolphin` | 台灣白海豚(新) | Taiwanese humpback dolphin, pastel pink and white skin with small grey speckles, friendly smile | pink pearl shell with speckles | pearl tiara, sparkling ocean wave splash |
 
-### 新增候選:中國神話
+### 新增候選:中國神話(12 隻)
 
 | 代號 | 名稱 | emoji | {LOOK} | {EGG} | {GUARDIAN} |
 |---|---|---|---|---|---|
@@ -99,8 +103,12 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `xiezhi` | 獬豸 | 🐐 | Chinese xiezhi, goat-like beast of justice, single straight horn, dark blue fur, cream beard and belly, determined eyes | dark blue shell with a gold single-horn emblem | golden judge's breastplate, shining horn, scales-of-justice light |
 | `nian` | 年獸 | 🧧 | Chinese Nian beast, round red lion-like body, single short horn, fluffy golden mane, big toothy grin, not scary | red shell with gold paper-cut pattern | gold Lunar New Year ornaments, red lanterns and firecracker sparkles |
 | `xuanwu` | 玄武 | 🐢 | Chinese xuanwu, small black-tortoise with a dark navy shell carved with gold patterns, a little friendly blue snake coiled around the shell | dark navy shell with a gold hexagon tortoise-shell pattern | golden shell armor, swirling dark-blue water and rune circle |
+| `qinglong` | 青龍 | 🐲 | Chinese azure dragon, long serpentine body with sky-blue and deep-blue scales, cream belly, small antlers, flowing white whiskers and mane | azure shell with gold cloud scrolls | gold dragon pearl, swirling azure clouds and rain |
+| `baihu` | 白虎 | 🐅 | Chinese white tiger cub, snow-white fur with soft grey stripes, the character 王 shaped stripes on the forehead, sky-blue eyes | white shell with grey tiger stripes | silver-gold general's armor, autumn west-wind and metal glints |
+| `zhuque` | 朱雀 | 🔥 | Chinese vermilion bird, sleek vermilion-red plumage, golden flame-shaped tail plumes, a small star mark on the forehead | vermilion shell with gold flame and star pattern | southern star constellation, blazing vermilion flames |
+| `kunpeng` | 鯤鵬 | 🐋 | Chinese kun-peng: baby is a small round deep-blue whale fish (kun), adult has fin-wings, guardian becomes a giant blue-gold roc bird (peng) | deep-ocean blue shell with wave pattern | huge blue-gold roc wings, sea and sky splitting wind |
 
-### 新增候選:希臘神話
+### 新增候選:希臘神話(12 隻)
 
 | 代號 | 名稱 | emoji | {LOOK} | {EGG} | {GUARDIAN} |
 |---|---|---|---|---|---|
@@ -112,8 +120,12 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `sphinx` | 斯芬克斯 | 🐱 | Sphinx as a sandy lion-cat with eagle wings, blue-and-gold striped headdress, calm clever eyes | sandy gold shell with a blue riddle-glyph band | golden headdress and collar, floating riddle runes, desert sun glow |
 | `hydra` | 九頭蛇 | 🐍 | Hydra as a cute round-bodied water serpent with several small heads (baby: 2, adult: 3, guardian: 5), deep violet-blue scales | violet shell with a ripple pattern | bronze crowns on each head, swirling lake water |
 | `goldenram` | 金羊 | 🐏 | Chrysomallos the golden ram, fluffy shimmering golden fleece, curled horns, small white feathered wings | shimmering gold fleece-textured shell | Greek laurel crown, radiant golden fleece light |
+| `nemean` | 涅墨亞獅 | 🦁 | Nemean lion cub, golden fur that shines like metal, thick fluffy mane | gleaming golden shell | invincible golden pelt cloak, sun-bronze aura |
+| `hind` | 刻律涅亞金角鹿 | 🦌 | Ceryneian hind, graceful fawn with golden antlers and bronze hooves, soft fawn coat with white spots | fawn shell with golden antler pattern | Artemis silver moon bow emblem, moonlight and wind |
+| `stymphalian` | 斯廷法利斯銅鳥 | 🐦 | Stymphalian bird as a cute bronze-feathered bird, shiny metallic bronze plumage, sharp feather tips, friendly | bronze metallic shell with feather pattern | bronze feather storm, metal sparks |
+| `argus` | 赫拉的孔雀 | 🦚 | Hera's peacock chick, royal blue body, long tail with eye-spots in violet, gold and blue (no green) | royal blue shell with peacock eye-spots | fanned peacock tail with glowing eyes, Hera's gold diadem |
 
-### 新增候選:歐美神話/傳說
+### 新增候選:歐美神話/傳說(12 隻)
 
 | 代號 | 名稱 | emoji | {LOOK} | {EGG} | {GUARDIAN} |
 |---|---|---|---|---|---|
@@ -125,8 +137,12 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `carbuncle` | 卡邦克爾 | 💎 | Carbuncle, small fox-squirrel creature with lavender-cream fur, long fluffy tail, a bright red gem on its forehead | cream shell with a red gem set in the middle | the forehead gem glowing, ruby light and floating crystal shards |
 | `bigfoot` | 大腳怪 | 🦍 | Bigfoot (Sasquatch), shaggy brown fur, huge furry feet, gentle shy smile, empty hands | brown shell with a giant footprint mark | gold leaf-shaped (not green) forest ornaments, autumn leaves swirling in orange and gold |
 | `cockatrice` | 雞蛇 | 🐓 | Cockatrice, rooster chick with red comb, orange-gold feathers, small bat-like wings, curly purple serpent tail | orange shell with a red comb crest pattern | knight crest helmet, sunrise light and feather sparks |
+| `faerie` | 精靈龍 | 🧚 | faerie dragon, tiny pastel lilac dragon with butterfly wings, sparkly antennae | lilac shell with butterfly wing pattern | glittering fairy dust and a flower-petal crown |
+| `selkie` | 塞爾凱 | 🦭 | selkie, cute grey seal pup with big dark eyes, a shimmering silver seal-skin cape | grey shell with sea-foam pattern | moonlit sea, silver seal-skin cape glowing |
+| `gargoyle` | 石像鬼 | 🗿 | gargoyle, cute small stone-grey winged imp with tiny horns, perched like a statue, friendly | stone-grey shell with carved cathedral pattern | stained-glass light rays, stone wings opening |
+| `kelpie` | 凱爾派 | 🐴 | kelpie, water horse with deep indigo coat, flowing water-like mane in blue and white | indigo shell with water ripple | rushing loch water and mist |
 
-### 新增候選:克蘇魯神話
+### 新增候選:克蘇魯神話(12 隻)
 
 給學生用的,**一律畫成可愛、不嚇人**的版本:大眼睛、圓滾滾、表情友善。
 每一隻的 {LOOK} 都已經帶了 `cute, friendly, not scary`,不要拿掉。
@@ -142,8 +158,12 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `nightgaunt` | 夜魘 | 🦇 | Nightgaunt as a cute friendly shadow bat-imp, smooth black body, small curved horns, bat wings, tail, a smiling face with two glowing round eyes (not faceless), not scary | matte black shell with two tiny glowing eye dots | silver crescent moon emblem, night clouds and starlight |
 | `yith` | 伊斯人 | 🐚 | Great Race of Yith as a cute friendly cone-shaped creature, cream ridged cone body, two little claw arms, one stalk with a big round eye, a small trumpet-flower tail stalk, not scary | cream cone-striped shell | floating golden clocks and time-spiral runes |
 | `ulthar` | 烏撒之貓 | 🐈 | Cat of Ulthar, mysterious elegant black cat with a white star on the chest, glowing amber eyes, cute and friendly | black shell with a white star and moon pattern | moonlit dreamlands aura, floating star lanterns, silver collar with a moonstone |
+| `hastur` | 哈斯塔 | 👑 | Hastur as a cute little creature wearing a big tattered yellow hooded cloak, only two glowing eyes and small tentacles peeking out, friendly not scary | yellow shell with the yellow sign symbol | golden yellow cloak flowing, mysterious star Aldebaran glow |
+| `byakhee` | 拜亞基 | 🦇 | Byakhee as a cute friendly winged star creature, mix of bat and bird, purple-grey body, star-shaped wing tips, not scary | purple-grey shell with star dots | flying across a starry void, cosmic wind |
+| `tindalos` | 廷達羅斯獵犬 | 🐕 | Hound of Tindalos as a cute angular crystal puppy, sharp geometric body made of blue-violet crystal facets, friendly, not scary | angular crystal shell | time-angle portal and geometric light |
+| `zoog` | 祖格 | 🐭 | Zoog, tiny brown mouse-like dreamlands creature with a little tentacle snout, big curious eyes, lives in hollow trees | small brown shell with a tree-hollow pattern | enchanted dream forest mushrooms (not green) and moonlight |
 
-### 新增候選:北歐神話
+### 新增候選:北歐神話(12 隻)
 
 | 代號 | 名稱 | emoji | {LOOK} | {EGG} | {GUARDIAN} |
 |---|---|---|---|---|---|
@@ -155,8 +175,12 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `tanngrisnir` | 索爾的山羊 | 🐐 | Thor's goat, fluffy white goat kid, curled bronze horns, a tiny hammer pendant | white shell with a small hammer emblem | Thor-style winged helmet, crackling blue lightning |
 | `nidhogg` | 尼德霍格 | 🐉 | Níðhöggr as a cute dark dragon, deep purple scales, small curved horns, bat wings, gnawing a root playfully, not scary | dark purple shell with a root pattern | gold knotwork armor, purple underworld mist |
 | `eikthyrnir` | 埃克休尼爾 | 🦌 | Eikþyrnir, majestic white stag fawn, branching antlers with little water droplets dripping from the tips, soft blue spots | white shell with antler and water-drop pattern | glowing silver antlers, flowing waterfall streams from the antlers |
+| `gullinbursti` | 古林博斯帝 | 🐗 | Gullinbursti, cute golden boar piglet with glowing golden bristles | shining golden bristle-textured shell | golden bristles lighting the night, Viking gold harness |
+| `freyjacats` | 芙蕾雅的貓 | 🐈 | Freyja's two fluffy forest cats as one character, one grey-blue and one cream, lynx-tufted ears | fluffy cream shell with two paw prints | Freyja's golden chariot harness, amber and gold sparkles |
+| `audhumla` | 奧德姆拉 | 🐄 | Auðumbla, the primordial cow as a cute calf, white with pale blue patches, licking a block of salt ice | icy white shell with pale blue spots | glacier ice and milky rivers of light |
+| `vidofnir` | 維德佛尼爾 | 🐓 | Víðópnir, golden rooster chick on the world tree, gleaming gold feathers | golden shell with a branch pattern | radiant golden feathers lighting the sky |
 
-### 新增候選:古生物
+### 新增候選:古生物(12 隻)
 
 恐龍常畫成綠色,這裡全部指定成別的顏色,不要改回綠色。
 
@@ -170,8 +194,12 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `mammoth` | 長毛象 | 🦣 | baby woolly mammoth, shaggy reddish-brown fur, small curled ivory tusks, fluffy ears | brown shaggy-textured shell with ice frost | gold tusk caps, ice-age snowstorm and frost crystals |
 | `smilodon` | 劍齒虎 | 🐯 | baby Smilodon, tawny fur, two long cute saber teeth, short tail | tawny shell with two fang marks | gold collar, amber ice-age energy |
 | `ammonite` | 菊石 | 🐚 | cute ammonite, spiral shell in pearly pink and gold, little squid face with tentacles peeking out | pearl spiral-patterned shell | glowing golden spiral, ancient sea bubbles |
+| `brachiosaurus` | 腕龍 | 🦕 | baby Brachiosaurus, long neck, soft sky-blue skin with cream spots | sky-blue shell with long-neck silhouette | towering cloud-high neck, gold armor bands |
+| `velociraptor` | 迅猛龍 | 🦖 | baby Velociraptor with fluffy feathers, orange and cream plumage, sickle claw | orange shell with claw-scratch marks | speed lines and gold feather armor |
+| `megalodon` | 巨齒鯊 | 🦈 | baby Megalodon, round chubby shark, steel-blue body, white belly, big toothy grin | steel-blue shell with a shark-tooth mark | giant ocean wave, gold fin armor |
+| `dodo` | 渡渡鳥 | 🐦 | dodo, round grey-blue bird, big hooked yellow beak, tiny wings, curly tail feathers | grey-blue shell with a dodo footprint | island sunrise and golden feather crown |
 
-### 新增候選:元素精靈
+### 新增候選:元素精靈(12 隻)
 
 每一隻都是「動物形的精靈」,和其他系一樣是動物。風元素常畫成綠色,這裡改成白色和天藍色。
 
@@ -185,6 +213,10 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `frost` | 冰精靈 | ❄️ | ice spirit, snow-white arctic fox, ice crystal antlers, pale blue eyes | icy translucent shell with snowflake pattern | ice crystal crown, snowstorm and glittering frost |
 | `lumen` | 光精靈 | ✨ | light spirit, fluffy golden-white owl chick, small halo above the head | glowing white-gold shell with a sun mark | radiant halo wings, beams of holy light |
 | `umbra` | 闇精靈 | 🌑 | dark spirit, sleek purple-black shadow cat, crescent moon marks, violet eyes, friendly | matte purple-black shell with a crescent moon | shadow cape, floating violet moons and stars |
+| `steel` | 鋼精靈 | 🛡️ | steel spirit, silver metallic hedgehog with shiny metal quills, gear-shaped pupils | silver metallic shell with gear pattern | steel armor, spinning gears and metal sparks |
+| `cosmo` | 星精靈 | 🌌 | star spirit, baby whale floating in the air, dark navy body full of galaxies and stars | galaxy shell | swirling galaxy and shooting stars |
+| `dream` | 夢精靈 | 💭 | dream spirit, pastel pink-and-lilac baby tapir (baku), sleepy eyes, floating on a small cloud | pastel cloud-patterned shell | floating dream bubbles and moon |
+| `venom` | 毒精靈 | 🐸 | poison spirit, cute violet poison dart frog with bright blue spots, friendly | violet shell with blue spots | bubbling violet potion mist |
 
 ### 新增候選:星座守護獸(12 隻)
 
@@ -205,7 +237,7 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `aquarius` | 水瓶座 | 🦦 | Aquarius sea otter, holding a small starry water jar pouring sparkling water, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Aquarius constellation in gold dots | a flowing starry water stream circle, zodiac constellation circle glowing behind |
 | `pisces` | 雙魚座 | 🐟 | Pisces two little koi-like fish, one coral-pink one sky-blue, linked by a ribbon of stars, as one character, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Pisces constellation in gold dots | two swirling starry water rings, zodiac constellation circle glowing behind |
 
-### 新增候選:花之精靈
+### 新增候選:花之精靈(12 隻)
 
 花一定有葉子,綠幕會把葉子挖掉,所以**這一系改用洋紅背景畫**:模板裡的 `#00FF00` 換成 `#FF00FF`、`no green or lime colors` 換成 `no magenta or fuchsia colors`,去背用 `--key ff00ff`。{LOOK} 裡也已經寫了 `no leaves`,最好連葉子都不要畫。粉紅色的花沒問題,只是不要畫成螢光洋紅。
 
@@ -219,8 +251,12 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `lotus` | 睡蓮鴨 | 🪷 | lotus duckling, white fluffy duckling sitting inside a pale pink lotus flower, no leaves | pale pink lotus-bud shaped egg | blooming lotus throne on rippling water, golden flower ornaments |
 | `hydrangea` | 繡球蝸牛 | 💠 | hydrangea snail, cute snail whose shell is a ball of blue and lilac hydrangea flowers, raindrops, no leaves | blue-lilac shell like a hydrangea ball | gentle rain sparkles and a rainbow, golden flower ornaments |
 | `plum` | 梅花鶴 | 🪶 | plum blossom crane chick, white feathers, red crown, a sprig of red-and-white plum blossoms, no leaves | white shell with red plum blossom pattern | plum blossoms and falling snowflakes, golden flower ornaments |
+| `tulip` | 鬱金香刺蝟 | 🌷 | tulip hedgehog, soft pink spines shaped like tulip petals, a red tulip on its back, no leaves | pink shell with tulip petals | tulip field of red pink and yellow, golden flower ornaments |
+| `lily` | 百合天鵝 | 🤍 | lily cygnet, white fluffy baby swan with a white lily on its head, no leaves | white shell with lily petal pattern | lily blossoms and a glowing lake, golden flower ornaments |
+| `dandelion` | 蒲公英小雞 | 🐥 | dandelion chick, round yellow chick with a fluffy white dandelion-seed puff on its head, no leaves | yellow shell with dandelion seed puffs | dandelion seeds floating in the wind, golden flower ornaments |
+| `morningglory` | 牽牛花蜂鳥 | 🐦 | morning glory hummingbird, violet and blue feathers (no green), a blue-violet morning glory flower hat, no leaves | blue-violet shell with morning glory pattern | morning glory blooms and dawn light, golden flower ornaments |
 
-### 新增候選:甜點精靈
+### 新增候選:甜點精靈(12 隻)
 
 抹茶、開心果這類綠色的甜點不要用。
 
@@ -234,7 +270,11 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `icecream` | 冰淇淋鹿 | 🍦 | ice cream fawn, pastel strawberry-and-vanilla fur, waffle-cone pattern on its legs, antlers like ice cream scoops | waffle-cone patterned shell with a scoop on top | swirling soft-serve and sparkly sugar crystals |
 | `chocolate` | 巧克力松鼠 | 🍫 | chocolate squirrel, cocoa-brown fur, white-chocolate belly, tail like a chocolate swirl | chocolate-brown shell with a chocolate bar grid | melting chocolate river and golden cocoa beans |
 | `bobatea` | 珍珠奶茶企鵝 | 🧋 | bubble milk tea penguin, milk-tea brown body, cream belly, black tapioca pearl buttons, little straw hat | milk-tea brown shell with black pearl dots | floating tapioca pearls and a giant boba cup throne |
+| `cupcake` | 杯子蛋糕小狗 | 🧁 | cupcake puppy, cream fur, pastel pink frosting swirl on its head, cupcake-liner pattern on its body, sprinkles | cupcake-liner shell with frosting top | giant frosting swirl and sprinkles rain |
+| `taiyaki` | 鯛魚燒 | 🐟 | taiyaki fish, golden-brown fish-shaped waffle character with red bean filling peeking out, cute face | golden-brown fish waffle-textured shell | floating taiyaki and warm steam |
+| `daifuku` | 草莓大福倉鼠 | 🍓 | strawberry daifuku hamster, soft white mochi-like body, a strawberry on its head, red bean pattern | white mochi shell with a strawberry | strawberry crown and soft mochi clouds |
+| `kakigori` | 刨冰北極熊 | 🍧 | shaved ice polar bear cub, fluffy white fur like shaved ice, strawberry syrup pink and blue syrup on its head | shaved ice shell with pink and blue syrup | snowflake ice crystals and summer sparkles |
 
-和台灣特有種一樣,每一系都是 8 隻(星座是 12 隻):十系共 84 種 × 4 階 = 336 張,可以一系一系做。**決定好要哪幾隻之後**,
+每一系都是 12 隻:十一系共 132 種 × 4 階 = 528 張,扣掉已經有的 32 張,還要畫 496 張,可以一系一系做。**決定好要哪幾隻之後**,
 系統要改的地方在 `js/01-constants.js`(`PET_SPECIES`、`STAGE_ICONS`)與
 `assets/pets/README.md` 的檔名表;圖還沒上傳的會自動先用 emoji 顯示。
