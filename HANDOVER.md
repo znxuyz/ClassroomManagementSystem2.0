@@ -28,6 +28,7 @@
 老師看過即時 3D 版之後的三個要求,加上一個順手修掉的 bug:
 
 1. **換風格 = 整間房間換一套**,不是換牆的顏色。全部在
+docs/守護獸生成prompt.md      守護獸插畫的 Midjourney prompt + 新增神話守護獸候選(12 種)
    `js/feature-petroom-themes.js`(`RoomThemes`),都用 canvas 畫,不載圖檔:
    | 風格 | 牆 / 地板 | 窗 / 窗外 | 燈 | 電腦桌 | 地毯 |
    |---|---|---|---|---|---|
