@@ -462,20 +462,23 @@ Object.assign(StudentApp, {
               : ''}
           </div>
         </div>
-        ${owned || waiting || soldOut || broke ? `
+        ${owned || waiting || soldOut ? `
         <button class="btn btn-accent btn-small" disabled>
-          ${owned ? '已擁有' : waiting ? (this.isAutoItem(item.id) ? '已兌換' : '處理中') : soldOut ? '已兌完'
-            : byPoint && byStar
+          ${owned ? '已擁有' : waiting ? (this.isAutoItem(item.id) ? '已兌換' : '處理中') : '已兌完'}
+        </button>` : broke ? `
+        <button class="btn btn-accent btn-small is-short"
+                onclick="StudentApp.buy('${item.id}','${byPoint ? 'point' : 'star'}')">
+          ${byPoint && byStar
               ? `還差 ${Math.min(item.price - env.points, item.starPrice - env.stars)}`
               : byStar ? `還差 ${item.starPrice - env.stars} ★`
                        : `還差 ${item.price - env.points} 點`}
         </button>` : `
         <div class="prize-pay">
-          ${byPoint ? `<button class="btn btn-accent btn-small" ${tooPoor ? 'disabled' : ''}
+          ${byPoint ? `<button class="btn btn-accent btn-small ${tooPoor ? 'is-short' : ''}"
                   onclick="StudentApp.buy('${item.id}','point')"
                   >${tooPoor ? `還差 ${item.price - env.points} 點`
                       : byStar ? `${item.price} 點` : '兌換'}</button>` : ''}
-          ${byStar ? `<button class="btn btn-small btn-star" ${tooFew ? 'disabled' : ''}
+          ${byStar ? `<button class="btn btn-small btn-star ${tooFew ? 'is-short' : ''}"
                   onclick="StudentApp.buy('${item.id}','star')"
                   >${tooFew ? `還差 ${item.starPrice} ★` : `★ ${item.starPrice}`}</button>` : ''}
         </div>`}
@@ -586,7 +589,7 @@ Object.assign(StudentApp, {
       .filter(p => !kind || this.SHOP_KIND(p.itemId) === kind)
       /* 家具、房間風格、技能果實換了就直接能用,不必看紀錄;
          只有「沒成立」(點數其實不夠)要讓學生知道為什麼沒拿到 */
-      .filter(p => !['shopRoom', 'shopFruit'].includes(this.SHOP_KIND(p.itemId)) || p.status === 'rejected')
+      .filter(p => !['room', 'fruit'].includes(this.SHOP_KIND(p.itemId)) || p.status === 'rejected')
       .filter(p => p.status !== 'pending' || this.isAutoItem(p.itemId))
       .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
       .slice(0, 10);
@@ -633,6 +636,16 @@ Object.assign(StudentApp, {
     const cost = cur === 'star' ? Number(item.starPrice) : Number(item.price);
     const unit = cur === 'star' ? '★' : '點';
     if (cur === 'star' && !(cost > 0)) { toast('這項獎品不能用星星換'); return; }
+
+    /* 不夠就直接跳框說清楚,不送出申請(以前按鈕是灰的、按了沒反應) */
+    const have = cur === 'star'
+      ? Math.max(0, this.myStars() - this.pendingCost('star'))
+      : Math.max(0, (this.student ? this.student.currentPoints : 0) - this.pendingCost('point'));
+    if (cost > have) {
+      alert(`${cur === 'star' ? '星星' : '點數'}不夠喔!\n\n「${item.name}」要 ${cost} ${unit},` +
+            `你現在有 ${have} ${unit},還差 ${cost - have} ${unit}。`);
+      return;
+    }
 
     const fruit = SkillEngine.skillOfFruit(item.id);
     if (fruit && SkillEngine.owns(this.student, fruit.id)) {

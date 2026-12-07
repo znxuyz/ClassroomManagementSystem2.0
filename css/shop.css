@@ -824,3 +824,7 @@
 }
 
 .shop-subtitle span { font-weight: 500; color: var(--ink-muted); font-size: 11px; }
+
+/* 點數/星星不夠:看起來是灰的,但按得下去 —— 按了會跳框說還差多少 */
+.btn.is-short { opacity: .55; filter: saturate(.4); }
+.btn.is-short:hover { opacity: .7; }

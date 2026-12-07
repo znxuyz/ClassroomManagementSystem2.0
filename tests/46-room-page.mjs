@@ -361,11 +361,26 @@ ok('家具裝飾那一頁只有家具與風格,沒有果實',
 ok('技能果實那一頁只有果實,沒有家具',
    /技能果實/.test(sh.fruitPage) && !/睡墊/.test(sh.fruitPage));
 ok('**家具不用等老師**:送出的那一刻就算擁有', sh.bedCard === '已擁有', sh.bedCard);
-ok('兌換紀錄寫「兌換成功」,不是「等老師確認」', /兌換成功/.test(sh.record) && !/老師確認|等老師發放/.test(sh.record));
+ok('家具不列兌換紀錄(換了就能用,老師說不用看紀錄)', !/我的兌換紀錄/.test(sh.record) && !/老師確認|等老師發放/.test(sh.record));
 ok('剛換到的家具馬上出現在擺設清單、擺得進房間', /睡墊/.test(sh.tray) && sh.canPlace === true);
 const shopJs = readFileSync(new URL('../js/feature-shop.js', import.meta.url), 'utf8');
 ok('老師那一端把家具、房間風格當成自動發放(不進待發放清單)',
    /function isSystemShopItem[\s\S]{0,400}RoomShop\.isRoomThing/.test(shopJs));
+
+/* ---------- 點數不夠:用真的滑鼠按那顆灰按鈕,要跳框說還差多少 ---------- */
+await f().evaluate(() => {
+  StudentApp.myPurchases = [];
+  StudentApp.student.currentPoints = 0;
+  StudentApp.setTab('shopFruit');
+});
+await page.waitForTimeout(300);
+let dlg = '';
+page.once('dialog', d => { dlg = d.message(); d.dismiss(); });
+const shortBtn = f().locator('.prize-card button.is-short').first();
+const hasShort = await shortBtn.count();
+if (hasShort) { await shortBtn.click(); await page.waitForTimeout(400); }
+ok('點數不夠按下去會跳框說「不夠、還差多少」', hasShort > 0 && /不夠/.test(dlg) && /還差/.test(dlg), dlg || '沒有跳框');
+await f().evaluate(() => StudentApp.setTab('pet'));
 
 /* ---------- 左邊那條選單旁邊沒有灰色的底 ----------
    這條是會捲動的;卡片有陰影的話,陰影被捲動框切成一塊方方的灰底 */
