@@ -898,3 +898,11 @@ a:hover { color: var(--forest-light); }
 
 .stage-dist-row.is-zero { opacity: .45; }
 .stage-dist-row.is-zero .stage-dist-track { height: 4px; }
+
+/* 技能果實兌換統計(老師端兌換紀錄頁最下面) */
+.fruit-stats { display: grid; gap: 8px; padding: 4px 0 8px; }
+.fruit-stat-row { display: grid; grid-template-columns: minmax(96px, 9em) 1fr 3em; align-items: center; gap: 10px; }
+.fruit-stat-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fruit-stat-bar { height: 10px; border-radius: 5px; background: var(--paper-shadow); overflow: hidden; }
+.fruit-stat-bar > span { display: block; height: 100%; border-radius: 5px; background: var(--forest); }
+.fruit-stat-n { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-muted); }

@@ -584,6 +584,9 @@ Object.assign(StudentApp, {
   renderMyPurchases(kind) {
     const list = (this.myPurchases || [])
       .filter(p => !kind || this.SHOP_KIND(p.itemId) === kind)
+      /* 家具、房間風格、技能果實換了就直接能用,不必看紀錄;
+         只有「沒成立」(點數其實不夠)要讓學生知道為什麼沒拿到 */
+      .filter(p => !['shopRoom', 'shopFruit'].includes(this.SHOP_KIND(p.itemId)) || p.status === 'rejected')
       .filter(p => p.status !== 'pending' || this.isAutoItem(p.itemId))
       .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
       .slice(0, 10);

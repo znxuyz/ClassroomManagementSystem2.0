@@ -576,9 +576,14 @@ function renderPurchaseList() {
     return;
   }
 
-  const waiting = PurchaseWatch.all.filter(p => p.status === 'paid')
+  /* 家具、房間風格、技能果實是系統自動發的,老師不必一筆一筆看;
+     果實只看「哪一顆換得多」的統計(fruitStatsHtml) */
+  const isAutoKind = id => SkillEngine.isFruit(id)
+    || (typeof RoomShop !== 'undefined' && RoomShop.isRoomThing(id));
+  const shown = PurchaseWatch.all.filter(p => !isAutoKind(p.itemId));
+  const waiting = shown.filter(p => p.status === 'paid')
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const done = PurchaseWatch.all.filter(p => p.status !== 'paid' && p.status !== 'pending')
+  const done = shown.filter(p => p.status !== 'paid' && p.status !== 'pending')
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
     .slice(0, 30);
 
@@ -613,8 +618,49 @@ function renderPurchaseList() {
     ${done.length > 0 ? `
       <div class="purchase-section-title" style="margin-top:24px;">最近紀錄</div>
       ${done.map(p => row(p, false)).join('')}` : ''}
+
+    ${FruitStats.html()}
   `;
+  FruitStats.load();
 }
+
+/* 技能果實兌換統計:進這一頁時讀一次(整頁重新整理才會再讀),
+   只讀果實的兌換單,不訂閱 */
+const FruitStats = {
+  counts: null, loading: false,
+  async load() {
+    if (this.counts || this.loading || !isCloudMode()) return;
+    const fruits = state.shopItems.filter(i => SkillEngine.isFruit(i.id));
+    if (!fruits.length) return;
+    this.loading = true;
+    try {
+      this.counts = await Cloud.countPurchasesByItem(state.classId, fruits.map(f => f.id));
+    } catch (e) {
+      console.warn('[果實統計] 讀取失敗:', e.message);
+      this.counts = {};
+    }
+    this.loading = false;
+    renderPurchaseList();
+  },
+  html() {
+    const fruits = state.shopItems.filter(i => SkillEngine.isFruit(i.id));
+    if (!fruits.length) return '';
+    if (!this.counts) return `<div class="purchase-section-title" style="margin-top:24px;">技能果實兌換統計</div>
+      <div class="empty-state" style="padding:20px;">讀取中…</div>`;
+    const rows = fruits.map(f => ({ f, n: this.counts[f.id] || 0 })).sort((a, b) => b.n - a.n);
+    const max = Math.max(1, ...rows.map(r => r.n));
+    return `
+      <div class="purchase-section-title" style="margin-top:24px;">技能果實兌換統計(這學期)</div>
+      <div class="fruit-stats">
+        ${rows.map(({ f, n }) => `
+          <div class="fruit-stat-row">
+            <span class="fruit-stat-name">${escapeHtml(f.icon || '🍎')} ${escapeHtml(f.name)}</span>
+            <span class="fruit-stat-bar"><span style="width:${Math.round(n / max * 100)}%"></span></span>
+            <span class="fruit-stat-n">${n}</span>
+          </div>`).join('')}
+      </div>`;
+  }
+};
 
 /* 進入商店分頁時的總渲染 */
 function renderShopView() {

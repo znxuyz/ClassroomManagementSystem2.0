@@ -19,7 +19,7 @@
 - Firebase compat SDK(走 CDN),部署在 GitHub Pages:
   `znxuyz.github.io/ClassroomManagementSystem2.0/`
 - repo:`znxuyz/ClassroomManagementSystem2.0`(舊名 `znxuyz/class`,GitHub 會轉址)。
-- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261207a`)。
+- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261207b`)。
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
 
@@ -33,6 +33,10 @@
 - **3D 房間省電畫質**(`PetRoom.setLowQuality` / `watchSpeed`):進房間後量速度,
   平均一幀超過 45 毫秒就關影子、像素比降到 1,記在 localStorage `petroom-low`,
   之後一進來就是省電畫質。還沒有手動切回高畫質的按鈕(清 localStorage 才會回來)。
+- **家具、房間風格、技能果實不列兌換紀錄**(老師說不需要):老師端兌換頁只列實體獎品
+  (含改名卡);最下面是「技能果實兌換統計」長條(`FruitStats`,進頁時 `get()` 一次,
+  `Cloud.countPurchasesByItem`)。學生端這兩類只顯示「未成立」的(點數不夠時要知道原因)。
+  兌換單本身照樣寫 —— 扣點靠它,不能省。
 
 ## 1.4 最新:房間風格整套換裝、兌換分類、免確認(2026-12-03)
 

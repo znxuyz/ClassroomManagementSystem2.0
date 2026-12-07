@@ -628,6 +628,18 @@ const Cloud = {
     return () => { u1(); u2(); };
   },
 
+  /* 每一種商品成立過幾次(老師看果實統計用)。itemIds 最多 30 個(Firestore 的 in 上限) */
+  async countPurchasesByItem(classId, itemIds) {
+    const snap = await this.db.collection('classes').doc(classId)
+      .collection('purchases').where('itemId', 'in', itemIds.slice(0, 30)).get();
+    const out = {};
+    snap.docs.forEach(d => {
+      const p = d.data();
+      if (p.status === 'delivered' || p.status === 'paid') out[p.itemId] = (out[p.itemId] || 0) + 1;
+    });
+    return out;
+  },
+
   watchMyPurchases(classId, uid, cb) {
     return this.db.collection('classes').doc(classId)
       .collection('purchases').where('uid', '==', uid)
