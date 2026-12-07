@@ -186,6 +186,55 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `lumen` | 光精靈 | ✨ | light spirit, fluffy golden-white owl chick, small halo above the head | glowing white-gold shell with a sun mark | radiant halo wings, beams of holy light |
 | `umbra` | 闇精靈 | 🌑 | dark spirit, sleek purple-black shadow cat, crescent moon marks, violet eyes, friendly | matte purple-black shell with a crescent moon | shadow cape, floating violet moons and stars |
 
-和台灣特有種一樣,每一系都是 8 隻:七系共 56 種 × 4 階 = 224 張,可以一系一系做。**決定好要哪幾隻之後**,
+### 新增候選:星座守護獸(12 隻)
+
+12 個星座全做,所以這一系是 12 隻。雙子、處女、天秤、射手、水瓶本來是人或物品,這裡都改成動物。
+
+| 代號 | 名稱 | emoji | {LOOK} | {EGG} | {GUARDIAN} |
+|---|---|---|---|---|---|
+| `aries` | 牡羊座 | 🐏 | Aries lamb, fluffy cream wool, golden curly horns, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Aries constellation in gold dots | gold ram-horn spirals, zodiac constellation circle glowing behind |
+| `taurus` | 金牛座 | 🐂 | Taurus calf, soft white-and-lilac coat, small gold horns, flower-shaped nose ring of stars, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Taurus constellation in gold dots | a gold bull-horn crown, zodiac constellation circle glowing behind |
+| `gemini` | 雙子座 | 🐱 | Gemini twin kittens hugging as one character, one silver-white and one gold, mirrored poses, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Gemini constellation in gold dots | twin star halos, zodiac constellation circle glowing behind |
+| `cancer` | 巨蟹座 | 🦀 | Cancer crab, pearly coral-pink shell, big round eyes on stalks, small claws, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Cancer constellation in gold dots | a silver moon-shell armor, zodiac constellation circle glowing behind |
+| `leo` | 獅子座 | 🦁 | Leo lion cub, golden fur, fluffy sun-like mane, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Leo constellation in gold dots | a radiant sun-gold mane crown, zodiac constellation circle glowing behind |
+| `virgo` | 處女座 | 🕊️ | Virgo white dove, soft white feathers, a little crown of golden wheat, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Virgo constellation in gold dots | golden wheat-ear wings, zodiac constellation circle glowing behind |
+| `libra` | 天秤座 | 🦉 | Libra snowy owl, round fluffy white body, a tiny golden balance-scale pendant, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Libra constellation in gold dots | floating golden balance scales, zodiac constellation circle glowing behind |
+| `scorpio` | 天蠍座 | 🦂 | Scorpio as a cute round scorpion, glossy deep-violet shell, heart-shaped tail tip, friendly, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Scorpio constellation in gold dots | a ruby star heart and violet star trail, zodiac constellation circle glowing behind |
+| `sagittarius` | 射手座 | 🐴 | Sagittarius foal, chestnut pony with a tiny star bow and arrow quiver on its back, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Sagittarius constellation in gold dots | a gold star bow shooting a comet arrow, zodiac constellation circle glowing behind |
+| `capricorn` | 摩羯座 | 🐐 | Capricorn sea-goat, goat front with small curled horns and a curled fish tail, steel-blue and silver, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Capricorn constellation in gold dots | a sea-foam and starlight crown, zodiac constellation circle glowing behind |
+| `aquarius` | 水瓶座 | 🦦 | Aquarius sea otter, holding a small starry water jar pouring sparkling water, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Aquarius constellation in gold dots | a flowing starry water stream circle, zodiac constellation circle glowing behind |
+| `pisces` | 雙魚座 | 🐟 | Pisces two little koi-like fish, one coral-pink one sky-blue, linked by a ribbon of stars, as one character, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body | navy shell with the Pisces constellation in gold dots | two swirling starry water rings, zodiac constellation circle glowing behind |
+
+### 新增候選:花之精靈
+
+花一定有葉子,綠幕會把葉子挖掉,所以**這一系改用洋紅背景畫**:模板裡的 `#00FF00` 換成 `#FF00FF`、`no green or lime colors` 換成 `no magenta or fuchsia colors`,去背用 `--key ff00ff`。{LOOK} 裡也已經寫了 `no leaves`,最好連葉子都不要畫。粉紅色的花沒問題,只是不要畫成螢光洋紅。
+
+| 代號 | 名稱 | emoji | {LOOK} | {EGG} | {GUARDIAN} |
+|---|---|---|---|---|---|
+| `blossom` | 櫻花兔 | 🌸 | cherry blossom bunny, white fur with pale pink ears, a crown of pink cherry blossoms, petals on its tail, no leaves | pale pink shell with cherry blossom petals | pink cherry blossom storm, golden flower ornaments |
+| `bellflower` | 桔梗貓 | 🪻 | bellflower kitten, lilac-blue fur, star-shaped violet-blue bellflowers as ear decorations, no leaves | lilac shell with a star-shaped bellflower | floating bellflower lanterns, golden flower ornaments |
+| `sunflower` | 向日葵倉鼠 | 🌻 | sunflower hamster, golden-orange fur, a sunflower blossom on its head, round cheeks full of seeds, no leaves | yellow shell with sunflower petal pattern | giant sunflower halo and warm sunshine, golden flower ornaments |
+| `lavender` | 薰衣草羊 | 💜 | lavender lamb, fluffy pale purple wool, sprigs of lavender flowers tucked in the wool, no leaves | pale purple shell with lavender sprig pattern | drifting lavender petals and soft purple mist, golden flower ornaments |
+| `rose` | 玫瑰狐 | 🌹 | rose fox, soft pastel pink fur, a pink rose behind one ear, tail tip like rose petals, no leaves | soft pink shell with a rose spiral | swirling rose petals and a rose-gold tiara, golden flower ornaments |
+| `lotus` | 睡蓮鴨 | 🪷 | lotus duckling, white fluffy duckling sitting inside a pale pink lotus flower, no leaves | pale pink lotus-bud shaped egg | blooming lotus throne on rippling water, golden flower ornaments |
+| `hydrangea` | 繡球蝸牛 | 💠 | hydrangea snail, cute snail whose shell is a ball of blue and lilac hydrangea flowers, raindrops, no leaves | blue-lilac shell like a hydrangea ball | gentle rain sparkles and a rainbow, golden flower ornaments |
+| `plum` | 梅花鶴 | 🪶 | plum blossom crane chick, white feathers, red crown, a sprig of red-and-white plum blossoms, no leaves | white shell with red plum blossom pattern | plum blossoms and falling snowflakes, golden flower ornaments |
+
+### 新增候選:甜點精靈
+
+抹茶、開心果這類綠色的甜點不要用。
+
+| 代號 | 名稱 | emoji | {LOOK} | {EGG} | {GUARDIAN} |
+|---|---|---|---|---|---|
+| `macaron` | 馬卡龍兔 | 🐰 | macaron bunny, pastel pink and lavender body like stacked macarons, cream filling stripe, tiny bow | pastel pink macaron-textured shell | floating rainbow macarons and sugar sparkles |
+| `shortcake` | 草莓蛋糕貓 | 🍰 | strawberry shortcake kitten, cream-white fur like whipped cream, a strawberry on its head, pink sponge-cake stripes | cream shell with strawberry slices | a giant strawberry crown and whipped-cream swirls |
+| `pudding` | 布丁熊 | 🍮 | custard pudding bear cub, wobbly golden-yellow body, caramel-brown top like caramel sauce, a cherry on its head | golden shell with caramel drips | caramel waterfall and a cherry crown |
+| `marshmallow` | 棉花糖羊 | ☁️ | marshmallow lamb, puffy soft pink-and-white marshmallow wool, toasted light-brown hooves | puffy white shell like a marshmallow | floating marshmallow clouds and pastel stars |
+| `donut` | 甜甜圈狐 | 🍩 | donut fox, golden fur, a pink-frosted donut ring as a collar with rainbow sprinkles | pink frosted shell with rainbow sprinkles | orbiting donuts and sprinkle confetti |
+| `icecream` | 冰淇淋鹿 | 🍦 | ice cream fawn, pastel strawberry-and-vanilla fur, waffle-cone pattern on its legs, antlers like ice cream scoops | waffle-cone patterned shell with a scoop on top | swirling soft-serve and sparkly sugar crystals |
+| `chocolate` | 巧克力松鼠 | 🍫 | chocolate squirrel, cocoa-brown fur, white-chocolate belly, tail like a chocolate swirl | chocolate-brown shell with a chocolate bar grid | melting chocolate river and golden cocoa beans |
+| `bobatea` | 珍珠奶茶企鵝 | 🧋 | bubble milk tea penguin, milk-tea brown body, cream belly, black tapioca pearl buttons, little straw hat | milk-tea brown shell with black pearl dots | floating tapioca pearls and a giant boba cup throne |
+
+和台灣特有種一樣,每一系都是 8 隻(星座是 12 隻):十系共 84 種 × 4 階 = 336 張,可以一系一系做。**決定好要哪幾隻之後**,
 系統要改的地方在 `js/01-constants.js`(`PET_SPECIES`、`STAGE_ICONS`)與
 `assets/pets/README.md` 的檔名表;圖還沒上傳的會自動先用 emoji 顯示。
