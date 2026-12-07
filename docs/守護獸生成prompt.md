@@ -95,6 +95,10 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `fenghuang` | 鳳凰 | 🐦 | Chinese fenghuang phoenix chick, crimson and gold plumage, three-feather crest, long tail feathers with orange and violet eye-spots | red lacquer shell with gold flame-feather pattern | golden feather crown, rising sunfire wings |
 | `pixiu` | 貔貅 | 🦁 | Chinese pixiu, plump lion-like body, two small curled horns, curly mane, stubby wings on the back, round belly, deep indigo fur with gold accents | black shell with a gold ancient-coin pattern | gold coins orbiting around it, gold chest armor |
 | `ninetail` | 九尾狐 | 🦊 | Chinese nine-tailed fox, snow-white fur with pink-violet tips, fluffy tails (baby: 3 tails, adult: 6 tails, guardian: 9 tails) | pearl-white shell with violet fox-fire pattern | nine fanned-out tails, floating blue-violet foxfire orbs |
+| `baize` | 白澤 | 🦁 | Chinese baize, wise white lion-goat creature, two curled pale-gold horns, flowing white mane, a small third-eye mark on the forehead, gentle scholarly look | white jade-like shell with a gold eye-shaped mark | floating ancient bamboo scrolls, golden wisdom light |
+| `xiezhi` | 獬豸 | 🐐 | Chinese xiezhi, goat-like beast of justice, single straight horn, dark blue fur, cream beard and belly, determined eyes | dark blue shell with a gold single-horn emblem | golden judge's breastplate, shining horn, scales-of-justice light |
+| `nian` | 年獸 | 🧧 | Chinese Nian beast, round red lion-like body, single short horn, fluffy golden mane, big toothy grin, not scary | red shell with gold paper-cut pattern | gold Lunar New Year ornaments, red lanterns and firecracker sparkles |
+| `xuanwu` | 玄武 | 🐢 | Chinese xuanwu, small black-tortoise with a dark navy shell carved with gold patterns, a little friendly blue snake coiled around the shell | dark navy shell with a gold hexagon tortoise-shell pattern | golden shell armor, swirling dark-blue water and rune circle |
 
 ### 新增候選:希臘神話
 
@@ -104,6 +108,10 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `cerberus` | 地獄三頭犬 | 🐶 | Cerberus as a friendly puppy with three heads (one happy, one sleepy, one curious), charcoal-grey fur, purple eyes, studded collar, not scary | obsidian-black shell with three small purple flame marks | small bronze Greek helmets on all three heads, violet spirit flames |
 | `griffin` | 獅鷲 | 🦅 | Griffin, eagle head and wings with golden-brown feathers, lion body with sandy fur, white feathered chest | golden-brown shell with a Greek meander key band | bronze Greek armor, golden sun-ray energy |
 | `hippocampus` | 海馬駒 | 🐴 | Hippocampus, pony front half with fin-shaped mane, curled fish tail with deep-blue scales, coral-pink fins | pearlescent blue shell with a wave pattern | Poseidon trident emblem, swirling water and bubbles |
+| `chimera` | 奇美拉 | 🦁 | Chimera, cute lion cub body with orange mane, a tiny goat head on its back, a small purple snake as its tail, all three friendly | orange shell with three small marks (lion, goat, snake) | bronze Greek armor, three-colored flame aura (orange, white, purple) |
+| `sphinx` | 斯芬克斯 | 🐱 | Sphinx as a sandy lion-cat with eagle wings, blue-and-gold striped headdress, calm clever eyes | sandy gold shell with a blue riddle-glyph band | golden headdress and collar, floating riddle runes, desert sun glow |
+| `hydra` | 九頭蛇 | 🐍 | Hydra as a cute round-bodied water serpent with several small heads (baby: 2, adult: 3, guardian: 5), deep violet-blue scales | violet shell with a ripple pattern | bronze crowns on each head, swirling lake water |
+| `goldenram` | 金羊 | 🐏 | Chrysomallos the golden ram, fluffy shimmering golden fleece, curled horns, small white feathered wings | shimmering gold fleece-textured shell | Greek laurel crown, radiant golden fleece light |
 
 ### 新增候選:歐美神話/傳說
 
@@ -113,7 +121,11 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `dragon` | 西方龍 | 🐉 | European dragon, red scales, cream belly plates, bat-like wings, two small horns | crimson shell with a dark red scale texture | gold-trimmed knight armor, fire breath |
 | `kraken` | 克拉肯 | 🐙 | Kraken as a cute round octopus, deep violet skin, pink suckers, eight curly tentacles | deep-sea indigo shell with glowing blue dots | gold anchor emblem, swirling ocean whirlpool |
 | `jackalope` | 鹿角兔 | 🐇 | Jackalope, fluffy tan rabbit with small antelope antlers, white cotton tail | sandy shell with an antler-branch pattern | glowing silver antlers, moonlight and stardust |
+| `nessie` | 尼斯水怪 | 🦕 | Loch Ness monster, cute plesiosaur with long neck, dusty blue-grey skin, lighter belly, little flippers | misty blue-grey shell with lake ripple lines | tartan sash with gold brooch, swirling misty lake water |
+| `carbuncle` | 卡邦克爾 | 💎 | Carbuncle, small fox-squirrel creature with lavender-cream fur, long fluffy tail, a bright red gem on its forehead | cream shell with a red gem set in the middle | the forehead gem glowing, ruby light and floating crystal shards |
+| `bigfoot` | 大腳怪 | 🦍 | Bigfoot (Sasquatch), shaggy brown fur, huge furry feet, gentle shy smile, empty hands | brown shell with a giant footprint mark | gold leaf-shaped (not green) forest ornaments, autumn leaves swirling in orange and gold |
+| `cockatrice` | 雞蛇 | 🐓 | Cockatrice, rooster chick with red comb, orange-gold feathers, small bat-like wings, curly purple serpent tail | orange shell with a red comb crest pattern | knight crest helmet, sunrise light and feather sparks |
 
-候選共 12 種 × 4 階 = 48 張,可以挑一部分先做。**決定好要哪幾隻之後**,
+和台灣特有種一樣,每一系都是 8 隻:三系共 24 種 × 4 階 = 96 張,可以一系一系做。**決定好要哪幾隻之後**,
 系統要改的地方在 `js/01-constants.js`(`PET_SPECIES`、`STAGE_ICONS`)與
 `assets/pets/README.md` 的檔名表;圖還沒上傳的會自動先用 emoji 顯示。
