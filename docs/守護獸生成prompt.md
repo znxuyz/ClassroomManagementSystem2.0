@@ -143,6 +143,49 @@ The legendary guardian form of the {NAME}, {LOOK}, {GUARDIAN}, glowing golden or
 | `yith` | 伊斯人 | 🐚 | Great Race of Yith as a cute friendly cone-shaped creature, cream ridged cone body, two little claw arms, one stalk with a big round eye, a small trumpet-flower tail stalk, not scary | cream cone-striped shell | floating golden clocks and time-spiral runes |
 | `ulthar` | 烏撒之貓 | 🐈 | Cat of Ulthar, mysterious elegant black cat with a white star on the chest, glowing amber eyes, cute and friendly | black shell with a white star and moon pattern | moonlit dreamlands aura, floating star lanterns, silver collar with a moonstone |
 
-和台灣特有種一樣,每一系都是 8 隻:四系共 32 種 × 4 階 = 128 張,可以一系一系做。**決定好要哪幾隻之後**,
+### 新增候選:北歐神話
+
+| 代號 | 名稱 | emoji | {LOOK} | {EGG} | {GUARDIAN} |
+|---|---|---|---|---|---|
+| `fenrir` | 芬里爾 | 🐺 | Fenrir as a fluffy wolf pup, silver-grey fur, icy blue eyes, a broken rune-chain bracelet on one paw | silver-grey shell with a Norse rune band | Viking gold armor with knotwork, icy blue rune energy |
+| `sleipnir` | 斯雷普尼爾 | 🐴 | Sleipnir, Odin's pony with eight short legs, dapple-grey coat, braided white mane with gold beads | dapple-grey shell with an eight-spoke rune wheel | gold Viking barding, storm-cloud and lightning speed lines |
+| `jormungandr` | 耶夢加得 | 🐍 | Jörmungandr as a cute sea serpent, deep blue scales, light-blue belly, small fin crest, coiled into a ring biting its own tail playfully | deep blue shell with a serpent-ring pattern | gold knotwork crown, giant ocean wave ring around it |
+| `ratatoskr` | 拉塔托斯克 | 🐿️ | Ratatoskr, energetic red squirrel, huge fluffy tail, a tiny rune scroll satchel, mischievous grin | red-brown shell with a tiny acorn and branch pattern | glowing golden world-tree branch emblem (not green), message runes flying around |
+| `huginn` | 胡金與穆寧 | 🐦‍⬛ | Huginn and Muninn as two tiny chubby black ravens sitting side by side as one character, glossy blue-black feathers, one wears a gold thought rune, one a memory rune | glossy black shell with two gold rune marks | gold Viking helmets, swirling rune circle and silver light |
+| `tanngrisnir` | 索爾的山羊 | 🐐 | Thor's goat, fluffy white goat kid, curled bronze horns, a tiny hammer pendant | white shell with a small hammer emblem | Thor-style winged helmet, crackling blue lightning |
+| `nidhogg` | 尼德霍格 | 🐉 | Níðhöggr as a cute dark dragon, deep purple scales, small curved horns, bat wings, gnawing a root playfully, not scary | dark purple shell with a root pattern | gold knotwork armor, purple underworld mist |
+| `eikthyrnir` | 埃克休尼爾 | 🦌 | Eikþyrnir, majestic white stag fawn, branching antlers with little water droplets dripping from the tips, soft blue spots | white shell with antler and water-drop pattern | glowing silver antlers, flowing waterfall streams from the antlers |
+
+### 新增候選:古生物
+
+恐龍常畫成綠色,這裡全部指定成別的顏色,不要改回綠色。
+
+| 代號 | 名稱 | emoji | {LOOK} | {EGG} | {GUARDIAN} |
+|---|---|---|---|---|---|
+| `trex` | 暴龍 | 🦖 | baby Tyrannosaurus rex, orange-red with darker stripes, cream belly, tiny arms, big head, toothy happy grin | orange shell with a dinosaur footprint | gold armored plates, volcanic fire and roaring shockwave |
+| `triceratops` | 三角龍 | 🦕 | baby Triceratops, sky-blue skin, cream frill with pink spots, three short horns | sky-blue shell with frill-shaped crest | gold-rimmed frill, ground-shaking dust and crystal shards |
+| `stegosaurus` | 劍龍 | 🦕 | baby Stegosaurus, lavender-purple skin, rows of pink and orange back plates, spiky tail | lavender shell with plate-ridge pattern | glowing back plates, gold tail spikes, energy pulse |
+| `pteranodon` | 無齒翼龍 | 🦅 | baby Pteranodon, coral-orange wings, long head crest, pale yellow belly | coral shell with a wing outline | gold crest ornament, sky wind streaks and clouds |
+| `ankylosaurus` | 甲龍 | 🛡️ | baby Ankylosaurus, sandy-brown armored back with round studs, club tail | sandy shell with armor stud pattern | gold armor shell, mighty tail club with rock shockwave |
+| `mammoth` | 長毛象 | 🦣 | baby woolly mammoth, shaggy reddish-brown fur, small curled ivory tusks, fluffy ears | brown shaggy-textured shell with ice frost | gold tusk caps, ice-age snowstorm and frost crystals |
+| `smilodon` | 劍齒虎 | 🐯 | baby Smilodon, tawny fur, two long cute saber teeth, short tail | tawny shell with two fang marks | gold collar, amber ice-age energy |
+| `ammonite` | 菊石 | 🐚 | cute ammonite, spiral shell in pearly pink and gold, little squid face with tentacles peeking out | pearl spiral-patterned shell | glowing golden spiral, ancient sea bubbles |
+
+### 新增候選:元素精靈
+
+每一隻都是「動物形的精靈」,和其他系一樣是動物。風元素常畫成綠色,這裡改成白色和天藍色。
+
+| 代號 | 名稱 | emoji | {LOOK} | {EGG} | {GUARDIAN} |
+|---|---|---|---|---|---|
+| `salamander` | 火精靈 | 🔥 | fire spirit salamander, orange-red lizard, flame-shaped mane and tail tip, warm yellow eyes | red-orange shell with a flame crest | blazing fire crown, swirling flame ring |
+| `undine` | 水精靈 | 💧 | water spirit, translucent blue water-jelly seal pup, fin ears, bubbles inside its body | clear blue water-drop shaped shell | pearl tiara, spiraling water streams |
+| `sylph` | 風精靈 | 🌬️ | wind spirit, fluffy white flying ferret, long cloud-like tail, sky-blue swirl markings | white shell with sky-blue swirl | feather-wing cape, whirlwind and floating feathers |
+| `gnome` | 土精靈 | 🪨 | earth spirit, small round rock armadillo, warm brown stone shell, glowing amber crystals on its back | brown stone shell with amber crystal | gold rock armor, rising crystal pillars |
+| `raiju` | 雷精靈 | ⚡ | thunder spirit, yellow-and-purple electric wolf pup, lightning-bolt tail | yellow shell with purple lightning cracks | crackling lightning mane, thunder clouds |
+| `frost` | 冰精靈 | ❄️ | ice spirit, snow-white arctic fox, ice crystal antlers, pale blue eyes | icy translucent shell with snowflake pattern | ice crystal crown, snowstorm and glittering frost |
+| `lumen` | 光精靈 | ✨ | light spirit, fluffy golden-white owl chick, small halo above the head | glowing white-gold shell with a sun mark | radiant halo wings, beams of holy light |
+| `umbra` | 闇精靈 | 🌑 | dark spirit, sleek purple-black shadow cat, crescent moon marks, violet eyes, friendly | matte purple-black shell with a crescent moon | shadow cape, floating violet moons and stars |
+
+和台灣特有種一樣,每一系都是 8 隻:七系共 56 種 × 4 階 = 224 張,可以一系一系做。**決定好要哪幾隻之後**,
 系統要改的地方在 `js/01-constants.js`(`PET_SPECIES`、`STAGE_ICONS`)與
 `assets/pets/README.md` 的檔名表;圖還沒上傳的會自動先用 emoji 顯示。
