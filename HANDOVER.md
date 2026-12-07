@@ -1,6 +1,6 @@
 # 交接:接手這個專案要知道的事
 
-> 給下一個聊天視窗。寫於 2026-12-02。
+> 給下一個聊天視窗。最後更新 2026-12-07。
 
 ## 0. 請遵守的事
 
@@ -8,7 +8,7 @@
 - 老師的話:「整個 github 專案都給你維護 你都直接推入更新就好」
   —— 直接 commit 並 push 到 `main`,不必每次問。
 - 改畫面之前先讀 `ui-design` skill;改完照它最後的清單跑測試。
-- 測試:`bash tests/run.sh`(50 套,約十幾分鐘)。**不要只跑單一套就說沒問題。**
+- 測試:`bash tests/run.sh`(49 套,約十幾分鐘)+ `bash tools/check-css-vars.sh`。**不要只跑單一套就說沒問題。**
 
 ## 1. 這是什麼
 
@@ -18,8 +18,8 @@
 - 純前端,沒有 build step。`index.html` 用 `<script>` 一支一支載。
 - Firebase compat SDK(走 CDN),部署在 GitHub Pages:
   `znxuyz.github.io/ClassroomManagementSystem2.0/`
-- repo 名字在 GitHub 上已改成 `ClassroomManagementSystem2.0`,
-  但 session 裡掛的 remote 仍是 `znxuyz/class`(同一個,push 得上去)。
+- repo:`znxuyz/ClassroomManagementSystem2.0`(舊名 `znxuyz/class`,GitHub 會轉址)。
+- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261203b`)。
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
 
@@ -148,6 +148,16 @@
   五個專案的建置步驟寫在文件裡,老師打算下學期再弄。
 - **領地戰資料**:老師說下學期重開新的,**不用搬資料**。
 - 老師還沒看過五種風格整套換裝的版本(1.4)。舊筆電跑不跑得動仍是最大的風險。
+- **守護獸擴充**:老師要把守護獸擴成十一系、每系 12 隻(台灣、中國、希臘、歐美、
+  克蘇魯、北歐、古生物、元素精靈、星座、花之精靈、甜點精靈)。prompt 全在
+  `docs/守護獸生成prompt.md`,老師用 Midjourney 畫,**一系一系**交原圖。
+  收到圖之後:`tools/clean-icon.py` 去背(綠幕;花之精靈是洋紅幕)→ 放 `assets/pets/`
+  → `js/01-constants.js` 加 `PET_SPECIES` / `STAGE_ICONS` → 更新 `assets/pets/README.md`
+  → 學生選守護獸的畫面可能要改成「先選系列再選物種」(132 種一頁放不下)。
+- **3D 守護獸**:目前房間裡守護獸還是 2D 圖。老師可能自己用 Meshy/Tripo 做 `.glb`。
+  收到後用 three.js GLTFLoader 接;注意 `file://` 讀不到外部檔,要轉成 base64 的 .js
+  (像 `assets/room/*-data.js` 那樣),每個模型壓在 1–2 MB 內。建模用圖的 prompt
+  在 `docs/3D建模用圖-prompt.md`(目前只寫了黑熊)。
 
 ## 5. 踩過的坑(不要再踩一次)
 
@@ -163,12 +173,18 @@
 ## 6. 檔案地圖(常動的)
 
 ```
-js/student/01-app.js      學生端主畫面、render()、房間頁
-js/student/02-tabs.js     NAV 分類與 tabState(誰看得到、掛幾)
-js/student/09-room-hud.js 左側選單 + 資訊卡 + 房間裡那台電腦
-js/feature-petroom.js     房間的互動(走路、擺設、守護獸)
-docs/守護獸生成prompt.md      守護獸插畫的 Midjourney prompt + 新增守護獸候選(台灣、神話、古生物、元素、星座、花、甜點,十一系各 12 隻)
+js/01-constants.js            守護獸物種、進化門檻、預設加分規則
+js/student/01-app.js          學生端主畫面、render()、房間頁
+js/student/02-tabs.js         NAV 分類與 tabState、兌換商店(家具/果實/獎品)
+js/student/09-room-hud.js     左側選單 + 資訊卡 + 房間裡那台電腦
+js/feature-petroom.js         房間的互動(走路、擺設、燈光、原木那一套家具)
 js/feature-petroom-themes.js  五種風格長什麼樣子(牆、窗、燈、書桌、地毯、每一件家具)
-js/blocks/                積木冒險(01 定義 / 02 直譯 / 03 判對錯 / 04 編輯器)
-tests/                    50 套,檔名就是在測什麼
+js/feature-shop.js            商店;家具/風格/果實免老師確認(isSystemShopItem)
+js/blocks/                    積木冒險(01 定義 / 02 直譯 / 03 判對錯 / 04 編輯器)
+assets/pets/                  守護獸插畫 {物種}-{egg|baby|adult|guardian}.png
+assets/room/                  家具與房間風格型錄(items-data.js / shells-data.js)
+docs/守護獸生成prompt.md      守護獸 Midjourney prompt + 十一系候選(各 12 隻)
+docs/3D建模用圖-prompt.md     給 image-to-3D 用的乾淨版圖
+firestore.rules               安全規則(改了要跑 tests/09-rules.mjs,用 emulator)
+tests/                        49 套,檔名就是在測什麼
 ```
