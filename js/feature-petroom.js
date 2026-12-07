@@ -252,12 +252,12 @@ const PetRoom = {
     r.outputEncoding = T.sRGBEncoding;
     r.toneMapping = T.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.05;
-    r.shadowMap.enabled = true;
     r.shadowMap.type = T.PCFSoftShadowMap;
-    /* 教室的筆電很舊:像素比壓在 1.5,畫面還是清楚,GPU 少畫一半 */
-    r.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
-    r.domElement.className = 'room-canvas';
+    /* 教室的筆電很舊:像素比壓在 1.5,畫面還是清楚,GPU 少畫一半。
+       之前在這台電腦量過太卡的話,一開始就用省電畫質(見 watchSpeed) */
     this.renderer = r;
+    this.setLowQuality(this.lowQuality || this.savedLow());
+    r.domElement.className = 'room-canvas';
 
     const scene = new T.Scene();
     this.scene = scene;
@@ -602,9 +602,42 @@ const PetRoom = {
       this.step(dt / 2);
       this.step(dt / 2);
       this.draw(t / 1000);
+      this.watchSpeed(t);
       this._raf = requestAnimationFrame(tick);
     };
     this._raf = requestAnimationFrame(tick);
+  },
+
+  /* ---------- 省電畫質 ----------
+     舊筆電跑不動時:關掉影子、像素比降到 1。進房間後量前幾秒的速度,
+     平均一幀超過 45 毫秒(不到 22 fps)就自動切過去,並記在這台電腦上,
+     下次一進來就是省電畫質。 */
+  lowQuality: false,
+  savedLow() {
+    try { return localStorage.getItem('petroom-low') === '1'; } catch (e) { return false; }
+  },
+  setLowQuality(on) {
+    this.lowQuality = !!on;
+    const r = this.renderer;
+    if (!r) return;
+    r.shadowMap.enabled = !on;
+    r.setPixelRatio(on ? 1 : Math.min(1.5, window.devicePixelRatio || 1));
+    /* 影子開關要讓材質重新編譯才會生效 */
+    if (this.scene) this.scene.traverse(o => {
+      const ms = o.material ? [].concat(o.material) : [];
+      ms.forEach(m => { m.needsUpdate = true; });
+    });
+    try { localStorage.setItem('petroom-low', on ? '1' : '0'); } catch (e) { /* 無痕模式 */ }
+  },
+  watchSpeed(t) {
+    if (this.lowQuality) return;
+    const w = this._speed || (this._speed = { n: 0, start: 0 });
+    w.n++;
+    if (w.n === 30) w.start = t;          // 前 30 幀在載貼圖,不算
+    if (w.n === 120) {
+      const avg = (t - w.start) / 90;
+      if (avg > 45 && document.visibilityState === 'visible') this.setLowQuality(true);
+    }
   },
 
   resize() {

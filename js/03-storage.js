@@ -268,6 +268,10 @@ function diagnoseSaveFailure(data) {
 ============================================ */
 
 let _cloudSaveTimer = null;
+/* 老師連點加分時,一次一次寫上去的話,每寫一次全班在線的學生都要讀一次名冊。
+   等 3 秒沒有新的變動再一起寫,連點十個人只算一次。
+   關分頁、切到別的分頁時會立刻寫(見下面的 beforeunload / visibilitychange)。 */
+const CLOUD_SAVE_DELAY = 3000;
 let _cloudSavePending = false;
 let _staleWarned = false;
 
@@ -299,7 +303,7 @@ function save() {
   updateSyncStatus('saving');
 
   clearTimeout(_cloudSaveTimer);
-  _cloudSaveTimer = setTimeout(flushCloudSave, 800);
+  _cloudSaveTimer = setTimeout(flushCloudSave, CLOUD_SAVE_DELAY);
 }
 
 /* ============================================

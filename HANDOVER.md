@@ -19,9 +19,20 @@
 - Firebase compat SDK(走 CDN),部署在 GitHub Pages:
   `znxuyz.github.io/ClassroomManagementSystem2.0/`
 - repo:`znxuyz/ClassroomManagementSystem2.0`(舊名 `znxuyz/class`,GitHub 會轉址)。
-- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261203b`)。
+- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261207a`)。
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
+
+## 1.3 最新:省讀寫、省電畫質(2026-12-07)
+
+- **老師存檔等 3 秒合併**(`CLOUD_SAVE_DELAY`,`js/03-storage.js`,原本 0.8 秒)。
+  每存一次公開名冊就重寫一次,全班在線學生各讀一次;連點加分現在只算一次。
+  切分頁/關分頁仍會立刻寫。
+- **老師端兌換紀錄不再整個集合一起訂**(`Cloud.watchPurchases`):
+  改成「pending/paid 全部」+「最近 40 筆」兩條監聽合併。畫面本來就只顯示最近 30 筆已處理的。
+- **3D 房間省電畫質**(`PetRoom.setLowQuality` / `watchSpeed`):進房間後量速度,
+  平均一幀超過 45 毫秒就關影子、像素比降到 1,記在 localStorage `petroom-low`,
+  之後一進來就是省電畫質。還沒有手動切回高畫質的按鈕(清 localStorage 才會回來)。
 
 ## 1.4 最新:房間風格整套換裝、兌換分類、免確認(2026-12-03)
 

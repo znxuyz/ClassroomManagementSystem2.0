@@ -607,12 +607,25 @@ const Cloud = {
       .collection('purchases').doc(purchaseId).update(patch);
   },
 
+  /* 老師端要的只有:還沒結算的、還沒發放的、最近處理完的幾筆。
+     以前整個集合一起訂,一學期下來幾千筆,每開一次商店就全部讀一遍 ——
+     家具、房間風格改成免確認之後,紀錄長得更快。
+     改成兩條:「pending / paid 全部」+「最近 40 筆」,合併後交出去。 */
   watchPurchases(classId, cb) {
-    return this.db.collection('classes').doc(classId)
-      .collection('purchases')
-      .onSnapshot(snap => {
-        cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      }, err => { Quota.note(err); console.warn('[Cloud] 兌換監聽中斷:', err.message); });
+    const col = this.db.collection('classes').doc(classId).collection('purchases');
+    let open = [], recent = [];
+    const emit = () => {
+      const map = new Map();
+      recent.concat(open).forEach(p => map.set(p.id, p));
+      cb([...map.values()]);
+    };
+    const onErr = err => { Quota.note(err); console.warn('[Cloud] 兌換監聽中斷:', err.message); };
+    const docs = snap => snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const u1 = col.where('status', 'in', ['pending', 'paid'])
+      .onSnapshot(snap => { open = docs(snap); emit(); }, onErr);
+    const u2 = col.orderBy('createdAt', 'desc').limit(40)
+      .onSnapshot(snap => { recent = docs(snap); emit(); }, onErr);
+    return () => { u1(); u2(); };
   },
 
   watchMyPurchases(classId, uid, cb) {
