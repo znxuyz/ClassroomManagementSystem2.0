@@ -728,6 +728,7 @@ function skillTableForHelp() {
 ============================================ */
 const HELP_GROUPS = {
   student: [
+    { key: 'news',   icon: '🆕', name: '版本更新', titles: ['版本更新', '意見回饋'] },
     { key: 'start',  icon: '🔑', name: '開始',   titles: ['怎麼進來'] },
     { key: 'points', icon: '✦',  name: '積分',   titles: ['積分怎麼拿', '守護獸的經驗怎麼來'] },
     { key: 'pet',    icon: '🐣', name: '守護獸', titles: ['我的守護獸', '守護獸技能'] },
@@ -739,6 +740,7 @@ const HELP_GROUPS = {
     { key: 'help',   icon: '?',  name: '問題',   titles: ['遇到問題'] }
   ],
   teacher: [
+    { key: 'news',   icon: '🆕', name: '版本更新', titles: ['版本更新', '意見回饋'] },
     { key: 'start',  icon: '🔑', name: '開始之前', titles: ['開始之前'] },
     { key: 'points', icon: '✦',  name: '積分規則', titles: ['積分怎麼拿', '守護獸的經驗怎麼來', '發放積分'] },
     { key: 'pet',    icon: '🐣', name: '守護獸技能', titles: ['守護獸技能'] },
@@ -755,7 +757,9 @@ const HELP_GROUPS = {
 };
 
 function renderHelpFull(which, rules) {
-  const all = [...helpRuleSections(rules), ...HELP[which]]
+  const news = typeof AppInfo !== 'undefined' ? AppInfo.helpSections(which) : [];
+  if (news.length) AppInfo.markSeen();
+  const all = [...news, ...helpRuleSections(rules), ...HELP[which]]
     .map(sec => ({ ...sec, items: sec.items.filter(Boolean) }))
     .filter(sec => sec.items.length > 0);
 

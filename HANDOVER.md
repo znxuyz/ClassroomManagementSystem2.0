@@ -19,9 +19,18 @@
 - Firebase compat SDK(走 CDN),部署在 GitHub Pages:
   `znxuyz.github.io/ClassroomManagementSystem2.0/`
 - repo:`znxuyz/ClassroomManagementSystem2.0`(舊名 `znxuyz/class`,GitHub 會轉址)。
-- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261208a`)。
+- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261208b`)。
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
+
+## 1.2 最新:版本更新、意見回饋、交件與設定說明(2026-12-08)
+
+- **版本資訊在 `js/00c-app-info.js`**:`APP_INFO.version/date` + `CHANGELOG`。
+  **每次推上新功能或修 bug,都要在 CHANGELOG 最上面加一筆**(寫法見 `docs/意見回饋表單.md` 最後)。
+  學生端、老師端「說明」第一類是「版本更新」;有新版本時學生的「說明」亮 1。
+- **意見回饋**:`APP_INFO.feedbackUrl` 填 Google 表單網址,學生左側選單最下面才會出現「💬 意見回饋」。
+  老師還沒給網址(目前是空的)。表單題目在 `docs/意見回饋表單.md`。
+- 新文件:`docs/3D模型交件說明.md`(老師要給什麼 3D 檔)、`docs/Firebase設定-新手版.md`。
 
 ## 1.3 最新:省讀寫、省電畫質(2026-12-07)
 
@@ -200,6 +209,10 @@ assets/pets/                  守護獸插畫 {物種}-{egg|baby|adult|guardian}
 assets/room/                  家具與房間風格型錄(items-data.js / shells-data.js)
 docs/守護獸生成prompt.md      守護獸 Midjourney prompt + 十一系候選(各 12 隻)
 docs/3D建模用圖-prompt.md     給 image-to-3D 用的乾淨版圖
+docs/3D模型交件說明.md        老師要交哪些 3D 檔、骨架怎麼分工
+docs/Firebase設定-新手版.md   Firebase 單專案 / 一班一專案,新手照做版
+docs/意見回饋表單.md          Google 表單題目、圖示 prompt、版本更新寫法
+js/00c-app-info.js            版本號、更新紀錄、意見回饋網址
 firestore.rules               安全規則(改了要跑 tests/09-rules.mjs,用 emulator)
 tests/                        49 套,檔名就是在測什麼
 ```

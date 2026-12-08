@@ -14,7 +14,7 @@ const lines = await page.evaluate(() => {
 
   ['student', 'teacher'].forEach(which => {
     const titles = new Set(
-      [...helpRuleSections(state.rules), ...HELP[which]].map(s => s.title));
+      [...AppInfo.helpSections(which), ...helpRuleSections(state.rules), ...HELP[which]].map(s => s.title));
     const grouped = HELP_GROUPS[which].flatMap(g => g.titles);
     const missing = grouped.filter(x => !titles.has(x));
     const orphan = [...titles].filter(x => !grouped.includes(x));
@@ -41,6 +41,20 @@ const lines = await page.evaluate(() => {
     t.ok(sub + ':點每個分類都會切到對應的、有內容的那一塊',
          empty.length === 0, empty.join('、'));
   });
+
+  /* 版本更新與意見回饋 */
+  const stu = AppInfo.helpSections('student').map(x => x.items.join('')).join('');
+  const tea = AppInfo.helpSections('teacher').map(x => x.items.join('')).join('');
+  const teacherOnly = CHANGELOG.flatMap(v => v.items).filter(i => i.who === '老師').map(i => i.text);
+  t.ok('版本更新:學生端看不到「老師」才有的那幾行', teacherOnly.every(x => !stu.includes(x)) && teacherOnly.every(x => tea.includes(x)));
+  t.ok('版本更新:目前版本是最上面那一筆', CHANGELOG[0].version === APP_INFO.version && CHANGELOG[0].date === APP_INFO.date);
+  const saved = APP_INFO.feedbackUrl;
+  APP_INFO.feedbackUrl = '';
+  const noBtn = !AppInfo.helpSections('student').some(x => x.items.join('').includes('<a '));
+  APP_INFO.feedbackUrl = 'https://forms.gle/test';
+  const withBtn = AppInfo.helpSections('student').some(x => x.items.join('').includes('href="https://forms.gle/test"'));
+  APP_INFO.feedbackUrl = saved;
+  t.ok('意見回饋:沒設定表單就沒有按鈕,設定了就有', noBtn && withBtn);
 
   return t.out;
 });

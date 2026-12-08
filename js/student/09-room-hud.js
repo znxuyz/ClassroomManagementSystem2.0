@@ -164,10 +164,18 @@ Object.assign(StudentApp, {
            <span class="dock-label">回房間</span>
          </button>`;
 
+    /* 意見回饋:老師設定了表單網址才出現,開新分頁 */
+    const fb = typeof APP_INFO !== 'undefined' && APP_INFO.feedbackUrl ? `
+      <a class="dock-btn" href="${escapeHtml(APP_INFO.feedbackUrl)}" target="_blank" rel="noopener"
+         title="意見回饋" aria-label="意見回饋">
+        <span class="dock-ico">💬</span>
+        <span class="dock-label">意見回饋</span>
+      </a>` : '';
     return `
       <nav class="room-dock" aria-label="功能選單">
         ${first}
         ${items}
+        ${fb}
       </nav>`;
   },
 

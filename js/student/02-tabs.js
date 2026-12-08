@@ -70,6 +70,8 @@ Object.assign(StudentApp, {
       return { live: list.length > 0,
                badge: list.filter(t => !(this.myBlockWork || {})[t.id]).length };
     }
+    /* 有新版本、這台電腦還沒看過 → 「說明」亮一個 1 */
+    if (key === 'help') return { live: true, badge: typeof AppInfo !== 'undefined' && AppInfo.hasNew() ? 1 : 0 };
     return { live: true, badge: 0 };
   },
 

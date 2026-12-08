@@ -315,3 +315,16 @@
 }
 
 .help-skill-group:first-of-type { border-top: none; }
+
+/* 版本更新(說明最上面那一類) */
+.changelog-ver { padding: 10px 0 12px; border-bottom: 1px dashed var(--paper-shadow); }
+.changelog-ver:last-child { border-bottom: 0; }
+.changelog-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.changelog-head span { color: var(--ink-muted); font-size: .9em; }
+.changelog-head .changelog-now { color: var(--forest); font-weight: 700; }
+.changelog-item { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; line-height: 1.5; }
+.changelog-type { flex: none; font-size: .78em; padding: 1px 8px; border-radius: 999px;
+                  background: var(--paper-shadow); color: var(--ink); }
+.changelog-type.is-new { background: var(--forest); color: var(--paper); }
+.changelog-type.is-fix { background: var(--gold); color: var(--ink); }
+a.dock-btn { text-decoration: none; color: inherit; }
