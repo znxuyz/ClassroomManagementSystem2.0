@@ -42,7 +42,37 @@ const CHANGELOG = [
     { type: '修正', who: '學生', text: '「作答紀錄(權限不足)」的錯誤訊息' }
   ] },
   { version: '2.2.0', date: '2026-12-02', items: [
-    { type: '新功能', who: '學生', text: '守護獸的房間變成可以走進去的 3D 房間' }
+    { type: '新功能', who: '學生', text: '守護獸的房間變成可以走進去的 3D 房間' },
+    { type: '改善', who: '全部', text: '全站改成一條左側選單,學習挑戰收成下拉' }
+  ] },
+  { version: '2.1.1', date: '2026-12-01', items: [
+    { type: '改善', who: '全部', text: '系統發現你開的是舊版時,會提醒你重新整理' },
+    { type: '修正', who: '學生', text: '積木冒險按「檢查看看」時,老師的設定被忽略' }
+  ] },
+  { version: '2.1.0', date: '2026-11-30', items: [
+    { type: '新功能', who: '學生', text: '守護獸有了自己的房間:可以兌換家具、自由擺放、換房間風格' },
+    { type: '改善', who: '學生', text: '題庫全部答完還可以再答,佔領分拿一半' },
+    { type: '修正', who: '學生', text: '進到題目裡面,考卷還是舊的' },
+    { type: '修正', who: '學生', text: '守護獸四階的階梯不見了' },
+    { type: '新功能', who: '老師', text: '可以一個班一個 Firebase 專案,切班會自動換' },
+    { type: '新功能', who: '老師', text: '可以從備份檔匯入資料' },
+    { type: '改善', who: '老師', text: '每日用量滿了會講清楚,時間到自己恢復' },
+    { type: '改善', who: '老師', text: '沒在看蜂巢戰紀的人不再佔用讀取量' }
+  ] },
+  { version: '2.0.2', date: '2026-11-26', items: [
+    { type: '新功能', who: '全部', text: '作業繳交改接 Google 雲端硬碟' },
+    { type: '新功能', who: '學生', text: '技能果實可以用星星兌換' },
+    { type: '修正', who: '學生', text: '剪刀石頭布:剛開始的那一瞬間不算' },
+    { type: '新功能', who: '老師', text: 'AI 助手可以改接免費的 Gemini' },
+    { type: '改善', who: '老師', text: '編輯題目時畫面不再一直整個重畫' }
+  ] },
+  { version: '2.0.1', date: '2026-11-23', items: [
+    { type: '新功能', who: '學生', text: '積木冒險的「如果」可以按 ⊕ 加「否則如果」' },
+    { type: '修正', who: '學生', text: '要自己畫圖的題目,畫得不一樣但正確也算對' },
+    { type: '修正', who: '學生', text: '有亂數的題目會換幾組亂數都檢查,不會矇對' }
+  ] },
+  { version: '2.0.0', date: '2026-11-16', items: [
+    { type: '新功能', who: '全部', text: '守護獸學園 2.0 開始記錄版本' }
   ] }
 ];
 
@@ -67,7 +97,7 @@ const AppInfo = {
   /* 給說明頁用的兩段:版本更新、意見回饋 */
   helpSections(which) {
     const forStudent = which === 'student';
-    const logs = CHANGELOG.slice(0, 6).map(v => {
+    const logs = CHANGELOG.map(v => {
       const items = v.items.filter(i => !forStudent || i.who !== '老師');
       if (!items.length) return '';
       return `<div class="changelog-ver">
@@ -79,7 +109,13 @@ const AppInfo = {
             ${escapeHtml(i.text)}</div>`).join('')}
         </div>`;
     }).filter(Boolean);
-    const secs = [{ icon: '🆕', title: '版本更新', items: [logs.join('')] }];
+    /* 最近三版直接攤開,更早的收進「更早的版本」,點開才看 */
+    const SHOW = 3;
+    const older = logs.slice(SHOW);
+    const html = logs.slice(0, SHOW).join('') + (older.length ? `
+      <details class="changelog-older"><summary>更早的版本(${older.length} 個)</summary>
+        ${older.join('')}</details>` : '');
+    const secs = [{ icon: '🆕', title: '版本更新', items: [html] }];
     secs.push({ icon: '💬', title: '意見回饋', items: APP_INFO.feedbackUrl ? [
       `${forStudent ? '想要什麼新功能、哪裡壞掉了、哪裡看不懂,都可以告訴老師。' : '學生和老師的建議、bug 回報都會進到這份表單。'}
        <div style="margin-top:10px;">${this.feedbackButton()}</div>`

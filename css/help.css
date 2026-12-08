@@ -327,4 +327,11 @@
                   background: var(--paper-shadow); color: var(--ink); }
 .changelog-type.is-new { background: var(--forest); color: var(--paper); }
 .changelog-type.is-fix { background: var(--gold); color: var(--ink); }
+.changelog-older { margin-top: 6px; }
+.changelog-older > summary { cursor: pointer; padding: 8px 0; color: var(--ink-soft); font-weight: 700; }
+/* 版本更新那一類不並排:紀錄很長、意見回饋很短,並排時右邊那張會被擠出畫面 */
+@media (min-width: 1560px) {
+  .help-group.active[data-help-group="news"] { display: block; }
+  .help-group[data-help-group="news"] > * + * { margin-top: 18px; }
+}
 a.dock-btn { text-decoration: none; color: inherit; }

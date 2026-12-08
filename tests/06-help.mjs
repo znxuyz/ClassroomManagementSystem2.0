@@ -55,9 +55,30 @@ const lines = await page.evaluate(() => {
   const withBtn = AppInfo.helpSections('student').some(x => x.items.join('').includes('href="https://forms.gle/test"'));
   APP_INFO.feedbackUrl = saved;
   t.ok('意見回饋:沒設定表單就沒有按鈕,設定了就有', noBtn && withBtn);
+  t.ok('版本更新:每一版都列得出來,舊的收進「更早的版本」',
+       CHANGELOG.every(v => tea.includes('v' + v.version)) && tea.includes('changelog-older'));
+  const vers = CHANGELOG.map(v => v.version.split('.').map(Number));
+  t.ok('版本更新:新的在上面、版本號一路往下',
+       vers.every((v, i) => i === 0 || v[0] * 1e6 + v[1] * 1e3 + v[2] < vers[i - 1][0] * 1e6 + vers[i - 1][1] * 1e3 + vers[i - 1][2]));
 
   return t.out;
 });
+
+/* 寬螢幕(說明會並排兩欄):版本更新那一類不能被擠出畫面 */
+for (const w of [1280, 1600, 1920]) {
+  await page.setViewportSize({ width: w, height: 900 });
+  const r = await page.evaluate(() => {
+    navGoItem('help', 'help', 'helpTeacher');
+    const body = document.getElementById('helpTeacherBody');
+    body.querySelector('[data-help-nav="news"]').click();
+    const secs = [...body.querySelectorAll('.help-group.active .help-sec')];
+    const right = Math.max(...secs.map(s => s.getBoundingClientRect().right));
+    return { right, vw: document.documentElement.clientWidth, n: secs.length,
+             scroll: document.documentElement.scrollWidth };
+  });
+  const good = r.n === 2 && r.right <= r.vw + 1 && r.scroll <= r.vw + 1;
+  lines.push(`${good ? '✓' : '✗'} ${w}px:版本更新、意見回饋兩段都在畫面裡` + (good ? '' : ' — ' + JSON.stringify(r)));
+}
 
 await close();
 process.exit(report('使用說明分類', lines, errors) ? 0 : 1);
