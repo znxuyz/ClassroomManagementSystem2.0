@@ -331,6 +331,13 @@ const shop = await page.evaluate(() => {
   listRoomItems();
   out.keptPrice = state.shopItems.find(i => i.id === 'room_rug').starPrice;
 
+  /* 說明改過再按一次(會走「更新」那條):風格不可以多出 roomItem: undefined,
+     不然 Firestore 整份存檔被擋(老師看到「資料格式有誤 shopItems[27].roomItem」) */
+  state.shopItems.forEach(i => { i.description = '舊的說明'; });
+  listRoomItems();
+  out.undefFields = state.shopItems.flatMap(i => Object.keys(i).filter(k => i[k] === undefined).map(k => i.id + '.' + k));
+  out.formatOk = validateForFirestore({ shopItems: state.shopItems }).length === 0;
+
   // 買過的不能再買
   const s = state.students[0];
   s.inventory = ['room_rug'];
@@ -357,6 +364,7 @@ ok('買了之後就換得到',
    JSON.stringify(shop.afterBuying) === JSON.stringify(['wood', 'night']),
    shop.afterBuying.join(','));
 ok('每一件都有積分價和星星價', shop.bothPrices === true);
+ok('再按一次上架家具,不會留下 undefined 欄位(Firestore 存得進去)', shop.undefFields.length === 0 && shop.formatOk, shop.undefFields.join(','));
 ok('老師改過的價錢不會被「再按一次上架」蓋掉', shop.keptPrice === 99,
    String(shop.keptPrice));
 ok('認得出學生買了哪幾件', shop.ownsIt === true

@@ -343,6 +343,12 @@ async function flushCloudSave(isRetry) {
      封存是「先寫成功才刪」,失敗就什麼都不動,所以這一步不會掉資料。 */
   await HistoryArchive.flush();
 
+  /* 以前的版本在獎品上留過值是 undefined 的欄位(上架家具時),
+     Firestore 不收 undefined。存之前把這種空欄位拿掉,已經壞掉的班級也會自己好 */
+  (state.shopItems || []).forEach(it => {
+    Object.keys(it).forEach(k => { if (it[k] === undefined) delete it[k]; });
+  });
+
   const data = serializeState();
   BlobSize.check(data);        // 快滿了先提醒,不擋存檔
   try {

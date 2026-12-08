@@ -119,8 +119,10 @@ function listRoomItems() {
       let touched = false;
       if (cur.description !== f.description) {
         cur.description = f.description;
-        cur.roomItem = f.roomItem;
-        cur.roomStyle = f.roomStyle;
+        /* 家具只有 roomItem、風格只有 roomStyle;沒有的那個不要寫成 undefined ——
+           Firestore 不收 undefined,整份存檔會被擋下來(「資料格式有誤」) */
+        if (f.roomItem !== undefined) cur.roomItem = f.roomItem;
+        if (f.roomStyle !== undefined) cur.roomStyle = f.roomStyle;
         touched = true;
       }
       /* 星星價只有「從來沒設過」才補。用 === undefined 而不是看真假值 ——
