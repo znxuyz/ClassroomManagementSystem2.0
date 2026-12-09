@@ -1487,36 +1487,27 @@ const RoomThemes = {
   },
 
   /* ================= 意見回饋信箱 =================
-     掛在前牆上:紅色信箱、圓頂、投信口、旁邊一支小黃旗,下面一塊「意見信箱」牌子。
-     每一塊都標 userData.mail,點到哪一塊都算點到信箱。 */
+     老師給的一張樹屋信箱圖(assets/room/mailbox-data.js),
+     跟守護獸一樣是一張永遠面向鏡頭的立牌,站在前牆邊、門和布告欄中間。
+     userData.mail 讓點到它的時候 PetRoom.pick 認得出來。 */
   mailbox(P, G) {
-    const T = THREE, half = P.ROOM / 2, wy = half - 0.01;
-    const S = 1.4;                       // 站在房間另一頭也要認得出來
-    const x = 0.4, z = 1.35, d = 0.26 * S, y0 = -wy + d / 2;
-    const g = new T.Group();
-    const red = this.std({ color: this.lin(206, 72, 60), roughness: 0.45 });
-    const dark = this.std({ color: this.lin(40, 30, 30), roughness: 0.6 });
-    const flag = this.std({ color: this.lin(246, 196, 64), roughness: 0.5 });
-    P.box(g, 0.46 * S, d, 0.5 * S, x, y0, z, red);
-    const top = P.cyl(g, d / 2, d / 2, 0.46 * S, x, y0, z + 0.25 * S, red, 24);
-    top.rotation.z = Math.PI / 2;
-    P.box(g, 0.28 * S, 0.02, 0.035 * S, x, y0 + d / 2 + 0.005, z + 0.13 * S, dark, { noCast: true });
-    P.box(g, 0.02 * S, 0.02 * S, 0.34 * S, x + 0.25 * S, y0 + 0.04, z + 0.12 * S, dark, { noCast: true });
-    P.box(g, 0.012, 0.13 * S, 0.08 * S, x + 0.25 * S, y0 + 0.04 + 0.075 * S, z + 0.25 * S, flag, { noCast: true });
-
-    const [c, k] = this.cv(256, 128);
-    k.fillStyle = '#fbf6ea'; k.fillRect(0, 0, 256, 128);
-    k.strokeStyle = '#8a3a2e'; k.lineWidth = 8; k.strokeRect(4, 4, 248, 120);
-    k.fillStyle = '#5a2a22'; k.textAlign = 'center'; k.textBaseline = 'middle';
-    k.font = 'bold 56px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-    k.fillText('意見信箱', 128, 68);
-    const plate = this.std({ map: this.tex(c), roughness: 0.8 });
-    this.plane(g, 0.38 * S, 0.19 * S, x, y0 + d / 2 + 0.004, z - 0.08 * S, plate, 'front');
-
-    g.traverse(o => { if (o.isMesh) o.userData.mail = true; });
-    g.name = 'mailbox';
-    G.add(g);
-    return g;
+    const T = THREE, half = P.ROOM / 2;
+    const src = typeof window !== 'undefined' && window.PET_ROOM_MAILBOX;
+    if (!src) return null;
+    const img = new Image();
+    const tex = new T.Texture(img);
+    tex.encoding = T.sRGBEncoding;
+    img.onload = () => { tex.needsUpdate = true; };
+    img.src = src;
+    const mat = this.own(new T.SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.08, toneMapped: false }));
+    const sp = new T.Sprite(mat);
+    const H = 1.5;                                  // 一公尺半高,站在房間另一頭也認得出來
+    sp.scale.set(H, H, 1);
+    sp.position.set(0.4, H / 2 - 0.05, half - 0.8);  // 地板座標 y = -(half - 0.8):前牆前面
+    sp.userData.mail = true;
+    sp.name = 'mailbox';
+    G.add(sp);
+    return sp;
   },
 
   /* ================= 燈 ================= */

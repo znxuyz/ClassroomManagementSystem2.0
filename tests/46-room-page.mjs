@@ -90,7 +90,7 @@ ok('左上角那張卡上有班級姓名、守護獸、經驗值、可用積分'
    `${a.name} · ${a.petName} · ${a.points} · ${a.bar}`);
 
 ok('**去別的地方的路還在**:擺設、學習挑戰、兌換、排行榜、說明',
-   ['擺設', '學習挑戰', '兌換', '排行榜', '說明', '意見回饋'].every(x => a.dock.includes(x)),
+   ['擺設', '學習挑戰', '兌換', '排行榜', '說明'].every(x => a.dock.includes(x)) && !a.dock.includes('意見回饋'),
    a.dock.join('/'));
 ok('挑戰那一顆的紅點不能省(分頁列收起來之後只剩這裡會通知)',
    Number(a.badge) > 0, a.badge);

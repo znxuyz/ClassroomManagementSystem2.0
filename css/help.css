@@ -334,4 +334,3 @@
   .help-group.active[data-help-group="news"] { display: block; }
   .help-group[data-help-group="news"] > * + * { margin-top: 18px; }
 }
-a.dock-btn { text-decoration: none; color: inherit; }

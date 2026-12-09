@@ -693,17 +693,24 @@ const PetRoom = {
   /* 意見回饋信箱在畫面上的位置,用法同 deskRect */
   mailRect() {
     if (!this.mailbox || !this.camera || !this.el) return null;
-    const T = THREE, bb = new T.Box3().setFromObject(this.mailbox);
+    /* 立牌永遠面向鏡頭:用鏡頭的「右」與「上」把四個角找出來再投影 */
+    const T = THREE, m = this.mailbox, cam = this.camera;
+    m.updateMatrixWorld();
+    const c = new T.Vector3().setFromMatrixPosition(m.matrixWorld);
+    const right = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(m.scale.x / 2);
+    const up = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1).multiplyScalar(m.scale.y / 2);
     const w = this.el.clientWidth, h = this.el.clientHeight;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const cx of [bb.min.x, bb.max.x]) for (const cy of [bb.min.y, bb.max.y]) for (const cz of [bb.min.z, bb.max.z]) {
-      const v = new T.Vector3(cx, cy, cz).project(this.camera);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const v = c.clone().addScaledVector(right, sx).addScaledVector(up, sy).project(cam);
       if (v.z > 1 || v.z < -1) return null;
-      const sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h;
-      x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+      const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h;
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
     }
     if (x1 < 0 || x0 > w || y1 < 0 || y0 > h) return null;
-    return { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+    /* 圖四周有留白,熱區縮一圈,才不會點到旁邊的地板也開表單 */
+    const k = 0.12 * (x1 - x0);
+    return { left: x0 + k, top: y0 + k, width: x1 - x0 - 2 * k, height: y1 - y0 - 2 * k };
   },
 
   deskRect() {
