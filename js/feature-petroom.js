@@ -463,10 +463,12 @@ const PetRoom = {
     if (!src || src === this._petSrc) return;
     this._petSrc = src;
     this.petDom = false;
+    this.setPetModel(this.modelKey(src));
     const fallback = () => {
       /* 雙擊 index.html 打開(file://)的時候,瀏覽器不准把本機的圖片
          放進 WebGL。退一步:用一張蓋在畫面上的 <img>,位置每一幀投影出來。
          代價是家具擋不住牠(牠永遠畫在最上面),但至少看得到牠。 */
+      if (this.petModel) return;
       this.petDom = true;
       this.pet.visible = false;
       this.mountPetDom();
@@ -478,8 +480,133 @@ const PetRoom = {
       this.pet.material.map = t;
       this.pet.material.needsUpdate = true;
       this._petAspect = (t.image && t.image.width / t.image.height) || 1;
-      this.pet.visible = true;
+      this.pet.visible = !this.petModel;     // 3D 模型已經接手的話,立牌不要再冒出來
     }, undefined, fallback);
+  },
+
+  /* ---------- 3D 的守護獸 ----------
+     有做好 3D 模型的(種類 + 階段)就用模型,沒有的照舊用 2D 立牌。
+     模型是 GLB 用 base64 包在 assets/pets3d/<key>.js 裡,用到才載 ——
+     一隻約 1MB,沒用到的學生不必下載。GLTFLoader 也是用到才載。
+     模型載好之前、或載失敗,2D 立牌都還在,學生不會看到空房間。 */
+  MODELS: { 'bear-guardian': { h: 1.15 } },
+  GLTF_SRC: 'vendor/three/GLTFLoader.js',
+
+  /* 'assets/pets/bear-guardian.png' → 'bear-guardian'(沒有模型就 null) */
+  modelKey(src) {
+    const m = /([a-z0-9]+-(?:egg|baby|adult|guardian))\.[a-z]+(?:\?|$)/.exec(src || '');
+    return m && this.MODELS[m[1]] ? m[1] : null;
+  },
+
+  loadJs(src) {
+    this._js = this._js || {};
+    if (this._js[src]) return this._js[src];
+    return (this._js[src] = new Promise(res => {
+      const s = document.createElement('script');
+      const v = (document.querySelector('script[src*="feature-petroom.js"]') || {}).src || '';
+      s.src = src + (v.indexOf('?') >= 0 ? v.slice(v.indexOf('?')) : '');
+      s.onload = () => res(true);
+      s.onerror = () => { delete this._js[src]; res(false); };
+      document.head.appendChild(s);
+    }));
+  },
+
+  setPetModel(key) {
+    if (key === this._modelKey) return;
+    this._modelKey = key;
+    this.dropPetModel();
+    if (!key) return;
+    Promise.all([this.loadJs(this.GLTF_SRC), this.loadJs('assets/pets3d/' + key + '.js')])
+      .then(([a, b]) => {
+        const b64 = a && b && window.PET_MODEL_DATA && window.PET_MODEL_DATA[key];
+        if (!b64 || !THREE.GLTFLoader || this._modelKey !== key) return;
+        const bin = atob(b64), buf = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+        new THREE.GLTFLoader().parse(buf.buffer, '', g => {
+          if (this._modelKey !== key) return;
+          this.usePetModel(g, this.MODELS[key]);
+        }, err => console.warn('守護獸模型載入失敗,改用 2D 圖', err));
+      });
+  },
+
+  usePetModel(g, spec) {
+    const T = THREE, o = g.scene;
+    const box = new T.Box3().setFromObject(o);
+    const k = spec.h / Math.max(0.01, box.max.y - box.min.y);
+    o.scale.setScalar(k);
+    o.traverse(m => {
+      if (!m.isMesh) return;
+      m.userData.petPart = true;
+      m.castShadow = true;
+      m.frustumCulled = false;          // 骨架動起來會超出原本的範圍,不要被裁掉
+    });
+    const root = new T.Group();
+    root.add(o);
+    root.name = 'petModel';
+    this.scene.add(root);
+    this.petModel = root;
+    this.mixer = new T.AnimationMixer(o);
+    this.petActs = {};
+    g.animations.forEach(c => { this.petActs[c.name] = this.mixer.clipAction(c); });
+    this._petYaw = null;
+    // 模型接手:2D 立牌與 <img> 備案都收起來
+    this.pet.visible = false;
+    this.petDom = false;
+    const img = this.el && this.el.querySelector('.room-pet-dom');
+    if (img) img.remove();
+    this.dirty = true;
+  },
+
+  dropPetModel() {
+    if (!this.petModel) return;
+    this.scene.remove(this.petModel);
+    if (this.mixer) this.mixer.stopAllAction();
+    this.petModel.traverse(m => {
+      if (!m.isMesh) return;
+      m.geometry.dispose();
+      [].concat(m.material).forEach(mt => {
+        ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'].forEach(t => { if (mt[t]) mt[t].dispose(); });
+        mt.dispose();
+      });
+    });
+    this.petModel = null;
+    this.mixer = null;
+    this.petActs = {};
+    if (this.pet && this.pet.material.map) this.pet.visible = true;
+  },
+
+  /* 每一幀:位置、面向、走路動作 */
+  drawPetModel(sec, lift, p) {
+    const m = this.petModel;
+    const dt = this._modelT ? Math.min(0.1, sec - this._modelT) : 0;
+    this._modelT = sec;
+    m.position.set(p.x, lift, -p.y);
+    /* 面向:走路時看前進方向,停下來轉向學生 */
+    let want;
+    const last = this._modelLast;
+    if (this._walking && last && Math.hypot(p.x - last.x, p.y - last.y) > 1e-4) {
+      want = Math.atan2(p.x - last.x, -(p.y - last.y));
+    } else {
+      want = Math.atan2(this.view.x - p.x, -(this.view.y - p.y));
+    }
+    this._modelLast = { x: p.x, y: p.y };
+    if (this._petYaw === null) this._petYaw = want;
+    let d = want - this._petYaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    this._petYaw += d * Math.min(1, dt * 8);
+    m.rotation.y = this._petYaw;
+    /* 走路就播 walk;停下來淡出回到站姿,加一點呼吸 */
+    const walk = this.petActs.walk;
+    if (walk) {
+      if (!walk.isRunning()) { walk.play(); walk.setEffectiveWeight(0); }
+      const w = walk.getEffectiveWeight();
+      const to = this._walking ? 1 : 0;
+      walk.setEffectiveWeight(w + (to - w) * Math.min(1, dt * 8));
+      walk.timeScale = 1.3;
+    }
+    const breathe = 1 + Math.sin(sec * 1.85) * 0.012;
+    m.scale.set(1, breathe, 1);
+    if (this.mixer) this.mixer.update(dt);
   },
 
   mountPetDom() {
@@ -679,6 +806,7 @@ const PetRoom = {
     const ss = 0.75 - lift * 0.8;
     this.petShadow.scale.set(ss, ss * 0.8, 1);
     if (this.petDom) this.placePetDom(lift);
+    if (this.petModel) this.drawPetModel(sec, lift, p);
 
     // 風格裡會動的東西:水波、星星、水母、窗外的雲與花瓣
     (this.anim || []).forEach(f => f(sec));
@@ -820,7 +948,8 @@ const PetRoom = {
     const ndc = new T.Vector2(((clientX - r.left) / r.width) * 2 - 1,
                               -((clientY - r.top) / r.height) * 2 + 1);
     this.ray.setFromCamera(ndc, this.camera);
-    const objs = [this.pet, this.screen, this.floor].concat(this.mailbox ? [this.mailbox] : [], Object.values(this.itemMeshes));
+    const objs = [this.pet, this.screen, this.floor].concat(this.petModel ? [this.petModel] : [],
+      this.mailbox ? [this.mailbox] : [], Object.values(this.itemMeshes));
     const hits = this.ray.intersectObjects(objs, true);
     for (const h of hits) {
       const o = h.object;
@@ -828,6 +957,7 @@ const PetRoom = {
         if (!this.pet.visible || !this.pet.material.map) continue;
         return { kind: 'pet' };
       }
+      if (o.userData.petPart) return { kind: 'pet' };
       if (o === this.screen) return { kind: 'pc' };
       if (o.userData.mail) return { kind: 'mail' };
       if (o.userData.item) return { kind: 'item', id: o.userData.item, x: h.point.x, y: -h.point.z };

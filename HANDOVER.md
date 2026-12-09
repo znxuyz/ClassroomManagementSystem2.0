@@ -19,9 +19,19 @@
 - Firebase compat SDK(走 CDN),部署在 GitHub Pages:
   `znxuyz.github.io/ClassroomManagementSystem2.0/`
 - repo:`znxuyz/ClassroomManagementSystem2.0`(舊名 `znxuyz/class`,GitHub 會轉址)。
-- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261209c`)。
+- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261209d`)。
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
+
+## 1.1.5 3D 守護獸(2026-12-09)
+
+- 房間裡**有 3D 模型的守護獸用模型**,其餘照舊 2D 立牌。目前只有 `bear-guardian`。
+- 模型:`assets/pets3d/<key>.js`(GLB 的 base64,約 1MB,用到才載);載入器 `vendor/three/GLTFLoader.js`(r147 UMD,用到才載)。
+- 程式:`js/feature-petroom.js` 的 `MODELS`、`modelKey()`(從 2D 圖檔名認)、`setPetModel / usePetModel / drawPetModel`。
+  走路播 `walk`、停下淡出回站姿 + 呼吸;面向:走路看前進方向、停下轉向學生;點牠跳(pick 認 `userData.petPart`)。
+- 從 Meshy 到房間的整套步驟:`tools/pet3d/README.md`。雲端環境 `ClassroomManagementSystem2.0` 已開放 api/www/assets.meshy.ai;
+  老師的 Meshy 是**免費方案,API 不能建立工作**(remesh、綁骨架會 402),只能下載老師在網頁上做好的(給模型頁網址)。
+- 測試:`tests/46-room-page.mjs` 最後一段(模型載入、立牌收起、真滑鼠點牠會跳、走路時播 walk、沒模型的照舊 2D)。
 
 ## 1.2 最新:版本更新、意見回饋、交件與設定說明(2026-12-08)
 
@@ -216,6 +226,7 @@ docs/3D模型交件說明.md        老師要交哪些 3D 檔、骨架怎麼分�
 docs/Firebase設定-新手版.md   Firebase 單專案 / 一班一專案,新手照做版
 docs/意見回饋表單.md          Google 表單題目、圖示 prompt、版本更新寫法
 js/00c-app-info.js            版本號、更新紀錄、意見回饋網址
+assets/pets3d/                3D 守護獸模型(base64 GLB);整理工具 tools/pet3d/
 firestore.rules               安全規則(改了要跑 tests/09-rules.mjs,用 emulator)
 tests/                        49 套,檔名就是在測什麼
 ```

@@ -183,11 +183,11 @@ await f().evaluate(() => Object.assign(PetRoom.view, { x: 0, y: -2.6, yaw: 0, pi
 const first = await f().evaluate(async () => {
   await new Promise(res => setTimeout(res, 300));
   return { three: typeof THREE, canvas: !!document.querySelector('#petRoom canvas'),
-           spriteShown: PetRoom.pet.visible === true && !!PetRoom.pet.material.map,
+           spriteShown: (PetRoom.pet.visible === true && !!PetRoom.pet.material.map) || !!PetRoom.petModel,
            domFallback: !!document.querySelector('.room-pet-dom') };
 });
 ok('房間是即時 3D 畫的', first.three === 'object' && first.canvas);
-ok('守護獸是 3D 場景裡的一張貼圖(家具擋得住牠)',
+ok('守護獸畫在 3D 場景裡:一張貼圖或 3D 模型(家具擋得住牠)',
    first.spriteShown === true && first.domFallback === false);
 
 /* ---------- 走動:從學生真的會做的動作開始測 ----------
@@ -432,6 +432,49 @@ const e = await f().evaluate(() => {
 });
 ok('房間的圖還沒放進來時退回原本的版面(不是一片空白)',
    e.fellBack === true);
+
+/* ---------- 3D 的守護獸(黑熊・守護神獸有模型) ----------
+   有模型的就換成會走路的 3D 模型,2D 立牌收起來;點牠還是會跳;
+   沒有模型的種類照舊用 2D 立牌。 */
+const m3 = await f().evaluate(async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 40 && !PetRoom.petModel; i++) await wait(100);
+  Object.assign(PetRoom.view, { x: 0.3, y: -4.2, yaw: 0, pitch: -0.2 });
+  PetRoom.petTo = null;
+  PetRoom.petSpot = { x: 0.3, y: -1.6 };
+  await wait(400);
+  const out = { model: !!PetRoom.petModel, sprite: PetRoom.pet.visible,
+                acts: Object.keys(PetRoom.petActs || {}).sort().join(',') };
+  // 牠在畫面上的位置(胸口):給真的滑鼠去點
+  const v = new THREE.Vector3(0.3, 0.6, 1.6).project(PetRoom.camera);
+  const r = PetRoom.el.getBoundingClientRect();
+  out.x = r.left + (v.x + 1) / 2 * r.width;
+  out.y = r.top + (1 - v.y) / 2 * r.height;
+  return out;
+});
+ok('黑熊守護神獸換成 3D 模型(有 walk、run),2D 立牌收起來',
+   m3.model && m3.sprite === false && m3.acts === 'run,walk', JSON.stringify(m3));
+if (m3.model) {
+  const ib = await page.locator('iframe').first().boundingBox();
+  await f().evaluate(() => { PetRoom._hop = 0; });
+  await page.mouse.click(ib.x + m3.x, ib.y + m3.y);
+  const hopped = await f().evaluate(() => PetRoom._hop > 0);
+  ok('用滑鼠點 3D 的守護獸,牠會跳', hopped);
+  const w = await f().evaluate(async () => {
+    PetRoom.petGo(2.5, 0.5);
+    await new Promise(r => setTimeout(r, 500));
+    return PetRoom.petActs.walk.getEffectiveWeight();
+  });
+  ok('牠走路的時候在播走路動作', w > 0.5, w.toFixed(2));
+}
+const m2 = await f().evaluate(async () => {
+  PetRoom.setPetImage('assets/pets/cat-baby.png');
+  await new Promise(r => setTimeout(r, 600));
+  const out = { model: !!PetRoom.petModel, sprite: PetRoom.pet.visible };
+  PetRoom.setPetImage(PetEngine.getImageSrc(StudentApp.student));
+  return out;
+});
+ok('沒有模型的(例如石虎幼獸)照舊是 2D 立牌', !m2.model && m2.sprite, JSON.stringify(m2));
 
 /* ---------- CSS 的兩個要求 ---------- */
 const css = readFileSync(new URL('../css/room-page.css', import.meta.url), 'utf8');

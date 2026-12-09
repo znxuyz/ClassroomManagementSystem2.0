@@ -1,0 +1,33 @@
+# 3D 守護獸:從 Meshy 到房間
+
+房間裡的守護獸,有 3D 模型的用模型(會走路、會轉身),沒有的照舊用 2D 立牌。
+目前有:`bear-guardian`(台灣黑熊・守護神獸)。
+
+## 一隻新的要做什麼
+
+1. **老師**:在 Meshy 網頁做好「上色 + 自動綁骨架」,把那隻模型頁的網址給 Claude
+   (`https://www.meshy.ai/3d-models/<編號>?...`)。免費方案不能用 API 建立工作,
+   但 Claude 可以用編號**下載**已經做好的。
+2. **下載**(雲端環境要能連 api.meshy.ai、assets.meshy.ai,並登入 `meshy auth login --device`;
+   Node 要加 `NODE_USE_ENV_PROXY=1`):
+   ```bash
+   meshy rigging get <編號> --save-json task.json --output-schema v1 --format json
+   meshy download --task-json task.json --asset result.rigged_character_glb_url \
+     --asset result.basic_animations.walking_glb_url --asset result.basic_animations.running_glb_url \
+     --output-dir rig --output-schema v1 --format json
+   ```
+3. **整理**(貼圖 4096 PNG → 1024 WebP、把 walk / run 併進同一個檔,34MB → 約 0.8MB):
+   ```bash
+   cd tools/pet3d && npm install
+   node pack.mjs rig/rigged_character.glb rig/walking_glb.glb rig/running_glb.glb bear-guardian.glb
+   node to-js.mjs bear-guardian.glb bear-guardian
+   ```
+4. **登記**:`js/feature-petroom.js` 的 `MODELS` 加一筆(`h` 是在房間裡的高度,公尺)。
+   key 跟 2D 圖的檔名一樣(`assets/pets/bear-guardian.png` → `bear-guardian`),
+   房間會自己認出來。
+5. 跑 `bash tests/run.sh`,在房間裡看一次(站著、走路、點牠會跳)。
+
+## 非人形(龍、鳥、魚)
+
+Meshy 的自動骨架只認人形。這些要另外用 Blender 腳本綁,動作名稱一樣叫 `walk`,
+房間就會照樣播。

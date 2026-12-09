@@ -1,0 +1,12 @@
+{
+  "name": "pet3d-tools",
+  "private": true,
+  "type": "module",
+  "description": "把 Meshy 綁好骨架的守護獸整理成房間用的檔案(只在整理模型時用,網站本身不需要)",
+  "dependencies": {
+    "@gltf-transform/core": "4",
+    "@gltf-transform/extensions": "4",
+    "@gltf-transform/functions": "4",
+    "sharp": "^0.33"
+  }
+}

@@ -7,3 +7,9 @@ ui-debug.log
 # Blender 的工作檔:腳本跑一次就重新產生,不必進版控(而且是二進位、很大)
 tools/blender/*.blend
 tools/blender/*.blend1
+
+# 整理 3D 守護獸時的暫存(只留 assets/pets3d/*.js)
+tools/pet3d/node_modules/
+tools/pet3d/rig/
+tools/pet3d/*.glb
+tools/pet3d/task*.json
