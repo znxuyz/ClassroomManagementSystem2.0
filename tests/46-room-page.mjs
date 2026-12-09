@@ -30,6 +30,7 @@ const chromium = await loadPlaywright();
 const { page, errors, close } = await openApp(chromium, { width: 1440, height: 1000, http: true });
 await prepare(page);
 
+const APP_FEEDBACK = await page.evaluate(() => APP_INFO.feedbackUrl);
 const lines = [];
 const ok = (n, c, e) => lines.push((c ? '✓ ' : '✗ ') + n + (e ? ' — ' + e : ''));
 
@@ -152,6 +153,31 @@ ok('轉頭的時候電腦的熱區跟著走(是投影出來的,不是固定的�
    !c.turned.hidden && c.turned.left !== c.before.left,
    c.before.left + ' → ' + c.turned.left);
 ok('轉到背後就整個收起來', c.behind.hidden === true);
+
+/* 意見回饋信箱:掛在前牆上,轉過去看得到就有熱區,真的用滑鼠點會開表單 */
+const mb = await f().evaluate(async () => {
+  const tick = () => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+  Object.assign(PetRoom.view, { x: 0, y: 2.6, yaw: Math.PI, pitch: -0.1 });
+  await tick();
+  const el = document.getElementById('roomMail');
+  const r = el && el.getBoundingClientRect();
+  return el && { shown: el.style.display !== 'none', href: el.getAttribute('href'),
+                 x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
+});
+ok('房間前牆有意見回饋信箱,轉過去看得到熱區',
+   mb && mb.shown && mb.w >= 24 && mb.href === APP_FEEDBACK, JSON.stringify(mb));
+if (mb && mb.shown) {
+  await page.screenshot({ path: process.env.SHOT_MAIL || '/dev/null' }).catch(() => {});
+  const box = await page.locator('iframe').first().boundingBox();
+  // 測試環境連不到外網:表單那一頁直接回一頁空白,只看有沒有開對網址
+  await page.context().route('https://forms.gle/**', r => r.fulfill({ body: 'form' }));
+  const popup = page.context().waitForEvent('page', { timeout: 3000 }).catch(() => null);
+  await page.mouse.click(box.x + mb.x, box.y + mb.y);
+  const pg = await popup;
+  ok('用滑鼠點信箱會開新分頁去表單', !!pg && pg.url().includes('forms.gle'), pg ? pg.url() : '沒開');
+  if (pg) await pg.close();
+}
+await f().evaluate(() => Object.assign(PetRoom.view, { x: 0, y: -2.6, yaw: 0, pitch: -0.2 }));
 
 /* ---------- 一進房間 ---------- */
 const first = await f().evaluate(async () => {

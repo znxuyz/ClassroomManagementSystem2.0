@@ -1325,6 +1325,10 @@ const RoomThemes = {
     P.screen = this.desk(P, G, sp.desk, anim);
     P.screen.name = 'screen';
 
+    /* ---- 意見回饋信箱(前牆,門和布告欄中間)----
+       老師設定了表單網址才掛;沒設定的話點了也沒地方去,乾脆不放 */
+    P.mailbox = (typeof APP_INFO !== 'undefined' && APP_INFO.feedbackUrl) ? this.mailbox(P, G) : null;
+
     return { group: G, floor, anim };
   },
 
@@ -1480,6 +1484,39 @@ const RoomThemes = {
     this.plane(G, 0.8, 1.1, -wy + 0.042, 1.4, 1.65, picMat(this.pic(sp.pics[1], 0.73, 1)), 'left');
     P.box(G, 0.45, 2.4, 0.8, -half + 0.23, -2.6, 0.4, pm.trim);
     P.box(G, 0.47, 2.44, 0.05, -half + 0.23, -2.6, 0.82, pm.woodD);
+  },
+
+  /* ================= 意見回饋信箱 =================
+     掛在前牆上:紅色信箱、圓頂、投信口、旁邊一支小黃旗,下面一塊「意見信箱」牌子。
+     每一塊都標 userData.mail,點到哪一塊都算點到信箱。 */
+  mailbox(P, G) {
+    const T = THREE, half = P.ROOM / 2, wy = half - 0.01;
+    const S = 1.4;                       // 站在房間另一頭也要認得出來
+    const x = 0.4, z = 1.35, d = 0.26 * S, y0 = -wy + d / 2;
+    const g = new T.Group();
+    const red = this.std({ color: this.lin(206, 72, 60), roughness: 0.45 });
+    const dark = this.std({ color: this.lin(40, 30, 30), roughness: 0.6 });
+    const flag = this.std({ color: this.lin(246, 196, 64), roughness: 0.5 });
+    P.box(g, 0.46 * S, d, 0.5 * S, x, y0, z, red);
+    const top = P.cyl(g, d / 2, d / 2, 0.46 * S, x, y0, z + 0.25 * S, red, 24);
+    top.rotation.z = Math.PI / 2;
+    P.box(g, 0.28 * S, 0.02, 0.035 * S, x, y0 + d / 2 + 0.005, z + 0.13 * S, dark, { noCast: true });
+    P.box(g, 0.02 * S, 0.02 * S, 0.34 * S, x + 0.25 * S, y0 + 0.04, z + 0.12 * S, dark, { noCast: true });
+    P.box(g, 0.012, 0.13 * S, 0.08 * S, x + 0.25 * S, y0 + 0.04 + 0.075 * S, z + 0.25 * S, flag, { noCast: true });
+
+    const [c, k] = this.cv(256, 128);
+    k.fillStyle = '#fbf6ea'; k.fillRect(0, 0, 256, 128);
+    k.strokeStyle = '#8a3a2e'; k.lineWidth = 8; k.strokeRect(4, 4, 248, 120);
+    k.fillStyle = '#5a2a22'; k.textAlign = 'center'; k.textBaseline = 'middle';
+    k.font = 'bold 56px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    k.fillText('意見信箱', 128, 68);
+    const plate = this.std({ map: this.tex(c), roughness: 0.8 });
+    this.plane(g, 0.38 * S, 0.19 * S, x, y0 + d / 2 + 0.004, z - 0.08 * S, plate, 'front');
+
+    g.traverse(o => { if (o.isMesh) o.userData.mail = true; });
+    g.name = 'mailbox';
+    G.add(g);
+    return g;
   },
 
   /* ================= 燈 ================= */

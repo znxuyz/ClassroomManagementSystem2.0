@@ -266,6 +266,11 @@
   outline-color: rgba(140, 210, 255, .9);
   box-shadow: 0 0 22px 6px rgba(120, 200, 255, .45);
 }
+a.room-mail:hover,
+a.room-mail:focus-visible {
+  outline-color: rgba(255, 214, 120, .9);
+  box-shadow: 0 0 22px 6px rgba(255, 190, 90, .45);
+}
 .room-pc-tag {
   position: absolute;
   left: 50%;

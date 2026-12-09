@@ -690,6 +690,22 @@ const PetRoom = {
 
   /* 電腦螢幕在容器裡的位置(像素)。轉到看不到的時候是 null ——
      學生端用它擺「點擊查看個人資料」那一塊熱區。 */
+  /* 意見回饋信箱在畫面上的位置,用法同 deskRect */
+  mailRect() {
+    if (!this.mailbox || !this.camera || !this.el) return null;
+    const T = THREE, bb = new T.Box3().setFromObject(this.mailbox);
+    const w = this.el.clientWidth, h = this.el.clientHeight;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const cx of [bb.min.x, bb.max.x]) for (const cy of [bb.min.y, bb.max.y]) for (const cz of [bb.min.z, bb.max.z]) {
+      const v = new T.Vector3(cx, cy, cz).project(this.camera);
+      if (v.z > 1 || v.z < -1) return null;
+      const sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h;
+      x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+    }
+    if (x1 < 0 || x0 > w || y1 < 0 || y0 > h) return null;
+    return { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+  },
+
   deskRect() {
     if (!this.screen || !this.camera || !this.el) return null;
     const T = THREE;
@@ -797,7 +813,7 @@ const PetRoom = {
     const ndc = new T.Vector2(((clientX - r.left) / r.width) * 2 - 1,
                               -((clientY - r.top) / r.height) * 2 + 1);
     this.ray.setFromCamera(ndc, this.camera);
-    const objs = [this.pet, this.screen, this.floor].concat(Object.values(this.itemMeshes));
+    const objs = [this.pet, this.screen, this.floor].concat(this.mailbox ? [this.mailbox] : [], Object.values(this.itemMeshes));
     const hits = this.ray.intersectObjects(objs, true);
     for (const h of hits) {
       const o = h.object;
@@ -806,6 +822,7 @@ const PetRoom = {
         return { kind: 'pet' };
       }
       if (o === this.screen) return { kind: 'pc' };
+      if (o.userData.mail) return { kind: 'mail' };
       if (o.userData.item) return { kind: 'item', id: o.userData.item, x: h.point.x, y: -h.point.z };
       if (o === this.floor) return { kind: 'floor', x: h.point.x, y: -h.point.z };
     }
@@ -824,6 +841,7 @@ const PetRoom = {
   },
 
   onPc: null,         // 點到電腦螢幕(學生端接上去開視窗)
+  onMail: null,       // 點到意見回饋信箱
   _lastTap: -1e9,     // 上一次點地板的時間(判斷是不是點兩下)
 
   wire() {
@@ -885,6 +903,7 @@ const PetRoom = {
       if (!hit || this.editing) return;
       if (hit.kind === 'pet') { this.poke(); return; }
       if (hit.kind === 'pc') { if (this.onPc) this.onPc(); return; }
+      if (hit.kind === 'mail') { if (this.onMail) this.onMail(); return; }
       if (hit.kind === 'floor' || hit.kind === 'item') {
         /* 用事件自己的時間(手指按下去的那一刻),不是處理到這裡的時間 ——
            舊筆電畫一幀要好幾百毫秒,兩下之間會被拖長,永遠點不成兩下 */

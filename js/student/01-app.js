@@ -443,6 +443,7 @@ const StudentApp = {
        所以用一個 hook 掛上去,而不是讓它去呼叫 StudentApp。 */
     PetRoom.onFrame = () => this.syncRoomPc();
     PetRoom.onPc = () => this.openPc();
+    PetRoom.onMail = () => { if (APP_INFO.feedbackUrl) window.open(APP_INFO.feedbackUrl, '_blank', 'noopener'); };
     this.syncRoomPc();      // 第一次畫完也要擺一次(位置是算出來的,不在 HTML 裡)
     /* 只掛一次。每次重畫都掛一個的話,上一節課的監聽還在,
        一節課下來會累積上百個。 */
@@ -463,6 +464,17 @@ const StudentApp = {
         from = null;
         if (moved > 6) return;        // 這是一次拖曳,不是點擊
         this.openPc();
+      });
+    }
+    /* 信箱同一套:拖著轉房間經過信箱,放開時不要跳出表單 */
+    const mail = document.getElementById('roomMail');
+    if (mail) {
+      let from = null;
+      mail.addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY }; });
+      mail.addEventListener('click', e => {
+        const moved = from ? Math.hypot(e.clientX - from.x, e.clientY - from.y) : 0;
+        from = null;
+        if (moved > 6) e.preventDefault();
       });
     }
   },

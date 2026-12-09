@@ -215,13 +215,26 @@ Object.assign(StudentApp, {
       <button class="room-pc" id="roomPc" type="button"
               aria-label="點擊查看個人資料">
         <span class="room-pc-tag">點擊查看個人資料</span>
-      </button>`;
+      </button>${this.roomMailHtml()}`;
+  },
+
+  /* 牆上的意見回饋信箱:跟電腦一樣是蓋在畫面上的熱區,點了開新分頁去 Google 表單 */
+  roomMailHtml() {
+    if (typeof APP_INFO === 'undefined' || !APP_INFO.feedbackUrl) return '';
+    return `
+      <a class="room-pc room-mail" id="roomMail" href="${escapeHtml(APP_INFO.feedbackUrl)}"
+         target="_blank" rel="noopener" aria-label="意見回饋信箱">
+        <span class="room-pc-tag">意見回饋信箱</span>
+      </a>`;
   },
 
   syncRoomPc() {
-    const el = document.getElementById('roomPc');
+    this.placeHot(document.getElementById('roomPc'), PetRoom.deskRect());
+    this.placeHot(document.getElementById('roomMail'), PetRoom.mailRect());
+  },
+
+  placeHot(el, d) {
     if (!el) return;
-    const d = PetRoom.deskRect();
     /* 太小(站在房間另一頭)也收起來:一顆幾個像素的熱區點不到,
        標籤卻大大地浮在那裡 */
     const off = !d || d.width < 24;

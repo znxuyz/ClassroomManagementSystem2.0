@@ -19,7 +19,7 @@
 - Firebase compat SDK(走 CDN),部署在 GitHub Pages:
   `znxuyz.github.io/ClassroomManagementSystem2.0/`
 - repo:`znxuyz/ClassroomManagementSystem2.0`(舊名 `znxuyz/class`,GitHub 會轉址)。
-- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261209a`)。
+- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261209b`)。
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
 
@@ -28,8 +28,10 @@
 - **版本資訊在 `js/00c-app-info.js`**:`APP_INFO.version/date` + `CHANGELOG`。
   **每次推上新功能或修 bug,都要在 CHANGELOG 最上面加一筆**(寫法見 `docs/意見回饋表單.md` 最後)。
   學生端、老師端「說明」第一類是「版本更新」;有新版本時學生的「說明」亮 1。
-- **意見回饋**:`APP_INFO.feedbackUrl` 填 Google 表單網址,學生左側選單最下面才會出現「💬 意見回饋」。
-  老師還沒給網址(目前是空的)。表單題目在 `docs/意見回饋表單.md`。
+- **意見回饋**:`APP_INFO.feedbackUrl` 已填(https://forms.gle/V7ZScqb4i3tvd9iC8)。有網址才會出現:
+  學生左側選單最下面的「💬 意見回饋」,以及房間前牆、門和布告欄中間的紅色信箱
+  (`RoomThemes.mailbox`;熱區同電腦,`PetRoom.mailRect()` 投影、`StudentApp.placeHot` 擺)。
+  表單題目在 `docs/意見回饋表單.md`。
 - 新文件:`docs/3D模型交件說明.md`(老師要給什麼 3D 檔)、`docs/Firebase設定-新手版.md`。
 
 ## 1.3 最新:省讀寫、省電畫質(2026-12-07)
