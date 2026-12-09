@@ -482,6 +482,42 @@ const m2 = await f().evaluate(async () => {
 });
 ok('沒有模型的(例如石虎幼獸)照舊是 2D 立牌,也沒有特效', !m2.model && m2.sprite && !m2.fx, JSON.stringify(m2));
 
+/* 有 3D 模型的:模型載好之前不要先閃一下 2D 圖(老師回報:先跳出 2D 才變 3D) */
+const m4 = await f().evaluate(async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  PetRoom.setPetImage('assets/pets/cat-baby.png');      // 先換成一隻 2D 的,立牌是亮著的
+  for (let i = 0; i < 30 && !PetRoom.pet.visible; i++) await wait(50);
+  const before = PetRoom.pet.visible;
+  PetRoom.setPetImage('assets/pets/cat-guardian.png');
+  let flashed = 0, frames = 0;
+  for (let i = 0; i < 200 && !PetRoom.petModel; i++) {
+    await new Promise(r => requestAnimationFrame(r));
+    frames++;
+    if (PetRoom.pet.visible || document.querySelector('.room-pet-dom')) flashed++;
+  }
+  const out = { before, flashed, frames, model: !!PetRoom.petModel, key: PetRoom._modelKey,
+                fx: !!PetRoom.petFx, acts: Object.keys(PetRoom.petActs || {}).sort().join(',') };
+  PetRoom.setPetImage(PetEngine.getImageSrc(StudentApp.student));
+  return out;
+});
+ok('石虎守護神獸也是 3D 的(有 walk、run、特效)', m4.model && m4.key === 'cat-guardian' && m4.fx && /walk/.test(m4.acts) && /run/.test(m4.acts), JSON.stringify(m4));
+ok('換成有 3D 模型的守護獸時,載好之前不會先閃出 2D 圖', m4.before && m4.flashed === 0, JSON.stringify(m4));
+const m5 = await f().evaluate(async () => {
+  // 模型檔載不到:要退回 2D 立牌,不能整隻不見
+  const keep = PetRoom.MODELS['cat-adult'];
+  PetRoom.MODELS['cat-adult'] = { h: 1 };              // 假裝有模型,但模型檔載不到(網路斷了)
+  PetRoom._js = PetRoom._js || {};
+  PetRoom._js['assets/pets3d/cat-adult.js'] = Promise.resolve(false);
+  PetRoom.setPetImage('assets/pets/cat-adult.png');
+  for (let i = 0; i < 60 && !PetRoom.pet.visible; i++) await new Promise(r => setTimeout(r, 50));
+  const out = { sprite: PetRoom.pet.visible, model: !!PetRoom.petModel };
+  if (keep) PetRoom.MODELS['cat-adult'] = keep; else delete PetRoom.MODELS['cat-adult'];
+  delete PetRoom._js['assets/pets3d/cat-adult.js'];
+  PetRoom.setPetImage(PetEngine.getImageSrc(StudentApp.student));
+  return out;
+});
+ok('模型檔載不到的時候退回 2D 立牌', m5.sprite && !m5.model, JSON.stringify(m5));
+
 /* ---------- CSS 的兩個要求 ---------- */
 const css = readFileSync(new URL('../css/room-page.css', import.meta.url), 'utf8');
 ok('左上角那張卡是毛玻璃,而且不支援的瀏覽器也讀得到字',

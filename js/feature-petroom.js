@@ -463,12 +463,21 @@ const PetRoom = {
     if (!src || src === this._petSrc) return;
     this._petSrc = src;
     this.petDom = false;
-    this.setPetModel(this.modelKey(src));
+    const key = this.modelKey(src);
+    /* 有 3D 模型的:模型載好之前什麼都不顯示,不要先閃一下 2D 圖再換成模型。
+       模型載失敗才把 2D 圖拿出來(petRevealSprite) */
+    this._modelWait = !!key;
+    if (key) {
+      this.pet.visible = false;
+      const old = this.el && this.el.querySelector('.room-pet-dom');
+      if (old) old.remove();
+    }
+    this.setPetModel(key);
     const fallback = () => {
       /* 雙擊 index.html 打開(file://)的時候,瀏覽器不准把本機的圖片
          放進 WebGL。退一步:用一張蓋在畫面上的 <img>,位置每一幀投影出來。
          代價是家具擋不住牠(牠永遠畫在最上面),但至少看得到牠。 */
-      if (this.petModel) return;
+      if (this.petModel || this._modelWait) return;
       this.petDom = true;
       this.pet.visible = false;
       this.mountPetDom();
@@ -480,7 +489,7 @@ const PetRoom = {
       this.pet.material.map = t;
       this.pet.material.needsUpdate = true;
       this._petAspect = (t.image && t.image.width / t.image.height) || 1;
-      this.pet.visible = !this.petModel;     // 3D 模型已經接手的話,立牌不要再冒出來
+      this.pet.visible = !this.petModel && !this._modelWait;   // 3D 模型接手(或還在載)的話,立牌不要冒出來
     }, undefined, fallback);
   },
 
@@ -488,9 +497,12 @@ const PetRoom = {
      有做好 3D 模型的(種類 + 階段)就用模型,沒有的照舊用 2D 立牌。
      模型是 GLB 用 base64 包在 assets/pets3d/<key>.js 裡,用到才載 ——
      一隻約 1MB,沒用到的學生不必下載。GLTFLoader 也是用到才載。
-     模型載好之前、或載失敗,2D 立牌都還在,學生不會看到空房間。 */
+     模型載好之前先不顯示(不閃 2D 圖);載失敗才退回 2D 立牌。 */
   /* h:在房間裡的高度(公尺);fx:特效組合(js/feature-petroom-fx.js 的 PetFx.PRESETS) */
-  MODELS: { 'bear-guardian': { h: 1.15, fx: 'waterGuardian' } },
+  MODELS: {
+    'bear-guardian': { h: 1.15, fx: 'waterGuardian' },
+    'cat-guardian': { h: 0.9, fx: 'forestGuardian' }
+  },
   GLTF_SRC: 'vendor/three/GLTFLoader.js',
 
   /* 'assets/pets/bear-guardian.png' → 'bear-guardian'(沒有模型就 null) */
@@ -519,15 +531,33 @@ const PetRoom = {
     if (!key) return;
     Promise.all([this.loadJs(this.GLTF_SRC), this.loadJs('assets/pets3d/' + key + '.js')])
       .then(([a, b]) => {
+        if (this._modelKey !== key) return;
         const b64 = a && b && window.PET_MODEL_DATA && window.PET_MODEL_DATA[key];
-        if (!b64 || !THREE.GLTFLoader || this._modelKey !== key) return;
+        if (!b64 || !THREE.GLTFLoader) { this.petRevealSprite(); return; }
         const bin = atob(b64), buf = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
         new THREE.GLTFLoader().parse(buf.buffer, '', g => {
           if (this._modelKey !== key) return;
           this.usePetModel(g, this.MODELS[key]);
-        }, err => console.warn('守護獸模型載入失敗,改用 2D 圖', err));
+        }, err => {
+          console.warn('守護獸模型載入失敗,改用 2D 圖', err);
+          if (this._modelKey === key) this.petRevealSprite();
+        });
       });
+  },
+
+  /* 模型載不到:把 2D 立牌拿出來(貼圖還在載的話,載好時自己會出現) */
+  petRevealSprite() {
+    this._modelWait = false;
+    if (this.petModel) return;
+    if (location.protocol === 'file:') {
+      this.petDom = true;
+      this.pet.visible = false;
+      this.mountPetDom();
+    } else if (this.pet.material.map) {
+      this.pet.visible = true;
+    }
+    this.dirty = true;
   },
 
   usePetModel(g, spec) {
@@ -560,6 +590,7 @@ const PetRoom = {
       this.petFx = PetFx.build(PetFx.PRESETS[spec.fx], root, spec.h, anchor);
     }
     // 模型接手:2D 立牌與 <img> 備案都收起來
+    this._modelWait = false;
     this.pet.visible = false;
     this.petDom = false;
     const img = this.el && this.el.querySelector('.room-pet-dom');

@@ -1,7 +1,7 @@
 # 3D 守護獸:從 Meshy 到房間
 
 房間裡的守護獸,有 3D 模型的用模型(會走路、會轉身),沒有的照舊用 2D 立牌。
-目前有:`bear-guardian`(台灣黑熊・守護神獸)。
+目前有:`bear-guardian`(台灣黑熊・守護神獸)、`cat-guardian`(石虎・守護神獸,四足骨架)。
 
 ## 一隻新的要做什麼
 
@@ -20,7 +20,7 @@
    ```
 3. **整理**(貼圖 4096 PNG → 1024 WebP、把 walk / run 併進同一個檔,34MB → 約 0.8MB;
    **頭變硬**:Meshy 自動骨架常把頭分一部分給肩膀、手臂骨頭(黑熊的頭有 10–60%),走路時頭會歪。
-   pack.mjs 會把頭骨原點以上的頂點改成 100% 跟頭骨,最下面頭高 10% 慢慢過渡。不要的話加 `--soft-head`):
+   pack.mjs 會把頭骨原點以上的頂點改成 100% 跟頭骨,最下面頭高 10% 慢慢過渡。不要的話加 `--soft-head`。**四隻腳的一定要加 `--soft-head`**:頭在身體前面,「頭骨以上」會把背也算進去):
    ```bash
    cd tools/pet3d && npm install
    node pack.mjs rig/rigged_character.glb rig/walking_glb.glb rig/running_glb.glb bear-guardian.glb
