@@ -453,7 +453,7 @@ const m3 = await f().evaluate(async () => {
   return out;
 });
 ok('黑熊守護神獸換成 3D 模型(有 walk、run),2D 立牌收起來',
-   m3.model && m3.sprite === false && m3.acts === 'run,walk', JSON.stringify(m3));
+   m3.model && m3.sprite === false && /(^|,)run(,|$)/.test(m3.acts) && /(^|,)walk(,|$)/.test(m3.acts), JSON.stringify(m3));
 if (m3.model) {
   const ib = await page.locator('iframe').first().boundingBox();
   await f().evaluate(() => { PetRoom._hop = 0; });

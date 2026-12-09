@@ -19,13 +19,14 @@
 - Firebase compat SDK(走 CDN),部署在 GitHub Pages:
   `znxuyz.github.io/ClassroomManagementSystem2.0/`
 - repo:`znxuyz/ClassroomManagementSystem2.0`(舊名 `znxuyz/class`,GitHub 會轉址)。
-- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261209d`)。
+- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261209f`)。
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
 
 ## 1.1.5 3D 守護獸(2026-12-09)
 
-- 房間裡**有 3D 模型的守護獸用模型**,其餘照舊 2D 立牌。目前只有 `bear-guardian`。
+- 房間裡**有 3D 模型的守護獸用模型**,其餘照舊 2D 立牌。目前只有 `bear-guardian`(Meshy 雙足骨架版 4db264eb…,站姿手放下)。
+- Meshy 有的骨架單位是公分、外面縮 0.01:量大小要用 `skinnedBox()`(套骨架後的頂點),不能用 Box3.setFromObject。
 - 模型:`assets/pets3d/<key>.js`(GLB 的 base64,約 1MB,用到才載);載入器 `vendor/three/GLTFLoader.js`(r147 UMD,用到才載)。
 - 程式:`js/feature-petroom.js` 的 `MODELS`、`modelKey()`(從 2D 圖檔名認)、`setPetModel / usePetModel / drawPetModel`。
   走路播 `walk`、停下淡出回站姿 + 呼吸;面向:走路看前進方向、停下轉向學生;點牠跳(pick 認 `userData.petPart`)。
@@ -39,8 +40,9 @@
   **每次推上新功能或修 bug,都要在 CHANGELOG 最上面加一筆**(寫法見 `docs/意見回饋表單.md` 最後)。
   學生端、老師端「說明」第一類是「版本更新」;有新版本時學生的「說明」亮 1。
 - **意見回饋**:`APP_INFO.feedbackUrl` 已填(https://forms.gle/V7ZScqb4i3tvd9iC8)。有網址才會出現:
-  房間前牆邊、門和布告欄中間的樹屋信箱立牌(老師的圖:`assets/room/mailbox-data.js`,
-  `RoomThemes.mailbox` 建成 Sprite;熱區同電腦,`PetRoom.mailRect()` 投影、`StudentApp.placeHot` 擺)。
+  房間前牆上、門和布告欄中間的 3D 信箱,**跟著房間風格換樣子**(`RoomThemes.SPEC.*.mailbox`:
+  postbox 紅郵筒 / birdhouse 青苔樹屋 / kotobako 和風木箱 / porthole 舷窗 / capsule 發光太空艙;
+  `RoomThemes.mailbox`;熱區同電腦,`PetRoom.mailRect()` 投影、`StudentApp.placeHot` 擺)。
   老師要求選單裡**不放**意見回饋按鈕,只留房間裡這一個(說明頁的「意見回饋」段落仍有連結)。
   表單題目在 `docs/意見回饋表單.md`。
 - 新文件:`docs/3D模型交件說明.md`(老師要給什麼 3D 檔)、`docs/Firebase設定-新手版.md`。

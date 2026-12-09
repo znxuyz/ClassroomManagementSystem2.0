@@ -28,15 +28,15 @@ const RoomThemes = {
   /* 每一種風格由哪幾個零件組成。測試讀這一份確認五種真的不一樣 */
   SPEC: {
     wood:   { window: 'rect',     lamp: 'cone',    desk: 'classic',  rug: 'round',
-              pics: ['hills', 'flowers', 'paw'], board: 'cork', door: 'panel' },
+              pics: ['hills', 'flowers', 'paw'], board: 'cork', door: 'panel', mailbox: 'postbox' },
     forest: { window: 'cabin',    lamp: 'lantern', desk: 'log',      rug: 'leaf',
-              pics: ['mushroom', 'leaf', 'tree'], board: 'map', door: 'plank' },
+              pics: ['mushroom', 'leaf', 'tree'], board: 'map', door: 'plank', mailbox: 'birdhouse' },
     sakura: { window: 'round',    lamp: 'washi',   desk: 'lowtable', rug: 'bamboo',
-              pics: ['scrollBranch', 'scrollMountain', 'seigaiha'], board: 'seigaiha', door: 'shoji' },
+              pics: ['scrollBranch', 'scrollMountain', 'seigaiha'], board: 'seigaiha', door: 'shoji', mailbox: 'kotobako' },
     ocean:  { window: 'porthole', lamp: 'jelly',   desk: 'shell',    rug: 'starfish',
-              pics: ['fish', 'shell', 'whale'], board: 'chart', door: 'hatch' },
+              pics: ['fish', 'shell', 'whale'], board: 'chart', door: 'hatch', mailbox: 'porthole' },
     night:  { window: 'space',    lamp: 'planet',  desk: 'console',  rug: 'magic',
-              pics: ['constellation', 'saturn', 'rocket'], board: 'starmap', door: 'scifi' }
+              pics: ['constellation', 'saturn', 'rocket'], board: 'starmap', door: 'scifi', mailbox: 'capsule' }
   },
 
   spec(id) { return this.SPEC[id] || this.SPEC.wood; },
@@ -1327,7 +1327,7 @@ const RoomThemes = {
 
     /* ---- 意見回饋信箱(前牆,門和布告欄中間)----
        老師設定了表單網址才掛;沒設定的話點了也沒地方去,乾脆不放 */
-    P.mailbox = (typeof APP_INFO !== 'undefined' && APP_INFO.feedbackUrl) ? this.mailbox(P, G) : null;
+    P.mailbox = (typeof APP_INFO !== 'undefined' && APP_INFO.feedbackUrl) ? this.mailbox(P, G, sp.mailbox, anim) : null;
 
     return { group: G, floor, anim };
   },
@@ -1487,27 +1487,122 @@ const RoomThemes = {
   },
 
   /* ================= 意見回饋信箱 =================
-     老師給的一張樹屋信箱圖(assets/room/mailbox-data.js),
-     跟守護獸一樣是一張永遠面向鏡頭的立牌,站在前牆邊、門和布告欄中間。
-     userData.mail 讓點到它的時候 PetRoom.pick 認得出來。 */
-  mailbox(P, G) {
+     掛在前牆上、門和布告欄中間。跟著房間風格換一個樣子:
+       postbox 紅色郵筒 · birdhouse 長青苔的樹屋信箱 · kotobako 和風木箱
+       porthole 舷窗信箱 · capsule 會發光的太空艙
+     每一塊都標 userData.mail,點到哪一塊都算點到信箱(PetRoom.pick)。 */
+  mailbox(P, G, kind, anim) {
     const T = THREE, half = P.ROOM / 2;
-    const src = typeof window !== 'undefined' && window.PET_ROOM_MAILBOX;
-    if (!src) return null;
-    const img = new Image();
-    const tex = new T.Texture(img);
-    tex.encoding = T.sRGBEncoding;
-    img.onload = () => { tex.needsUpdate = true; };
-    img.src = src;
-    const mat = this.own(new T.SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.08, toneMapped: false }));
-    const sp = new T.Sprite(mat);
-    const H = 1.5;                                  // 一公尺半高,站在房間另一頭也認得出來
-    sp.scale.set(H, H, 1);
-    sp.position.set(0.4, H / 2 - 0.05, half - 0.8);  // 地板座標 y = -(half - 0.8):前牆前面
-    sp.userData.mail = true;
-    sp.name = 'mailbox';
-    G.add(sp);
-    return sp;
+    const X = 0.4, Z = 1.3, Y0 = -(half - 0.01);      // 牆面
+    const g = new T.Group();
+    // 盒子:寬 sx、往房間凸出 sd、高 sh;dy 是離牆多遠(中心)、dz 是相對 Z 的高度
+    const B = (sx, sd, sh, dx, dy, dz, mat, opt) => P.box(g, sx, sd, sh, X + dx, Y0 + dy, Z + dz, mat, opt || { noCast: true });
+    const C = (r, len, dx, dy, dz, mat, axis, seg) => {
+      const m = P.cyl(g, r, r, len, X + dx, Y0 + dy, Z + dz, mat, seg || 24);
+      if (axis === 'x') m.rotation.z = Math.PI / 2;
+      if (axis === 'y') m.rotation.x = Math.PI / 2;      // 朝房間
+      m.castShadow = false;
+      return m;
+    };
+    const S = (r, dx, dy, dz, mat) => { const m = P.ball(g, r, X + dx, Y0 + dy, Z + dz, mat); m.castShadow = false; return m; };
+    const plate = (w, h, dy, dz, bg, line, ink, text) => {
+      const [c, k] = this.cv(256, 128);
+      k.fillStyle = bg; k.fillRect(0, 0, 256, 128);
+      k.strokeStyle = line; k.lineWidth = 8; k.strokeRect(4, 4, 248, 120);
+      k.fillStyle = ink; k.textAlign = 'center'; k.textBaseline = 'middle';
+      k.font = 'bold 56px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      k.fillText(text || '意見信箱', 128, 68);
+      return this.plane(g, w, h, X, Y0 + dy, Z + dz, this.std({ map: this.tex(c), roughness: 0.8 }), 'front');
+    };
+    const col = (r, gg, b, o) => this.std(Object.assign({ color: this.lin(r, gg, b), roughness: 0.6 }, o || {}));
+
+    if (kind === 'birdhouse') {
+      /* 森林:原木小屋 + 長青苔的斜屋頂 + 圓洞 + 一根長葉子的小樹枝 + 紅旗 */
+      const wood = col(196, 150, 100, { roughness: 0.8 }), woodD = col(120, 82, 50, { roughness: 0.8 });
+      const moss = col(108, 160, 72, { roughness: 0.95 }), red = col(206, 64, 56, { roughness: 0.5 });
+      B(0.58, 0.36, 0.56, 0, 0.18, -0.04, wood);
+      // 正面的三角形山牆
+      const tri = new T.Shape([new T.Vector2(-0.29, 0), new T.Vector2(0.29, 0), new T.Vector2(0, 0.24)]);
+      const gab = new T.Mesh(new T.ShapeGeometry(tri), wood);
+      gab.position.set(X, Z + 0.24, -(Y0 + 0.361)); gab.rotation.y = Math.PI; g.add(gab);
+      for (const s of [-1, 1]) {
+        const r = B(0.44, 0.46, 0.06, s * 0.17, 0.2, 0.36, moss);
+        r.rotation.z = -s * 0.62;
+      }
+      C(0.085, 0.02, 0, 0.365, 0.1, col(40, 28, 22), 'y', 28);
+      C(0.1, 0.02, 0, 0.362, 0.1, woodD, 'y', 28);
+      const br = C(0.018, 0.34, 0.24, 0.12, 0.46, woodD, null, 8); br.rotation.z = -0.5;
+      S(0.05, 0.34, 0.12, 0.6, moss); S(0.04, 0.2, 0.12, 0.55, moss);
+      B(0.02, 0.02, 0.3, 0.3, 0.26, -0.02, woodD);
+      B(0.012, 0.12, 0.08, 0.3, 0.33, 0.1, red);
+      B(0.62, 0.4, 0.04, 0, 0.2, -0.33, woodD);
+      plate(0.36, 0.17, 0.362, -0.17, '#f6eedb', '#7a5230', '#4a3220');
+    } else if (kind === 'kotobako') {
+      /* 和室:深色木框 + 和紙面 + 小小的瓦屋頂 + 紅色流蘇 */
+      const dark = col(70, 46, 34, { roughness: 0.7 }), paper = col(244, 236, 214, { roughness: 0.95 });
+      const tile = col(70, 78, 92, { roughness: 0.5 }), red = col(196, 48, 48, { roughness: 0.6 });
+      B(0.56, 0.3, 0.62, 0, 0.15, 0, dark);
+      B(0.46, 0.01, 0.5, 0, 0.302, -0.02, paper);
+      B(0.012, 0.012, 0.5, 0, 0.31, -0.02, dark);
+      B(0.46, 0.012, 0.012, 0, 0.31, 0.06, dark);
+      for (const s of [-1, 1]) {
+        const r = B(0.42, 0.42, 0.045, s * 0.17, 0.18, 0.37, tile);
+        r.rotation.z = -s * 0.33;
+      }
+      B(0.06, 0.44, 0.05, 0, 0.18, 0.44, tile);
+      B(0.3, 0.02, 0.035, 0, 0.312, 0.23, col(30, 22, 18));
+      C(0.012, 0.22, 0.31, 0.2, -0.05, red, null, 8);
+      S(0.035, 0.31, 0.2, -0.18, red);
+      C(0.028, 0.1, 0.31, 0.2, -0.25, red, null, 10);
+      plate(0.32, 0.16, 0.315, -0.15, '#fbf6ea', '#3c2a20', '#3c2a20');
+    } else if (kind === 'porthole') {
+      /* 海底:圓筒信箱朝房間、黃銅圈、深藍的玻璃、旁邊一顆海星 */
+      const body = col(64, 150, 160, { roughness: 0.45 }), brass = col(214, 170, 80, { metalness: 0.8, roughness: 0.3 });
+      const glass = this.std({ color: this.lin(30, 70, 120), roughness: 0.1, metalness: 0.2 });
+      C(0.33, 0.3, 0, 0.15, 0, body, 'y', 40);
+      const rim = new T.Mesh(new T.TorusGeometry(0.3, 0.035, 10, 40), brass);
+      rim.position.set(X, Z, -(Y0 + 0.31)); g.add(rim);
+      C(0.27, 0.01, 0, 0.305, 0, glass, 'y', 40);
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2;
+        S(0.018, Math.cos(a) * 0.3, 0.335, Math.sin(a) * 0.3, brass);
+      }
+      B(0.26, 0.02, 0.04, 0, 0.312, 0.14, brass);
+      const st = new T.Shape();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 0.035 : 0.09, a = Math.PI / 2 + i * Math.PI / 5;
+        i ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      const star = new T.Mesh(new T.ExtrudeGeometry(st, { depth: 0.025, bevelEnabled: false }), col(240, 130, 80));
+      star.position.set(X + 0.3, Z - 0.26, -(Y0 + 0.3)); star.rotation.set(0, Math.PI, 0.3); g.add(star);
+      plate(0.36, 0.17, 0.316, -0.06, '#e8f6f6', '#2a6c78', '#1e4c58');
+    } else if (kind === 'capsule') {
+      /* 星空:深色金屬太空艙、會發光的投信口、天線頂端一閃一閃 */
+      const metal = this.std({ color: this.lin(54, 60, 84), metalness: 0.7, roughness: 0.3 });
+      const neon = this.glow([90, 230, 255], 2.2, { toneMapped: false });
+      B(0.56, 0.32, 0.5, 0, 0.16, 0, metal);
+      C(0.16, 0.56, 0, 0.16, 0.25, metal, 'x', 28);
+      C(0.16, 0.56, 0, 0.16, -0.25, metal, 'x', 28);
+      B(0.34, 0.02, 0.03, 0, 0.322, 0.2, neon);
+      B(0.5, 0.012, 0.012, 0, 0.322, -0.3, neon);
+      C(0.012, 0.26, -0.2, 0.16, 0.5, metal, null, 8);
+      const tip = S(0.035, -0.2, 0.16, 0.64, this.glow([255, 120, 200], 2.4, { toneMapped: false }));
+      if (anim) anim.push(sec => { tip.material.emissiveIntensity = 1 + Math.max(0, Math.sin(sec * 3)) * 2.2; });
+      plate(0.38, 0.18, 0.324, -0.06, '#141a30', '#5ae6ff', '#8ff0ff');
+    } else {
+      /* 木頭房間:紅色郵筒、圓頂、投信口、黃色小旗 */
+      const red = col(206, 72, 60, { roughness: 0.45 }), dark = col(40, 30, 30), flag = col(246, 196, 64, { roughness: 0.5 });
+      B(0.6, 0.34, 0.62, 0, 0.17, 0, red);
+      C(0.17, 0.6, 0, 0.17, 0.31, red, 'x', 24);
+      B(0.36, 0.02, 0.045, 0, 0.345, 0.17, dark);
+      B(0.025, 0.025, 0.44, 0.33, 0.06, 0.15, dark);
+      B(0.012, 0.16, 0.1, 0.33, 0.16, 0.33, flag);
+      plate(0.48, 0.24, 0.342, -0.12, '#fbf6ea', '#8a3a2e', '#5a2a22');
+    }
+    g.traverse(o => { if (o.isMesh) o.userData.mail = true; });
+    g.name = 'mailbox';
+    G.add(g);
+    return g;
   },
 
   /* ================= 燈 ================= */

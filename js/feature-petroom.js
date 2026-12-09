@@ -531,9 +531,10 @@ const PetRoom = {
 
   usePetModel(g, spec) {
     const T = THREE, o = g.scene;
-    const box = new T.Box3().setFromObject(o);
-    const k = spec.h / Math.max(0.01, box.max.y - box.min.y);
+    const box = this.skinnedBox(o);
+    const k = spec.h / Math.max(1e-4, box.max.y - box.min.y);
     o.scale.setScalar(k);
+    o.position.y = -box.min.y * k;            // 腳底貼地
     o.traverse(m => {
       if (!m.isMesh) return;
       m.userData.petPart = true;
@@ -555,6 +556,33 @@ const PetRoom = {
     const img = this.el && this.el.querySelector('.room-pet-dom');
     if (img) img.remove();
     this.dirty = true;
+  },
+
+  /* 綁了骨架的模型,Box3.setFromObject 量到的是「還沒套骨架」的大小 ——
+     Meshy 有的骨架單位是公分、外面再縮 0.01,那樣量會差一百倍。
+     改成把每個頂點真的套上骨架之後再量。 */
+  skinnedBox(o) {
+    const T = THREE, box = new T.Box3(), v = new T.Vector3();
+    o.updateMatrixWorld(true);
+    o.traverse(m => {
+      if (!m.isMesh) return;
+      const pos = m.geometry.attributes.position, local = new T.Box3();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        if (m.isSkinnedMesh) m.boneTransform(i, v);
+        local.expandByPoint(v);
+        box.expandByPoint(v.applyMatrix4(m.matrixWorld));
+      }
+      /* 點擊判斷(raycast)先看 geometry 的外框球 —— 那顆也是沒套骨架的大小,
+         差一百倍的話永遠點不到。換成套骨架後的,再放大一點留給走路擺動 */
+      if (m.isSkinnedMesh && !local.isEmpty()) {
+        m.geometry.boundingBox = local.clone();
+        m.geometry.boundingSphere = local.getBoundingSphere(new T.Sphere());
+        m.geometry.boundingSphere.radius *= 1.3;
+      }
+    });
+    if (box.isEmpty()) box.setFromObject(o);
+    return box;
   },
 
   dropPetModel() {
@@ -821,24 +849,17 @@ const PetRoom = {
   /* 意見回饋信箱在畫面上的位置,用法同 deskRect */
   mailRect() {
     if (!this.mailbox || !this.camera || !this.el) return null;
-    /* 立牌永遠面向鏡頭:用鏡頭的「右」與「上」把四個角找出來再投影 */
-    const T = THREE, m = this.mailbox, cam = this.camera;
-    m.updateMatrixWorld();
-    const c = new T.Vector3().setFromMatrixPosition(m.matrixWorld);
-    const right = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(m.scale.x / 2);
-    const up = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1).multiplyScalar(m.scale.y / 2);
+    const T = THREE, bb = new T.Box3().setFromObject(this.mailbox);
     const w = this.el.clientWidth, h = this.el.clientHeight;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-      const v = c.clone().addScaledVector(right, sx).addScaledVector(up, sy).project(cam);
+    for (const cx of [bb.min.x, bb.max.x]) for (const cy of [bb.min.y, bb.max.y]) for (const cz of [bb.min.z, bb.max.z]) {
+      const v = new T.Vector3(cx, cy, cz).project(this.camera);
       if (v.z > 1 || v.z < -1) return null;
-      const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h;
-      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+      const sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h;
+      x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
     }
     if (x1 < 0 || x0 > w || y1 < 0 || y0 > h) return null;
-    /* 圖四周有留白,熱區縮一圈,才不會點到旁邊的地板也開表單 */
-    const k = 0.12 * (x1 - x0);
-    return { left: x0 + k, top: y0 + k, width: x1 - x0 - 2 * k, height: y1 - y0 - 2 * k };
+    return { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
   },
 
   deskRect() {
