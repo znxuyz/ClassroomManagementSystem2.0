@@ -5,6 +5,8 @@
 
 ## 一隻新的要做什麼
 
+建模時給 Meshy 的提示詞:`docs/3D建模通用提示詞.md`(嚴格 A-pose、手心朝內、脖子與頭的要求)。
+
 1. **老師**:在 Meshy 網頁做好「上色 + 自動綁骨架」,把那隻模型頁的網址給 Claude
    (`https://www.meshy.ai/3d-models/<編號>?...`)。免費方案不能用 API 建立工作,
    但 Claude 可以用編號**下載**已經做好的。
@@ -16,7 +18,9 @@
      --asset result.basic_animations.walking_glb_url --asset result.basic_animations.running_glb_url \
      --output-dir rig --output-schema v1 --format json
    ```
-3. **整理**(貼圖 4096 PNG → 1024 WebP、把 walk / run 併進同一個檔,34MB → 約 0.8MB):
+3. **整理**(貼圖 4096 PNG → 1024 WebP、把 walk / run 併進同一個檔,34MB → 約 0.8MB;
+   **頭變硬**:Meshy 自動骨架常把頭分一部分給肩膀、手臂骨頭(黑熊的頭有 10–60%),走路時頭會歪。
+   pack.mjs 會把頭骨原點以上的頂點改成 100% 跟頭骨,最下面頭高 10% 慢慢過渡。不要的話加 `--soft-head`):
    ```bash
    cd tools/pet3d && npm install
    node pack.mjs rig/rigged_character.glb rig/walking_glb.glb rig/running_glb.glb bear-guardian.glb
