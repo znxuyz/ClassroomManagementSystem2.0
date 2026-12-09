@@ -1,0 +1,276 @@
+/* ============================================
+   守護神獸的特效(房間裡用程式畫,不做進 3D 模型)
+   ────────────────────────────────────────────
+   Meshy 做出來的特效是一圈不透明的硬塑膠,不會發光也不會動;
+   這裡用 three.js 畫:半透明、疊加變亮、會轉、會閃,而且幾乎不佔檔案。
+
+   一隻守護神獸的特效 = 幾種零件的組合,寫在 PetRoom.MODELS[key].fx:
+     swirl   繞著身體轉的水流(彎彎的光帶,兩端變細)
+     stars   身邊一閃一閃的四角星芒(金色、青色)
+     gem     胸口寶石的光暈 + 一圈小金環(黏在胸口的骨頭上,走路會跟著晃)
+     drops   往上飄、慢慢淡掉的小光點
+   換一隻守護神獸只要換顏色、換組合,不用寫新的程式。
+
+   省電畫質時:不畫光點、星芒減半。
+   點牠跳的時候(PetRoom._hop)整套亮一下。
+============================================ */
+const PetFx = {
+
+  /* 畫在 canvas 上的貼圖,同一種只做一次 */
+  _tex: {},
+  tex(key, draw, w, h) {
+    if (this._tex[key]) return this._tex[key];
+    const c = document.createElement('canvas');
+    c.width = w || 64; c.height = h || 64;
+    draw(c.getContext('2d'), c.width, c.height);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    return (this._tex[key] = t);
+  },
+
+  /* 四角星芒:中間亮、四個尖角細長 */
+  starTex(rgb) {
+    return this.tex('star' + rgb, (g, w) => {
+      const c = w / 2;
+      const glow = g.createRadialGradient(c, c, 0, c, c, c);
+      glow.addColorStop(0, `rgba(${rgb},.9)`);
+      glow.addColorStop(0.25, `rgba(${rgb},.25)`);
+      glow.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = glow;
+      g.fillRect(0, 0, w, w);
+      g.fillStyle = `rgba(${rgb},1)`;
+      g.beginPath();
+      const r = c * 0.95, k = c * 0.12;
+      g.moveTo(c, c - r);
+      g.quadraticCurveTo(c + k, c - k, c + r, c);
+      g.quadraticCurveTo(c + k, c + k, c, c + r);
+      g.quadraticCurveTo(c - k, c + k, c - r, c);
+      g.quadraticCurveTo(c - k, c - k, c, c - r);
+      g.fill();
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(c, c, c * 0.1, 0, Math.PI * 2); g.fill();
+    }, 64, 64);
+  },
+
+  /* 圓形光暈 */
+  dotTex(rgb) {
+    return this.tex('dot' + rgb, (g, w) => {
+      const c = w / 2, gr = g.createRadialGradient(c, c, 0, c, c, c);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.3, `rgba(${rgb},.8)`);
+      gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, w);
+    }, 64, 64);
+  },
+
+  /* 水流的貼圖:橫的(沿著光帶)幾條亮紋,上下兩邊淡掉 */
+  streakTex(rgb) {
+    return this.tex('streak' + rgb, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      for (let i = 0; i < 9; i++) {
+        const y = h * (0.15 + 0.7 * ((i * 37) % 9) / 9);
+        const a = 0.25 + ((i * 53) % 7) / 10;
+        g.strokeStyle = i % 3 === 0 ? `rgba(255,255,255,${a})` : `rgba(${rgb},${a})`;
+        g.lineWidth = 2 + (i % 3) * 2;
+        g.beginPath();
+        for (let x = 0; x <= w; x += 8) {
+          const yy = y + Math.sin(x / w * Math.PI * 4 + i) * h * 0.06;
+          x ? g.lineTo(x, yy) : g.moveTo(x, yy);
+        }
+        g.stroke();
+      }
+      // 上下兩邊淡掉
+      const fade = g.createLinearGradient(0, 0, 0, h);
+      fade.addColorStop(0, 'rgba(0,0,0,1)');
+      fade.addColorStop(0.35, 'rgba(0,0,0,0)');
+      fade.addColorStop(0.65, 'rgba(0,0,0,0)');
+      fade.addColorStop(1, 'rgba(0,0,0,1)');
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = fade;
+      g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'source-over';
+    }, 256, 64);
+  },
+
+  /* normal=true:一般疊色(淺色房間裡才看得出藍色,疊加會整片變白) */
+  glowMat(map, opacity, normal) {
+    return new THREE.MeshBasicMaterial({
+      map, transparent: true, opacity: opacity === undefined ? 1 : opacity,
+      depthWrite: false, blending: normal ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false
+    });
+  },
+  spriteMat(map, opacity) {
+    return new THREE.SpriteMaterial({
+      map, transparent: true, opacity: opacity === undefined ? 1 : opacity,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false
+    });
+  },
+
+  /* 一條彎彎的光帶:沿著半徑 R 的圓,從 a0 到 a1,寬度兩端變細 */
+  ribbon(R, a0, a1, W, wobble) {
+    const N = 48, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, a = a0 + (a1 - a0) * t;
+      const w = W * Math.pow(Math.sin(Math.PI * t), 0.7);
+      const r = R * (1 + Math.sin(t * Math.PI * 3) * (wobble || 0));
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, y = Math.sin(t * Math.PI * 2) * W * 0.4;
+      pos.push(x, y - w / 2, z, x, y + w / 2, z);
+      uv.push(t, 0, t, 1);
+      if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    return geo;
+  },
+
+  /* 不要讓特效擋住點擊(點到光帶也該算點到後面的東西) */
+  noPick(o) { o.raycast = () => {}; return o; },
+
+  /* ---------- 組一整套 ----------
+     root:跟著守護獸位置與面向的那個 group(PetRoom.petModel)
+     h:守護獸在房間裡的高度(公尺)
+     anchor:胸口那根骨頭(可以沒有) */
+  build(spec, root, h, anchor) {
+    const T = THREE, parts = [], fx = new T.Group();
+    fx.name = 'petFx';
+    root.add(fx);
+
+    (spec.swirl || []).forEach(s => {
+      const m = this.noPick(new T.Mesh(
+        this.ribbon(h * s.r, s.from, s.to, h * s.w, s.wobble),
+        this.glowMat(this.streakTex(s.color), s.opacity, true)));
+      const pivot = new T.Group();
+      pivot.position.y = h * s.y;
+      pivot.rotation.set(s.tiltX || 0, 0, s.tiltZ || 0);
+      pivot.add(m);
+      fx.add(pivot);
+      parts.push((sec, k) => {
+        m.rotation.y = sec * s.speed;
+        m.material.opacity = s.opacity * k * (0.85 + Math.sin(sec * 2 + s.from) * 0.15);
+      });
+    });
+
+    const st = spec.stars;
+    if (st) {
+      const list = [];
+      for (let i = 0; i < st.n; i++) {
+        const rgb = st.colors[i % st.colors.length];
+        const sp = this.noPick(new T.Sprite(this.spriteMat(this.starTex(rgb))));
+        const o = {
+          sp, a: i / st.n * Math.PI * 2 + (i % 3) * 0.4,
+          r: h * (st.r[0] + ((i * 37) % 10) / 10 * (st.r[1] - st.r[0])),
+          y: h * (st.y[0] + ((i * 53) % 10) / 10 * (st.y[1] - st.y[0])),
+          s: h * (st.size[0] + ((i * 29) % 10) / 10 * (st.size[1] - st.size[0])),
+          ph: i * 1.7, low: i % 2 === 1
+        };
+        fx.add(sp);
+        list.push(o);
+      }
+      parts.push((sec, k, low) => list.forEach(o => {
+        o.sp.visible = !(low && o.low);
+        const a = o.a + sec * st.speed;
+        o.sp.position.set(Math.cos(a) * o.r, o.y + Math.sin(sec * 1.3 + o.ph) * h * 0.03, Math.sin(a) * o.r);
+        const tw = 0.55 + 0.45 * Math.pow(Math.max(0, Math.sin(sec * 2.2 + o.ph)), 2);
+        o.sp.scale.setScalar(o.s * tw * (0.8 + 0.2 * k));
+        o.sp.material.opacity = tw * k;
+      }));
+    }
+
+    const gm = spec.gem;
+    if (gm) {
+      /* 胸口的光:黏在胸口骨頭上(走路會跟著上下晃),沒有骨頭就放在固定位置 */
+      const holder = new T.Group();
+      holder.userData.petFx = true;
+      const glow = this.noPick(new T.Sprite(this.spriteMat(this.dotTex(gm.color), 0.9)));
+      const ring = this.noPick(new T.Mesh(new T.TorusGeometry(1, 0.035, 6, 48),
+        this.glowMat(null, 0.8)));
+      ring.material.color = new T.Color(`rgb(${gm.ring})`);
+      holder.add(glow, ring);
+      if (anchor) {
+        anchor.add(holder);
+        // 骨頭的座標系縮放很怪(Meshy 的骨架單位是公分):把世界上的位置與大小換算進去
+        anchor.updateMatrixWorld(true);
+        const want = new T.Vector3(0, h * gm.y, h * gm.z);
+        root.localToWorld(want);
+        holder.position.copy(anchor.worldToLocal(want));
+        const ws = new T.Vector3();
+        anchor.getWorldScale(ws);
+        holder.scale.setScalar(1 / (ws.x || 1));
+        // 骨頭可能是轉過的:把 holder 的方向轉回和 root 一樣
+        const q = new T.Quaternion(), qr = new T.Quaternion();
+        anchor.getWorldQuaternion(q);
+        root.getWorldQuaternion(qr);
+        holder.quaternion.copy(q.invert().multiply(qr));
+      } else {
+        holder.position.set(0, h * gm.y, h * gm.z);
+        fx.add(holder);
+      }
+      parts.push((sec, k) => {
+        const p = 0.8 + 0.2 * Math.sin(sec * 3);
+        glow.scale.setScalar(h * gm.size * p * (0.8 + 0.4 * k));
+        glow.material.opacity = 0.9 * k;
+        ring.scale.setScalar(h * gm.size * 0.55);
+        ring.rotation.set(1.2, sec * 1.6, 0.3);
+        ring.material.opacity = 0.75 * k;
+      });
+      fx.userData.gem = holder;
+    }
+
+    const dr = spec.drops;
+    if (dr) {
+      const n = dr.n, geo = new T.BufferGeometry(), pos = new Float32Array(n * 3), seed = [];
+      for (let i = 0; i < n; i++) seed.push({ a: i * 2.39996, r: h * (dr.r[0] + ((i * 37) % 10) / 10 * (dr.r[1] - dr.r[0])), t: i / n });
+      geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+      const pts = this.noPick(new T.Points(geo, new T.PointsMaterial({
+        map: this.dotTex(dr.color), size: h * dr.size, transparent: true, depthWrite: false,
+        blending: T.AdditiveBlending, toneMapped: false, opacity: 0.8
+      })));
+      fx.add(pts);
+      parts.push((sec, k, low) => {
+        pts.visible = !low;
+        if (low) return;
+        seed.forEach((s, i) => {
+          const t = (s.t + sec * dr.speed) % 1;
+          pos[i * 3] = Math.cos(s.a + t * 2) * s.r;
+          pos[i * 3 + 1] = h * (0.05 + t * 1.1);
+          pos[i * 3 + 2] = Math.sin(s.a + t * 2) * s.r;
+        });
+        geo.attributes.position.needsUpdate = true;
+        pts.material.opacity = 0.8 * k;
+      });
+    }
+
+    return {
+      group: fx,
+      /* k:亮度(平常 1,跳起來時亮一下);low:省電畫質 */
+      tick(sec, k, low) { parts.forEach(f => f(sec, k, low)); },
+      dispose() {
+        const kill = o => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) o.material.dispose();       // 貼圖共用(PetFx._tex),不在這裡丟
+        };
+        fx.traverse(kill);
+        if (fx.userData.gem) { fx.userData.gem.traverse(kill); fx.userData.gem.removeFromParent(); }
+        fx.removeFromParent();
+      }
+    };
+  }
+};
+
+/* 每一種守護神獸的特效組合 */
+PetFx.PRESETS = {
+  /* 台灣黑熊・守護神獸:原圖是一圈藍色水流 + 金色、青色星芒 + 胸口發光的寶石 */
+  waterGuardian: {
+    swirl: [
+      { r: 0.62, y: 0.52, w: 0.22, from: 0, to: 4.4, speed: 1.1, tiltX: 0.35, tiltZ: -0.2, color: '90,200,255', opacity: 0.95, wobble: 0.06 },
+      { r: 0.72, y: 0.36, w: 0.14, from: 2.2, to: 5.6, speed: -0.8, tiltX: -0.25, tiltZ: 0.3, color: '120,230,255', opacity: 0.7, wobble: 0.08 },
+      { r: 0.55, y: 0.78, w: 0.1, from: 4, to: 6.8, speed: 1.6, tiltX: 0.15, tiltZ: 0.4, color: '180,240,255', opacity: 0.6, wobble: 0.05 }
+    ],
+    stars: { n: 10, colors: ['255,214,90', '255,214,90', '110,240,220'], r: [0.5, 0.85], y: [0.15, 1.05], size: [0.08, 0.17], speed: 0.35 },
+    gem: { color: '255,200,80', ring: '255,214,120', y: 0.4, z: 0.2, size: 0.22 },
+    drops: { n: 26, color: '120,220,255', r: [0.3, 0.7], size: 0.05, speed: 0.18 }
+  }
+};

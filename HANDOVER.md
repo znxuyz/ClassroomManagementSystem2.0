@@ -19,7 +19,7 @@
 - Firebase compat SDK(走 CDN),部署在 GitHub Pages:
   `znxuyz.github.io/ClassroomManagementSystem2.0/`
 - repo:`znxuyz/ClassroomManagementSystem2.0`(舊名 `znxuyz/class`,GitHub 會轉址)。
-- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261209g`)。
+- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261209h`)。
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
 
@@ -27,7 +27,7 @@
 
 - 房間裡**有 3D 模型的守護獸用模型**,其餘照舊 2D 立牌。目前只有 `bear-guardian`(Meshy 雙足骨架版 4db264eb…,站姿手放下)。
 - `tools/pet3d/pack.mjs` 會讓頭變硬(頭骨原點以上 100% Head,下面 10% 過渡):Meshy 黑熊的頭原本有 10–60% 權重在肩膀/手臂上。
-- 建模提示詞(人形、四足、有翅膀、長條、沒有四肢,整段複製):`docs/3D建模通用提示詞.md`。只管「綁骨架後不變形」——Meshy 不能拆配件、不能調權重,所以提示詞只規範形狀與姿勢(四肢分開、有脖子、配件不跨關節)。**特效不在 Meshy 做,用 three.js 畫**(老師同意的方向,尚未實作)。
+- 建模提示詞(人形、四足、有翅膀、長條、沒有四肢,整段複製):`docs/3D建模通用提示詞.md`。只管「綁骨架後不變形」——Meshy 不能拆配件、不能調權重,所以提示詞只規範形狀與姿勢(四肢分開、有脖子、配件不跨關節)。**特效不在 Meshy 做,用 three.js 畫**:`js/feature-petroom-fx.js`(`PetFx`),零件 swirl / stars / gem / drops 組合成 `PetFx.PRESETS` 裡的一套,`PetRoom.MODELS[key].fx` 指定用哪套;寶石黏在 spine 骨頭上。水流用一般疊色(淺色房間用疊加會變白),省電畫質不畫光點、星芒減半。
 - Meshy 有的骨架單位是公分、外面縮 0.01:量大小要用 `skinnedBox()`(套骨架後的頂點),不能用 Box3.setFromObject。
 - 模型:`assets/pets3d/<key>.js`(GLB 的 base64,約 1MB,用到才載);載入器 `vendor/three/GLTFLoader.js`(r147 UMD,用到才載)。
 - 程式:`js/feature-petroom.js` 的 `MODELS`、`modelKey()`(從 2D 圖檔名認)、`setPetModel / usePetModel / drawPetModel`。

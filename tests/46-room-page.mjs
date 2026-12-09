@@ -445,6 +445,11 @@ const m3 = await f().evaluate(async () => {
   await wait(400);
   const out = { model: !!PetRoom.petModel, sprite: PetRoom.pet.visible,
                 acts: Object.keys(PetRoom.petActs || {}).sort().join(',') };
+  const fx = PetRoom.petFx;
+  out.fx = !!fx && fx.group.parent === PetRoom.petModel;
+  let bone = false;
+  if (fx) fx.group.parent.traverse(o => { if (o.isBone && o.children.some(c => c.userData.petFx)) bone = true; });
+  out.gemOnBone = bone;
   // 牠在畫面上的位置(胸口):給真的滑鼠去點
   const v = new THREE.Vector3(0.3, 0.6, 1.6).project(PetRoom.camera);
   const r = PetRoom.el.getBoundingClientRect();
@@ -452,6 +457,7 @@ const m3 = await f().evaluate(async () => {
   out.y = r.top + (1 - v.y) / 2 * r.height;
   return out;
 });
+ok('黑熊守護神獸有特效(水流、星芒、胸口寶石黏在骨頭上會跟著動)', m3.fx && m3.gemOnBone, JSON.stringify(m3));
 ok('黑熊守護神獸換成 3D 模型(有 walk、run),2D 立牌收起來',
    m3.model && m3.sprite === false && /(^|,)run(,|$)/.test(m3.acts) && /(^|,)walk(,|$)/.test(m3.acts), JSON.stringify(m3));
 if (m3.model) {
@@ -470,11 +476,11 @@ if (m3.model) {
 const m2 = await f().evaluate(async () => {
   PetRoom.setPetImage('assets/pets/cat-baby.png');
   await new Promise(r => setTimeout(r, 600));
-  const out = { model: !!PetRoom.petModel, sprite: PetRoom.pet.visible };
+  const out = { model: !!PetRoom.petModel, sprite: PetRoom.pet.visible, fx: !!PetRoom.petFx };
   PetRoom.setPetImage(PetEngine.getImageSrc(StudentApp.student));
   return out;
 });
-ok('沒有模型的(例如石虎幼獸)照舊是 2D 立牌', !m2.model && m2.sprite, JSON.stringify(m2));
+ok('沒有模型的(例如石虎幼獸)照舊是 2D 立牌,也沒有特效', !m2.model && m2.sprite && !m2.fx, JSON.stringify(m2));
 
 /* ---------- CSS 的兩個要求 ---------- */
 const css = readFileSync(new URL('../css/room-page.css', import.meta.url), 'utf8');

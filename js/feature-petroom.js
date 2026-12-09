@@ -489,7 +489,8 @@ const PetRoom = {
      模型是 GLB 用 base64 包在 assets/pets3d/<key>.js 裡,用到才載 ——
      一隻約 1MB,沒用到的學生不必下載。GLTFLoader 也是用到才載。
      模型載好之前、或載失敗,2D 立牌都還在,學生不會看到空房間。 */
-  MODELS: { 'bear-guardian': { h: 1.15 } },
+  /* h:在房間裡的高度(公尺);fx:特效組合(js/feature-petroom-fx.js 的 PetFx.PRESETS) */
+  MODELS: { 'bear-guardian': { h: 1.15, fx: 'waterGuardian' } },
   GLTF_SRC: 'vendor/three/GLTFLoader.js',
 
   /* 'assets/pets/bear-guardian.png' → 'bear-guardian'(沒有模型就 null) */
@@ -550,6 +551,14 @@ const PetRoom = {
     this.petActs = {};
     g.animations.forEach(c => { this.petActs[c.name] = this.mixer.clipAction(c); });
     this._petYaw = null;
+    /* 特效:胸口的光黏在胸口那根骨頭上,走路會跟著晃 */
+    if (spec.fx && typeof PetFx !== 'undefined' && PetFx.PRESETS[spec.fx]) {
+      let anchor = null;
+      o.traverse(b => { if (!anchor && b.isBone && /^spine$/i.test(b.name)) anchor = b; });
+      if (!anchor) o.traverse(b => { if (!anchor && b.isBone && /spine|chest/i.test(b.name)) anchor = b; });
+      root.updateMatrixWorld(true);
+      this.petFx = PetFx.build(PetFx.PRESETS[spec.fx], root, spec.h, anchor);
+    }
     // 模型接手:2D 立牌與 <img> 備案都收起來
     this.pet.visible = false;
     this.petDom = false;
@@ -586,6 +595,7 @@ const PetRoom = {
   },
 
   dropPetModel() {
+    if (this.petFx) { this.petFx.dispose(); this.petFx = null; }
     if (!this.petModel) return;
     this.scene.remove(this.petModel);
     if (this.mixer) this.mixer.stopAllAction();
@@ -635,6 +645,11 @@ const PetRoom = {
     const breathe = 1 + Math.sin(sec * 1.85) * 0.012;
     m.scale.set(1, breathe, 1);
     if (this.mixer) this.mixer.update(dt);
+    /* 特效:點牠跳的那一下整套亮起來 */
+    if (this.petFx) {
+      const hop = this._hop ? Math.max(0, 1 - (sec * 1000 - this._hop) / 900) : 0;
+      this.petFx.tick(sec, 1 + hop * 1.2, this.lowQuality);
+    }
   },
 
   mountPetDom() {
