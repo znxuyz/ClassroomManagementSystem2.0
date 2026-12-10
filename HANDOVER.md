@@ -19,13 +19,13 @@
 - Firebase compat SDK(走 CDN),部署在 GitHub Pages:
   `znxuyz.github.io/ClassroomManagementSystem2.0/`
 - repo:`znxuyz/ClassroomManagementSystem2.0`(舊名 `znxuyz/class`,GitHub 會轉址)。
-- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261210a`)。
+- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261210b`)。
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
 
 ## 1.1.5 3D 守護獸(2026-12-09)
 
-- 房間裡**有 3D 模型的守護獸用模型**,其餘照舊 2D 立牌。目前有 `bear-guardian`(Meshy 雙足骨架版 4db264eb…,站姿手放下)、`cat-guardian`(石虎守護神獸,老師叫牠雲豹;Meshy 四足骨架 9783e63f…,只有 walk/run 沒有待機動作,用 `--soft-head` 打包)、`salmon-guardian`(櫻花鉤吻鮭守護神獸,Meshy c7015831…,**沒有骨架**:`pack.mjs model.glb - - out.glb`,房間裡用頂點著色器擺尾 `addSwim()`,頭要在模型 +z;`float` 浮空高度、`face` 停下時斜對學生)。有模型的守護獸**載好之前不顯示 2D 圖**(`_modelWait`),載失敗才 `petRevealSprite()` 退回 2D。
+- 房間裡**有 3D 模型的守護獸用模型**,其餘照舊 2D 立牌。目前有 `bear-guardian`(Meshy 雙足骨架版 4db264eb…,站姿手放下)、`cat-guardian`(石虎守護神獸,老師叫牠雲豹;Meshy 四足骨架 9783e63f…,只有 walk/run 沒有待機動作,用 `--soft-head` 打包)、`salmon-guardian`(櫻花鉤吻鮭守護神獸,Meshy c7015831…,**沒有骨架**:`pack.mjs model.glb - - out.glb`,房間裡用頂點著色器擺尾 `addSwim()`,頭要在模型 +z;`float` 浮空高度、`face` 停下時斜對學生)、`pheasant-guardian`(帝雉守護神獸,Meshy 1988f563…,**Meshy 通用自動骨架 SmartRig**:骨頭只有編號、沒有動作,`MODELS[key].bird` 寫哪幾根是翅膀/腳,`setupBird`/`driveBird` 每幀轉骨頭:停著收翅、移動時起飛拍翅、腳往後收、身體前傾)。有模型的守護獸**載好之前不顯示 2D 圖**(`_modelWait`),載失敗才 `petRevealSprite()` 退回 2D。
 - `tools/pet3d/pack.mjs` 會讓頭變硬(頭骨原點以上 100% Head,下面 10% 過渡):Meshy 黑熊的頭原本有 10–60% 權重在肩膀/手臂上。**四隻腳的不要用**(頭在前面不在上面,「頭骨以上」會吃到背),打包加 `--soft-head`。
 - 建模提示詞(人形、四足、有翅膀、長條、沒有四肢,整段複製):`docs/3D建模通用提示詞.md`。只管「綁骨架後不變形」——Meshy 不能拆配件、不能調權重,所以提示詞只規範形狀與姿勢(四肢分開、有脖子、配件不跨關節)。**特效不在 Meshy 做,用 three.js 畫**:`js/feature-petroom-fx.js`(`PetFx`),零件 swirl / stars / gem / drops 組合成 `PetFx.PRESETS` 裡的一套,`PetRoom.MODELS[key].fx` 指定用哪套;寶石黏在 spine 骨頭上。水流用一般疊色(淺色房間用疊加會變白),省電畫質不畫光點、星芒減半。
 - Meshy 有的骨架單位是公分、外面縮 0.01:量大小要用 `skinnedBox()`(套骨架後的頂點),不能用 Box3.setFromObject。

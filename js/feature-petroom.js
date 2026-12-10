@@ -504,7 +504,12 @@ const PetRoom = {
     'cat-guardian': { h: 0.9, fx: 'forestGuardian' },
     /* 魚沒有骨架:swim 用程式讓身體到尾巴左右擺(頭在 +z);float 浮在離地多高;
        face 停下來時不正對學生、斜一點(弧度),正對的話只看得到一顆頭 */
-    'salmon-guardian': { h: 0.5, swim: true, float: 0.4, face: 0.75, fx: 'sakuraGuardian' }
+    'salmon-guardian': { h: 0.5, swim: true, float: 0.4, face: 0.75, fx: 'sakuraGuardian' },
+    /* 鳥:Meshy 的通用自動骨架(骨頭沒有名字,只有編號),哪幾根是翅膀、腳寫在這裡。
+       wings 第一組是模型 +x 那一邊:[肩膀, 前臂];legs:[大腿, 小腿] */
+    'pheasant-guardian': { h: 1.2, fx: 'thunderGuardian', bird: {
+      wings: [['Bone_024', 'Bone_023'], ['Bone_020', 'Bone_019']],
+      legs: [['Bone_009', 'Bone_007'], ['Bone_013', 'Bone_011']] } }
   },
   GLTF_SRC: 'vendor/three/GLTFLoader.js',
 
@@ -586,6 +591,7 @@ const PetRoom = {
     this._petYaw = null;
     this._petSpec = spec;
     if (spec.swim) this.addSwim(o);
+    if (spec.bird) this.setupBird(o, spec.bird);
     /* 特效:胸口的光黏在胸口那根骨頭上,走路會跟著晃 */
     if (spec.fx && typeof PetFx !== 'undefined' && PetFx.PRESETS[spec.fx]) {
       let anchor = null;
@@ -630,6 +636,57 @@ const PetRoom = {
     this._swimSpd = 4;
   },
 
+  /* 鳥:Meshy 的通用骨架沒有附動作,翅膀和腳由程式轉骨頭。
+     停在地上:翅膀收在身體兩側;移動:飛起來、身體前傾、拍翅膀、腳往後收;停下來:降落、收翅膀。
+     點牠跳的時候翅膀張開拍兩下。
+     轉法:delta 是「在模型座標裡」轉多少,換算成骨頭自己的座標(Ai × delta × A × 原本的轉向),
+     A 是爸爸骨頭在靜止姿勢時的轉向 —— 爸爸轉了,孩子的 delta 會跟著爸爸一起轉 */
+  setupBird(o, cfg) {
+    const T = THREE, B = {};
+    o.traverse(b => { if (b.isBone) B[b.name] = b; });
+    o.updateMatrixWorld(true);
+    const inv = o.getWorldQuaternion(new T.Quaternion()).invert();
+    const ctl = name => {
+      const b = B[name];
+      if (!b || !b.parent) return null;
+      const A = inv.clone().multiply(b.parent.getWorldQuaternion(new T.Quaternion()));
+      return { b, L: b.quaternion.clone(), A, Ai: A.clone().invert() };
+    };
+    const pairs = list => (list || []).map(p => p.map(ctl));
+    this._bird = { wings: pairs(cfg.wings), legs: pairs(cfg.legs), fly: 0, ph: 0, flyH: cfg.flyH || 0.55,
+                   q: [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()], e: new T.Euler() };
+  },
+
+  /* 回傳 { y: 飛多高, pitch: 身體前傾多少 } */
+  driveBird(sec, dt) {
+    const k = this._bird, D = Math.PI / 180;
+    const [qa, qb, qc] = k.q, e = k.e;
+    const Q = (x, y, z, out) => out.setFromEuler(e.set(x * D, y * D, z * D, 'XYZ'));
+    const ZY = (z, y, out) => { Q(0, 0, z, qa); Q(0, y, 0, qb); return out.multiplyQuaternions(qa, qb); };
+    const set = (c, delta) => { if (c) c.b.quaternion.copy(c.Ai).multiply(delta).multiply(c.A).multiply(c.L); };
+    const to = this._walking ? 1 : 0;
+    k.fly += (to - k.fly) * Math.min(1, dt * (to ? 2.5 : 1.6));
+    const fly = k.fly * k.fly * (3 - 2 * k.fly);
+    const hop = this._hop ? Math.max(0, 1 - (sec * 1000 - this._hop) / 900) : 0;
+    const open = Math.max(fly, Math.sin(hop * Math.PI));
+    k.ph += dt * (5 + 7 * Math.max(fly, hop));
+    const flap = 12 + 38 * Math.sin(k.ph), flap2 = 10 + 30 * Math.sin(k.ph - 0.7);
+    k.wings.forEach(([sh, fore], i) => {
+      const s = i === 0 ? 1 : -1;
+      // 收起來:往後掃 110°、翅膀立起來 80°、前臂再往內收 35°;張開:繞著肩膀上下拍
+      const fold = ZY(s * 80, s * 110, new THREE.Quaternion());
+      set(sh, fold.slerp(Q(0, 0, s * flap, qc), open));
+      const foldF = Q(0, s * 35, 0, new THREE.Quaternion());
+      set(fore, foldF.slerp(Q(0, 0, s * flap2 * 0.5, qc), open));
+    });
+    // 飛的時候腳往後收
+    k.legs.forEach(([thigh, shin]) => {
+      set(thigh, Q(55 * fly, 0, 0, qc));
+      set(shin, Q(-45 * fly, 0, 0, qc));
+    });
+    return { y: fly * k.flyH + fly * Math.sin(k.ph) * 0.04, pitch: fly * 0.3 };
+  },
+
   /* 綁了骨架的模型,Box3.setFromObject 量到的是「還沒套骨架」的大小 ——
      Meshy 有的骨架單位是公分、外面再縮 0.01,那樣量會差一百倍。
      改成把每個頂點真的套上骨架之後再量。 */
@@ -672,6 +729,7 @@ const PetRoom = {
     });
     this.petModel = null;
     this._swim = null;
+    this._bird = null;
     this._petSpec = null;
     this.mixer = null;
     this.petActs = {};
@@ -685,7 +743,10 @@ const PetRoom = {
     this._modelT = sec;
     const spec = this._petSpec || {};
     /* 魚浮在半空,慢慢上下飄 */
-    m.position.set(p.x, lift + (spec.float ? spec.float + Math.sin(sec * 1.6) * 0.04 : 0), -p.y);
+    const bird = this._bird ? this.driveBird(sec, dt) : null;
+    m.position.set(p.x, lift + (spec.float ? spec.float + Math.sin(sec * 1.6) * 0.04 : 0) + (bird ? bird.y : 0), -p.y);
+    m.rotation.order = 'YXZ';                 // 先前傾(x)再轉向(y)
+    m.rotation.x = bird ? bird.pitch : 0;
     /* 面向:走路時看前進方向,停下來轉向學生 */
     let want;
     const last = this._modelLast;
