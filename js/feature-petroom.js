@@ -498,10 +498,13 @@ const PetRoom = {
      模型是 GLB 用 base64 包在 assets/pets3d/<key>.js 裡,用到才載 ——
      一隻約 1MB,沒用到的學生不必下載。GLTFLoader 也是用到才載。
      模型載好之前先不顯示(不閃 2D 圖);載失敗才退回 2D 立牌。 */
-  /* h:在房間裡的高度(公尺);fx:特效組合(js/feature-petroom-fx.js 的 PetFx.PRESETS) */
+  /* h:在房間裡的高度(公尺);swim、float:見下面的魚;fx:特效組合(js/feature-petroom-fx.js 的 PetFx.PRESETS) */
   MODELS: {
     'bear-guardian': { h: 1.15, fx: 'waterGuardian' },
-    'cat-guardian': { h: 0.9, fx: 'forestGuardian' }
+    'cat-guardian': { h: 0.9, fx: 'forestGuardian' },
+    /* 魚沒有骨架:swim 用程式讓身體到尾巴左右擺(頭在 +z);float 浮在離地多高;
+       face 停下來時不正對學生、斜一點(弧度),正對的話只看得到一顆頭 */
+    'salmon-guardian': { h: 0.5, swim: true, float: 0.4, face: 0.75, fx: 'sakuraGuardian' }
   },
   GLTF_SRC: 'vendor/three/GLTFLoader.js',
 
@@ -581,6 +584,8 @@ const PetRoom = {
     this.petActs = {};
     g.animations.forEach(c => { this.petActs[c.name] = this.mixer.clipAction(c); });
     this._petYaw = null;
+    this._petSpec = spec;
+    if (spec.swim) this.addSwim(o);
     /* 特效:胸口的光黏在胸口那根骨頭上,走路會跟著晃 */
     if (spec.fx && typeof PetFx !== 'undefined' && PetFx.PRESETS[spec.fx]) {
       let anchor = null;
@@ -596,6 +601,33 @@ const PetRoom = {
     const img = this.el && this.el.querySelector('.room-pet-dom');
     if (img) img.remove();
     this.dirty = true;
+  },
+
+  /* 沒有骨架的魚:在頂點著色器裡讓身體左右擺,越靠近尾巴擺越大(一條往後傳的波)。
+     頭在模型的 +z(Meshy 的正面),長度用模型自己的外框量 */
+  addSwim(o) {
+    const u = { uSwimT: { value: 0 }, uSwimAmp: { value: 0.06 } };
+    o.traverse(m => {
+      if (!m.isMesh) return;
+      const g = m.geometry;
+      g.computeBoundingBox();
+      const head = g.boundingBox.max.z.toFixed(5);
+      const len = Math.max(1e-4, g.boundingBox.max.z - g.boundingBox.min.z).toFixed(5);
+      [].concat(m.material).forEach(mt => {
+        mt.onBeforeCompile = sh => {
+          sh.uniforms.uSwimT = u.uSwimT;
+          sh.uniforms.uSwimAmp = u.uSwimAmp;
+          sh.vertexShader = 'uniform float uSwimT;\nuniform float uSwimAmp;\n' +
+            sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+              float swS = clamp((${head} - transformed.z) / ${len}, 0.0, 1.0);
+              transformed.x += uSwimAmp * ${len} * (0.12 + swS * swS) * sin(uSwimT - swS * 4.5);`);
+        };
+        mt.customProgramCacheKey = () => 'swim' + head + len;
+        mt.needsUpdate = true;
+      });
+    });
+    this._swim = u;
+    this._swimSpd = 4;
   },
 
   /* 綁了骨架的模型,Box3.setFromObject 量到的是「還沒套骨架」的大小 ——
@@ -639,6 +671,8 @@ const PetRoom = {
       });
     });
     this.petModel = null;
+    this._swim = null;
+    this._petSpec = null;
     this.mixer = null;
     this.petActs = {};
     if (this.pet && this.pet.material.map) this.pet.visible = true;
@@ -649,14 +683,16 @@ const PetRoom = {
     const m = this.petModel;
     const dt = this._modelT ? Math.min(0.1, sec - this._modelT) : 0;
     this._modelT = sec;
-    m.position.set(p.x, lift, -p.y);
+    const spec = this._petSpec || {};
+    /* 魚浮在半空,慢慢上下飄 */
+    m.position.set(p.x, lift + (spec.float ? spec.float + Math.sin(sec * 1.6) * 0.04 : 0), -p.y);
     /* 面向:走路時看前進方向,停下來轉向學生 */
     let want;
     const last = this._modelLast;
     if (this._walking && last && Math.hypot(p.x - last.x, p.y - last.y) > 1e-4) {
       want = Math.atan2(p.x - last.x, -(p.y - last.y));
     } else {
-      want = Math.atan2(this.view.x - p.x, -(this.view.y - p.y));
+      want = Math.atan2(this.view.x - p.x, -(this.view.y - p.y)) + (spec.face || 0);
     }
     this._modelLast = { x: p.x, y: p.y };
     if (this._petYaw === null) this._petYaw = want;
@@ -672,6 +708,13 @@ const PetRoom = {
       const to = this._walking ? 1 : 0;
       walk.setEffectiveWeight(w + (to - w) * Math.min(1, dt * 8));
       walk.timeScale = 1.3;
+    }
+    /* 魚:游的時候尾巴擺得快又大,停下來慢慢擺 */
+    if (this._swim) {
+      const to = this._walking ? 9 : 3.5;
+      this._swimSpd += (to - this._swimSpd) * Math.min(1, dt * 3);
+      this._swim.uSwimT.value += dt * this._swimSpd;
+      this._swim.uSwimAmp.value = 0.04 + this._swimSpd * 0.006;
     }
     const breathe = 1 + Math.sin(sec * 1.85) * 0.012;
     m.scale.set(1, breathe, 1);

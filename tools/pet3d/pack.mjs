@@ -8,6 +8,7 @@ const doc = await io.read(base);
 const root = doc.getRoot();
 const byName = new Map(root.listNodes().map(n => [n.getName(), n]));
 for (const [file, label] of [[walk, 'walk'], [run, 'run']]) {
+  if (!file || file === '-') continue;   // 沒骨架的(魚、靈卵)沒有動作檔,傳 -
   const src = await io.read(file);
   for (const a of src.getRoot().listAnimations()) {
     const na = doc.createAnimation(label);

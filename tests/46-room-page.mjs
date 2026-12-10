@@ -502,6 +502,21 @@ const m4 = await f().evaluate(async () => {
 });
 ok('石虎守護神獸也是 3D 的(有 walk、run、特效)', m4.model && m4.key === 'cat-guardian' && m4.fx && /walk/.test(m4.acts) && /run/.test(m4.acts), JSON.stringify(m4));
 ok('換成有 3D 模型的守護獸時,載好之前不會先閃出 2D 圖', m4.before && m4.flashed === 0, JSON.stringify(m4));
+const m6 = await f().evaluate(async () => {
+  // 櫻花鉤吻鮭:沒有骨架,用程式擺尾;浮在半空
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  PetRoom.setPetImage('assets/pets/salmon-guardian.png');
+  for (let i = 0; i < 60 && !PetRoom.petModel; i++) await wait(100);
+  const t0 = PetRoom._swim ? PetRoom._swim.uSwimT.value : null;
+  await wait(500);
+  const out = { model: !!PetRoom.petModel, key: PetRoom._modelKey, fx: !!PetRoom.petFx,
+                swim: PetRoom._swim ? +(PetRoom._swim.uSwimT.value - t0).toFixed(2) : null,
+                y: PetRoom.petModel ? +PetRoom.petModel.position.y.toFixed(2) : null };
+  PetRoom.setPetImage(PetEngine.getImageSrc(StudentApp.student));
+  return out;
+});
+ok('櫻花鉤吻鮭守護神獸是 3D 的,浮在半空、尾巴一直在擺、有特效',
+   m6.model && m6.key === 'salmon-guardian' && m6.fx && m6.swim > 0.5 && m6.y > 0.3, JSON.stringify(m6));
 const m5 = await f().evaluate(async () => {
   // 模型檔載不到:要退回 2D 立牌,不能整隻不見
   const keep = PetRoom.MODELS['cat-adult'];

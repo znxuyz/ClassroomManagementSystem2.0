@@ -1,7 +1,9 @@
 # 3D 守護獸:從 Meshy 到房間
 
 房間裡的守護獸,有 3D 模型的用模型(會走路、會轉身),沒有的照舊用 2D 立牌。
-目前有:`bear-guardian`(台灣黑熊・守護神獸)、`cat-guardian`(石虎・守護神獸,四足骨架)。
+目前有:`bear-guardian`(台灣黑熊・守護神獸)、`cat-guardian`(石虎・守護神獸,四足骨架)、`salmon-guardian`(櫻花鉤吻鮭・守護神獸,沒有骨架,程式擺尾)。
+
+沒有骨架的(魚、靈卵):`node pack.mjs model.glb - - out.glb`,動作檔的位置傳 `-`。魚在 `PetRoom.MODELS` 加 `swim: true`(頭要朝模型的 +z)。
 
 ## 一隻新的要做什麼
 
