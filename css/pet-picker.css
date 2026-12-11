@@ -18,27 +18,21 @@
   color: var(--forest-deep);
 }
 
-.pet-picker-sub {
-  font-size: 11px;
-  color: var(--gold);
-  letter-spacing: 0.25em;
-  margin-top: 6px;
-}
-
 .pet-picker-desc {
   font-size: 13px;
   color: var(--ink-muted);
   line-height: 1.9;
-  margin: 16px 0 20px;
+  margin: 10px 0 16px;
 }
 
 .pet-choice-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
   gap: 10px;
 }
 
 .pet-choice {
+  text-align: center;
   border: 1px solid var(--paper-shadow);
   border-radius: var(--r-tile);
   padding: 16px 10px;
@@ -62,6 +56,82 @@
 .pet-choice-icon {
   font-size: 40px;
   line-height: 1;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pet-choice-icon img {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+}
+
+/* ---------- 系列分頁(先選系列,再選一隻) ----------
+   跟排行榜「個人 / 小組」同一種分段切換:一條淺底,選到的那一格浮起來 */
+.pet-series-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  background: var(--paper-shadow);
+  border-radius: var(--r-pill);
+  padding: 4px;
+}
+
+.pet-series-tab {
+  min-width: 0;
+  min-height: var(--control-h-sm);
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.pet-series-tab:hover {
+  color: var(--forest-deep);
+  background: color-mix(in srgb, var(--paper) 55%, transparent);
+}
+
+.pet-series-tab.active {
+  background: var(--paper);
+  color: var(--forest-deep);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 手機:四格排不下,改 2×2,外框跟著從膠囊改成圓角方塊(內圓角 = 外 12 − 內距 4) */
+@media (max-width: 480px) {
+  .pet-series-tabs { grid-template-columns: repeat(2, 1fr); border-radius: var(--r-card); }
+  .pet-series-tab { border-radius: var(--r-tile); }
+}
+
+.pet-series-count {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pet-series-desc {
+  font-size: 12px;
+  color: var(--ink-muted);
+  text-align: center;
+  margin: 10px 0 14px;
+}
+
+/* 老師端彈窗:卡片和下面的按鈕隔開 */
+.pet-picker-body {
+  margin-bottom: 20px;
 }
 
 .pet-choice-name {
