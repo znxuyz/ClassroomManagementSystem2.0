@@ -222,6 +222,25 @@ for (const [w, h, tag] of [[1440, 1000, '1440'], [1024, 800, '1024'], [390, 844,
       clearStudentSelection();
     }
 
+    /* 選守護獸:先選系列再選物種(44 隻放一起太多) */
+    openPetPicker(state.students[5].id);
+    const tabs = [...document.querySelectorAll('#petPickerGrid .pet-series-tab')];
+    const seriesWith = PET_SERIES.filter(x => PET_SPECIES.some(p => p.series === x.id));
+    t.ok('選守護獸有系列分頁', tabs.length === seriesWith.length && tabs.length >= 2, tabs.length + ' 個');
+    const nFirst = PET_SPECIES.filter(p => p.series === seriesWith[0].id).length;
+    t.ok('一開始只擺第一個系列', document.querySelectorAll('#petPickerGrid .pet-choice').length === nFirst);
+    switchPetSeries('greek');
+    selectPetOption('owl');
+    t.ok('換系列、點一隻之後那隻是選著的、確認鍵打開',
+      document.querySelector('#petPickerGrid .pet-choice.selected')?.dataset.petId === 'owl' &&
+      !document.getElementById('petPickerConfirm').disabled);
+    const pr = document.querySelector('#petPickerModal .modal').getBoundingClientRect();
+    const tabOver = tabs.length && [...document.querySelectorAll('#petPickerGrid .pet-series-tab')]
+      .some(el => el.scrollWidth > el.clientWidth + 1);
+    t.ok('系列分頁的字沒有被切掉', !tabOver);
+    t.ok('選守護獸的彈窗沒有超出畫面寬度', pr.right <= innerWidth + 1, Math.round(pr.right) + ' / ' + innerWidth);
+    closeModal('petPickerModal');
+
     const over2 = [];
     document.querySelectorAll('.view.active *').forEach(el => {
       if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX === 'visible')
@@ -235,6 +254,26 @@ for (const [w, h, tag] of [[1440, 1000, '1440'], [1024, 800, '1024'], [390, 844,
   r.forEach(l => lines.push(`${tag} ${l}`));
   allErrors = allErrors.concat(errors.map(e => `${tag} ${e}`));
   await close();
+}
+
+/* 每一隻守護獸四階的圖都在、而且不會太大(投影畫面同時顯示 30 隻) */
+{
+  const fs = await import('node:fs');
+  const vm = await import('node:vm');
+  const ctx = {};
+  vm.runInNewContext(fs.readFileSync(new URL('../js/01-constants.js', import.meta.url), 'utf8') +
+    ';this.PET_SPECIES = PET_SPECIES; this.PET_SERIES = PET_SERIES; this.STAGE_ICONS = STAGE_ICONS;', ctx);
+  const miss = [], big = [];
+  ctx.PET_SPECIES.forEach(p => ['egg', 'baby', 'adult', 'guardian'].forEach(st => {
+    const f = new URL(`../assets/pets/${p.id}-${st}.png`, import.meta.url);
+    if (!fs.existsSync(f)) miss.push(`${p.id}-${st}`);
+    else if (fs.statSync(f).size > 400 * 1024) big.push(`${p.id}-${st}`);
+  }));
+  const ok = (n, c, x) => lines.push((c ? '✓ ' : '✗ ') + n + (x ? ' — ' + x : ''));
+  ok('每一隻守護獸四階的圖都在', miss.length === 0, miss.join(', '));
+  ok('守護獸圖片每張 400KB 以內', big.length === 0, big.join(', '));
+  ok('每一隻都有系列、而且系列存在', ctx.PET_SPECIES.every(p => ctx.PET_SERIES.some(x => x.id === p.series)));
+  ok('每一隻都有退回用的 emoji', ctx.PET_SPECIES.every(p => (ctx.STAGE_ICONS[p.id] || []).length === 4));
 }
 
 process.exit(report('學生加分方格 / 手機框架 / 蜂巢開局設定', lines, allErrors) ? 0 : 1);

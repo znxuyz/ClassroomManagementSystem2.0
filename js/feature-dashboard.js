@@ -246,28 +246,29 @@ function applyPointsToStudent(studentId, points, reason) {
 function openPetPicker(studentId) {
   state.pendingPetSelection = studentId;
   state.pendingPetSpecies = null;
-  
+  state.pendingPetSeries = null;
+
   const student = getStudent(studentId);
   document.getElementById('petPickerStudent').textContent = student.name;
-  
-  const grid = document.getElementById('petPickerGrid');
-  grid.innerHTML = PET_SPECIES.map(pet => `
-    <div class="pet-option" data-pet-id="${pet.id}" onclick="selectPetOption('${pet.id}')">
-      <span class="pet-option-icon">${pet.icon}</span>
-      <div class="pet-option-name">${pet.name}</div>
-      <div class="pet-option-desc">${pet.desc}</div>
-    </div>
-  `).join('');
-  
+  renderPetPickerGrid();
+
   document.getElementById('petPickerConfirm').disabled = true;
   document.getElementById('petPickerModal').classList.add('active');
 }
 
+function renderPetPickerGrid() {
+  document.getElementById('petPickerGrid').innerHTML = PetEngine.pickerHtml(
+    state.pendingPetSpecies, state.pendingPetSeries, 'selectPetOption', 'switchPetSeries');
+}
+
+function switchPetSeries(seriesId) {
+  state.pendingPetSeries = seriesId;
+  renderPetPickerGrid();
+}
+
 function selectPetOption(petId) {
   state.pendingPetSpecies = petId;
-  document.querySelectorAll('.pet-option').forEach(el => {
-    el.classList.toggle('selected', el.dataset.petId === petId);
-  });
+  renderPetPickerGrid();
   document.getElementById('petPickerConfirm').disabled = false;
 }
 

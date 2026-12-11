@@ -19,7 +19,7 @@
 - Firebase compat SDK(走 CDN),部署在 GitHub Pages:
   `znxuyz.github.io/ClassroomManagementSystem2.0/`
 - repo:`znxuyz/ClassroomManagementSystem2.0`(舊名 `znxuyz/class`,GitHub 會轉址)。
-- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261211e`)。
+- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261211f`)。
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
 
@@ -192,9 +192,13 @@
 - **守護獸擴充**:老師要把守護獸擴成十一系、每系 12 隻(台灣、中國、希臘、歐美、
   克蘇魯、北歐、古生物、元素精靈、星座、花之精靈、甜點精靈)。prompt 全在
   `docs/守護獸生成prompt.md`,老師用 Midjourney 畫,**一系一系**交原圖。
-  收到圖之後:`tools/clean-icon.py` 去背(綠幕;花之精靈是洋紅幕)→ 放 `assets/pets/`
-  → `js/01-constants.js` 加 `PET_SPECIES` / `STAGE_ICONS` → 更新 `assets/pets/README.md`
-  → 學生選守護獸的畫面可能要改成「先選系列再選物種」(132 種一頁放不下)。
+  **2026-12-11 已收進前四系 44 隻**(台灣 12、中國 12、希臘 12、歐美 8,大腳怪等 4 隻還沒畫)。
+  老師把原圖上傳到 `inbox/`(GitHub 網頁上傳曾經整包跑到最外層,要先點進資料夾再上傳)。
+  收到圖之後:`python3 tools/clean-pet.py inbox/ -o assets/pets/`(邊緣連通法去背、保留光效;
+  有 rembg 會用 AI 補回被吃掉的白毛;畫了整片場景背景的用 `--ai-only`;pngquant 壓到每張約 80KB)
+  → 淺色、深色兩種底都要看過 → `js/01-constants.js` 的 `PET_SPECIES` 加一行(`series` 指定系列,
+  `STAGE_ICONS` 會自動用物種的 emoji 補)→ 原圖搬到 `art/pets/` → 重產 `assets/pets/README.md` 的清單。
+  選守護獸(老師的彈窗、學生自選)共用 `PetEngine.pickerHtml()`:**先選系列分頁、再選物種**,卡片放守護神獸那一階的圖。
 - **3D 守護獸**:目前房間裡守護獸還是 2D 圖。老師可能自己用 Meshy/Tripo 做 `.glb`。
   收到後用 three.js GLTFLoader 接;注意 `file://` 讀不到外部檔,要轉成 base64 的 .js
   (像 `assets/room/*-data.js` 那樣),每個模型壓在 1–2 MB 內。建模用圖的 prompt

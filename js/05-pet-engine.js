@@ -56,6 +56,35 @@ const PetEngine = {
     return `assets/pets/${student.pet}-${STAGE_KEYS[this.getStage(student.totalPoints)]}.png`;
   },
 
+  /* 選守護獸的畫面(老師幫學生選的彈窗、學生自己選,兩邊共用)。
+     一次擺 44 隻太多,所以先選系列(上面一排分頁)、再選這個系列裡的一隻。
+     卡片放守護神獸那一階的圖 —— 讓孩子看到牠最後會長成什麼樣子;圖載不到就用 emoji。
+     pickFn / seriesFn 是點下去要呼叫的函式名稱(字串),例如 'StudentApp.pickPet' */
+  pickerHtml(selectedId, seriesId, pickFn, seriesFn) {
+    const sel = PET_SPECIES.find(p => p.id === selectedId);
+    const series = PET_SERIES.filter(s => PET_SPECIES.some(p => p.series === s.id));
+    const info = series.find(s => s.id === seriesId) ||
+                 series.find(s => sel && s.id === sel.series) || series[0];
+    const tabs = series.map(s => {
+      const on = s.id === info.id;
+      const n = PET_SPECIES.filter(p => p.series === s.id).length;
+      return `<button type="button" class="pet-series-tab ${on ? 'active' : ''}" role="tab"
+                aria-selected="${on}" data-series="${s.id}" onclick="${seriesFn}('${s.id}')">
+                ${escapeHtml(s.name)}<span class="pet-series-count">${n}</span></button>`;
+    }).join('');
+    const cards = PET_SPECIES.filter(p => p.series === info.id).map(p => `
+      <div class="pet-choice ${p.id === selectedId ? 'selected' : ''}" data-pet-id="${p.id}"
+           onclick="${pickFn}('${p.id}')">
+        <div class="pet-choice-icon"><img src="assets/pets/${p.id}-guardian.png" alt="" loading="lazy"
+             onerror="this.replaceWith(document.createTextNode('${p.icon}'))"></div>
+        <div class="pet-choice-name">${escapeHtml(p.name)}</div>
+        <div class="pet-choice-desc">${escapeHtml(p.desc)}</div>
+      </div>`).join('');
+    return `<div class="pet-series-tabs" role="tablist">${tabs}</div>
+      <div class="pet-series-desc">${escapeHtml(info.desc)}</div>
+      <div class="pet-choice-grid">${cards}</div>`;
+  },
+
   // 純 emoji 版本,用於無法放圖片的場合(例如 alert、匯出的文字報表)
   getEmoji(student) {
     if (!student.pet) return '❓';

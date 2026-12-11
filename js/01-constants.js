@@ -1,15 +1,63 @@
 /* ============================================
-   寵物資料(台灣特有種八神)
+   守護獸資料:先分系列,選的時候先選系列再選物種(一次擺 44 隻太多)
+   新增物種:assets/pets/ 放好四張圖(去背工具 tools/clean-pet.py)→ 這裡加一行 → STAGE_ICONS 加一行。
+   prompt 與檔名:docs/守護獸生成prompt.md
 ============================================ */
+const PET_SERIES = [
+  { id: 'taiwan',  name: '台灣特有種', desc: '牠們都是台灣特有種,真實住在這座島上。' },
+  { id: 'china',   name: '中國神話',   desc: '古書裡記載的神獸,守護四方、帶來好運。' },
+  { id: 'greek',   name: '希臘神話',   desc: '希臘英雄故事裡的奇幻生物。' },
+  { id: 'western', name: '歐美傳說',   desc: '歐洲和美洲流傳的神祕生物。' }
+];
+
 const PET_SPECIES = [
-  { id: 'bear',     name: '台灣黑熊',     icon: '🐻', desc: '胸前有 V 形白毛,森林之王' },
-  { id: 'cat',      name: '石虎',         icon: '🐱', desc: '夜行獵手,瀕危山林精靈' },
-  { id: 'salmon',   name: '櫻花鉤吻鮭',   icon: '🐟', desc: '冰河時期遺族,清流貴族' },
-  { id: 'pheasant', name: '帝雉',         icon: '🦃', desc: '霧中之鳥,千元紙鈔代言' },
-  { id: 'magpie',   name: '台灣藍鵲',     icon: '🐦', desc: '長尾國寶,團隊行動之鳥' },
-  { id: 'pangolin', name: '穿山甲',       icon: '🦔', desc: '鱗甲護身,夜晚的工程師' },
-  { id: 'deer',     name: '山羌',         icon: '🦌', desc: '小巧山林獸,叫聲如犬' },
-  { id: 'macaque',  name: '台灣獼猴',     icon: '🐵', desc: '群居靈長,聰穎山中靈' }
+  { id: 'bear',     series: 'taiwan', name: '台灣黑熊',     icon: '🐻', desc: '胸前有 V 形白毛,森林之王' },
+  { id: 'cat',      series: 'taiwan', name: '石虎',         icon: '🐱', desc: '夜行獵手,瀕危山林精靈' },
+  { id: 'salmon',   series: 'taiwan', name: '櫻花鉤吻鮭',   icon: '🐟', desc: '冰河時期遺族,清流貴族' },
+  { id: 'pheasant', series: 'taiwan', name: '帝雉',         icon: '🦃', desc: '霧中之鳥,千元紙鈔代言' },
+  { id: 'magpie',   series: 'taiwan', name: '台灣藍鵲',     icon: '🐦', desc: '長尾國寶,團隊行動之鳥' },
+  { id: 'pangolin', series: 'taiwan', name: '穿山甲',       icon: '🦔', desc: '鱗甲護身,夜晚的工程師' },
+  { id: 'deer',     series: 'taiwan', name: '山羌',         icon: '🦌', desc: '小巧山林獸,叫聲如犬' },
+  { id: 'macaque',  series: 'taiwan', name: '台灣獼猴',     icon: '🐵', desc: '群居靈長,聰穎山中靈' },
+  { id: 'leopard',  series: 'taiwan', name: '台灣雲豹',     icon: '🐆', desc: '雲朵花紋,山林的隱者' },
+  { id: 'serow',    series: 'taiwan', name: '台灣長鬃山羊', icon: '🐐', desc: '峭壁上的攀岩高手' },
+  { id: 'spoonbill', series: 'taiwan', name: '黑面琵鷺',    icon: '🦢', desc: '湯匙嘴的冬季旅客' },
+  { id: 'dolphin',  series: 'taiwan', name: '台灣白海豚',   icon: '🐬', desc: '粉紅色的海洋精靈' },
+
+  { id: 'qilin',    series: 'china', name: '麒麟',   icon: '🦌', desc: '仁慈的瑞獸,帶來好運' },
+  { id: 'fenghuang', series: 'china', name: '鳳凰',  icon: '🐦', desc: '百鳥之王,浴火重生' },
+  { id: 'pixiu',    series: 'china', name: '貔貅',   icon: '🦁', desc: '只進不出的招財獸' },
+  { id: 'ninetail', series: 'china', name: '九尾狐', icon: '🦊', desc: '九條尾巴的靈狐' },
+  { id: 'baize',    series: 'china', name: '白澤',   icon: '🐐', desc: '通曉萬物的智慧神獸' },
+  { id: 'xiezhi',   series: 'china', name: '獬豸',   icon: '🐏', desc: '明辨是非的獨角神獸' },
+  { id: 'nian',     series: 'china', name: '年獸',   icon: '🏮', desc: '最怕紅色和鞭炮' },
+  { id: 'xuanwu',   series: 'china', name: '玄武',   icon: '🐢', desc: '守護北方的龜與蛇' },
+  { id: 'qinglong', series: 'china', name: '青龍',   icon: '🐉', desc: '守護東方的神龍' },
+  { id: 'baihu',    series: 'china', name: '白虎',   icon: '🐯', desc: '守護西方的猛虎' },
+  { id: 'zhuque',   series: 'china', name: '朱雀',   icon: '🔥', desc: '守護南方的火鳥' },
+  { id: 'kunpeng',  series: 'china', name: '鯤鵬',   icon: '🐋', desc: '從大魚變成大鳥' },
+
+  { id: 'pegasus',  series: 'greek', name: '天馬',           icon: '🐴', desc: '長著翅膀的白馬' },
+  { id: 'owl',      series: 'greek', name: '雅典娜的貓頭鷹', icon: '🦉', desc: '智慧女神的好夥伴' },
+  { id: 'griffin',  series: 'greek', name: '獅鷲',           icon: '🦅', desc: '獅身鷹首的寶藏守衛' },
+  { id: 'hippocampus', series: 'greek', name: '海馬駒',      icon: '🌊', desc: '前半是馬、後半是魚' },
+  { id: 'chimera',  series: 'greek', name: '奇美拉',         icon: '🦁', desc: '會噴火的獅子' },
+  { id: 'sphinx',   series: 'greek', name: '斯芬克斯',       icon: '🐈', desc: '最愛出謎語的守衛' },
+  { id: 'boar',     series: 'greek', name: '厄律曼托斯野豬', icon: '🐗', desc: '雪山上的大野豬' },
+  { id: 'goldenram', series: 'greek', name: '金羊',          icon: '🐏', desc: '金色羊毛的飛羊' },
+  { id: 'nemean',   series: 'greek', name: '涅墨亞獅',       icon: '🦁', desc: '刀槍不入的金獅' },
+  { id: 'hind',     series: 'greek', name: '金角鹿',         icon: '🦌', desc: '跑得比箭還快' },
+  { id: 'stymphalian', series: 'greek', name: '銅羽鳥',      icon: '🐦', desc: '羽毛像銅片的怪鳥' },
+  { id: 'argus',    series: 'greek', name: '赫拉的孔雀',     icon: '🦚', desc: '尾羽上有好多眼睛' },
+
+  { id: 'unicorn',  series: 'western', name: '獨角獸',   icon: '🦄', desc: '純潔的獨角白馬' },
+  { id: 'dragon',   series: 'western', name: '西方龍',   icon: '🐲', desc: '守護寶藏的飛龍' },
+  { id: 'kraken',   series: 'western', name: '克拉肯',   icon: '🐙', desc: '深海裡的巨大章魚' },
+  { id: 'jackalope', series: 'western', name: '鹿角兔',  icon: '🐇', desc: '長著鹿角的兔子' },
+  { id: 'nessie',   series: 'western', name: '尼斯水怪', icon: '🦕', desc: '湖裡的神祕長頸怪' },
+  { id: 'carbuncle', series: 'western', name: '卡邦克爾', icon: '💎', desc: '額頭有紅寶石的小獸' },
+  { id: 'bigfoot',  series: 'western', name: '大腳怪',   icon: '🦍', desc: '森林裡的大腳毛怪' },
+  { id: 'cockatrice', series: 'western', name: '雞蛇',   icon: '🐓', desc: '公雞和龍的混合體' }
 ];
 
 const STAGE_NAMES = ['靈卵', '幼獸', '成獸', '守護神獸'];
@@ -18,6 +66,7 @@ const STAGE_THRESHOLDS = [0, 15, 50, 150]; // 累積積分達到此值時進化
 /* 圖片檔名用的階段代號,對應 assets/pets/{物種}-{階段}.png */
 const STAGE_KEYS = ['egg', 'baby', 'adult', 'guardian'];
 
+/* 圖片載不到時的 emoji。原本 8 隻的幼獸/成獸有分開挑過,其他物種三階用同一個 */
 const STAGE_ICONS = {
   bear:     ['🥚', '🐻', '🐻', '🐻'],
   cat:      ['🥚', '🐱', '🐱', '🐱'],
@@ -28,6 +77,7 @@ const STAGE_ICONS = {
   deer:     ['🥚', '🦌', '🦌', '🦌'],
   macaque:  ['🥚', '🐒', '🐵', '🐵']
 };
+PET_SPECIES.forEach(p => { if (!STAGE_ICONS[p.id]) STAGE_ICONS[p.id] = ['🥚', p.icon, p.icon, p.icon]; });
 
 const DEFAULT_RULES = [
   { name: '上課專心', points: 1 },

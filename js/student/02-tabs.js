@@ -810,35 +810,34 @@ Object.assign(StudentApp, {
   /* ---------- 自選守護獸 ---------- */
 
   renderPetPicker() {
-    const cards = PET_SPECIES.map(p => `
-      <div class="pet-choice ${this.pickedPet === p.id ? 'selected' : ''}"
-           onclick="StudentApp.pickPet('${p.id}')">
-        <div class="pet-choice-icon">${p.icon}</div>
-        <div class="pet-choice-name">${escapeHtml(p.name)}</div>
-        <div class="pet-choice-desc">${escapeHtml(p.desc)}</div>
-      </div>`).join('');
-
+    const picked = PET_SPECIES.find(p => p.id === this.pickedPet);
     return `
       <div class="pet-picker">
         <div class="pet-picker-title">選擇你的守護獸</div>
-        <div class="pet-picker-sub">— 台 灣 山 林 八 神 —</div>
-        <div class="pet-picker-desc">
-          牠們都是台灣特有種,真實住在這座島上。<br>
-          選好之後就不能更換了,慢慢挑。
-        </div>
-        <div class="pet-choice-grid">${cards}</div>
+        <div class="pet-picker-desc">先選一個系列,再挑一隻。選好之後就不能更換了,慢慢挑。</div>
+        ${PetEngine.pickerHtml(this.pickedPet, this.pickedSeries, 'StudentApp.pickPet', 'StudentApp.pickSeries')}
         <input type="text" id="petNickname" class="student-short-input"
                placeholder="幫牠取個名字(可留空)" style="margin-top:16px;" />
         <button class="btn btn-primary btn-block btn-large" style="margin-top:14px;"
                 ${this.pickedPet ? '' : 'disabled'}
                 onclick="StudentApp.confirmPet()">
-          ${this.pickedPet ? '就選牠了' : '請先選一隻'}
+          ${picked ? `就選${escapeHtml(picked.name)}了` : '請先選一隻'}
         </button>
       </div>`;
   },
 
   pickPet(petId) {
     this.pickedPet = petId;
+    this.rerenderPicker();
+  },
+
+  // 換系列:已經點選的那一隻保留(換回去還是選著的)
+  pickSeries(seriesId) {
+    this.pickedSeries = seriesId;
+    this.rerenderPicker();
+  },
+
+  rerenderPicker() {
     // 保留使用者已經打好的名字,重繪不要清掉
     const input = document.getElementById('petNickname');
     this.draftNickname = input ? input.value : (this.draftNickname || '');
@@ -864,6 +863,7 @@ Object.assign(StudentApp, {
       });
       toast('✦ 守護獸已選定!');
       this.pickedPet = null;
+      this.pickedSeries = null;
       this.draftNickname = '';
       await this.refresh();
     } catch (e) {

@@ -137,55 +137,6 @@
   letter-spacing: 0.05em;
 }
 
-.pet-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 28px;
-}
-
-.pet-option {
-  background: var(--paper);
-  border: 2px solid var(--paper-shadow);
-  border-radius: var(--r-tile);
-  padding: 18px 12px;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.2s var(--ease-out);
-}
-
-.pet-option:hover {
-  border-color: var(--forest);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.pet-option.selected {
-  border-color: var(--gold);
-  background: linear-gradient(135deg, rgba(212, 164, 70, 0.1), rgba(201, 99, 63, 0.05));
-  box-shadow: 0 0 0 3px rgba(212, 164, 70, 0.2);
-}
-
-.pet-option-icon {
-  font-size: 44px;
-  margin-bottom: 8px;
-  display: block;
-}
-
-.pet-option-name {
-  font-family: var(--font-display);
-  font-weight: 700;
-  color: var(--ink);
-  font-size: 14px;
-  margin-bottom: 2px;
-}
-
-.pet-option-desc {
-  font-size: 11px;
-  color: var(--ink-muted);
-  line-height: 1.4;
-}
-
 .modal-actions {
   display: flex;
   gap: 12px;
@@ -779,6 +730,7 @@ textarea.custom-points-input {
 .nav-tab:focus-visible,
 .nav-sub:focus-visible,
 .help-nav-btn:focus-visible,
+.pet-series-tab:focus-visible,
 .student-item:focus-visible,
 .rule-card:focus-visible,
 .icon-btn:focus-visible,

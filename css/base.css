@@ -491,9 +491,6 @@ select.setup-input {
 }
 
 @media (max-width: 640px) {
-  .pet-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .nav-tabs {
     width: 100%;
     overflow-x: auto;
