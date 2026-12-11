@@ -75,7 +75,7 @@ const ArcUI = {
     this.$('arcEnFill').style.width = (p.energy / emax * 100) + '%';
     this.$('arcEnText').textContent = `能量 ${Math.floor(p.energy)}`;
     this.$('arcEnFill').parentNode.classList.toggle('is-ready', p.energy >= ARC_ENERGY.ultimate);
-    const gp = Math.round(G.goldPower() * 100);
+    const gp = G.opt.school === 'rune' ? Math.round(G.goldPower() * 100) : 0;
     this.$('arcGold').innerHTML = `<span>🪙 ${p.gold}</span>${gp ? `<small title="每 50 金幣符文傷害 +3%">符文 +${gp}%</small>` : ''}`;
     this.$('arcBuffs').innerHTML = p.buffs.map(b =>
       `<span class="arc-buff" title="${escapeHtml(b.id)}">${b.icon || '✦'}<i style="width:${Math.max(0, b.t / b.max * 100)}%"></i></span>`).join('');
@@ -90,13 +90,33 @@ const ArcUI = {
     this.refreshHandTimers();
   },
 
+  catColor(cat) { return '#' + cat.color.toString(16).padStart(6, '0'); },
+
   cardHtml(id) {
-    const r = ARC_RUNES.find(x => x.id === id);
-    const cat = ARC_RUNE_CATS[r.cat];
-    return `<span class="arc-card-glyph">${r.glyph}</span>
+    const G = ArcGame;
+    const r = G.card(id);
+    const cat = G.S.cats[r.cat];
+    /* 羅馬數字(XVIII)比單一符號寬,字要小一點才放得進卡片 */
+    const long = r.glyph.replace('\uFE0E', '').length > 2;
+    return `<span class="arc-card-glyph ${long ? 'is-long' : ''}">${r.glyph}</span>
       <span class="arc-card-name">${r.name}</span>
       <span class="arc-card-zh">${r.zh}</span>
-      <span class="arc-card-cat" style="--cat:#${cat.color.toString(16).padStart(6, '0')}">${cat.name}</span>`;
+      <span class="arc-card-cat" style="--cat:${this.catColor(cat)}">${cat.name}</span>`;
+  },
+
+  /* 天機:預知的那幾張 + 重洗按鈕 */
+  peekHtml() {
+    const G = ArcGame, n = G.stat('Foresight'), rr = G.stat('Free_Reroll');
+    if (!n && !rr) return '';
+    const left = Math.max(0, rr - (G.rerolls || 0));
+    const kb = G.opt.control !== 'mouse';
+    return `<div class="arc-peek" aria-label="預知">
+      ${n ? `<span class="arc-peek-label">下一張</span>${G.peek(n).map(id => {
+        const r = G.card(id);
+        return `<span class="arc-peek-card" style="--cat:${this.catColor(G.S.cats[r.cat])}" title="${escapeHtml(r.zh + ':' + r.text)}">${r.glyph}</span>`;
+      }).join('')}` : ''}
+      ${rr ? `<button class="arc-peek-btn" ${left ? '' : 'disabled'} onclick="ArcGame.reroll()">重洗 ${left}${kb ? ' <kbd>R</kbd>' : ''}</button>` : ''}
+    </div>`;
   },
 
   refreshHand() {
@@ -105,18 +125,18 @@ const ArcUI = {
     const kb = G.opt.control !== 'mouse';
     this.$('arcHand').innerHTML = G.hand.map((h, i) => {
       if (!h.id) return `<div class="arc-card is-empty" data-i="${i}"><i class="arc-card-refill"></i></div>`;
-      const r = ARC_RUNES.find(x => x.id === h.id);
+      const r = G.card(h.id);
       return `<button class="arc-card ${G.sel.includes(i) ? 'is-sel' : ''}" data-i="${i}"
                 onclick="ArcGame.toggleSel(${i})" title="${escapeHtml(r.text)}">
           ${kb ? `<kbd>${i + 1}</kbd>` : ''}${this.cardHtml(h.id)}
         </button>`;
-    }).join('');
+    }).join('') + this.peekHtml();
     const rc = G.recipe();
     const box = this.$('arcRecipe');
     if (!G.sel.length) {
-      box.innerHTML = `<span class="arc-recipe-hint">${kb ? '按數字鍵選牌,選 2~3 張同類可以組合' : '點牌選取,選 2~3 張同類可以組合'}</span>`;
+      box.innerHTML = `<span class="arc-recipe-hint">${kb ? '按數字鍵選牌,選 2~3 張可以組合' : '點牌選取,選 2~3 張可以組合'}(Esc 暫停可看組合表)</span>`;
     } else {
-      const name = rc.def ? (rc.kind === 'single' ? `${rc.def.glyph} ${rc.def.name}・${rc.def.zh}` : rc.def.name) : '';
+      const name = rc.def ? (rc.kind === 'single' ? `${rc.def.glyph} ${rc.def.zh}` : rc.def.name) : '';
       box.innerHTML = `
         <span class="arc-recipe-name ${rc.kind === 'combo' && rc.def && rc.def.ult ? 'is-ult' : ''}">${escapeHtml(name || '—')}</span>
         <span class="arc-recipe-text">${escapeHtml(rc.ok ? rc.def.text : rc.why)}</span>
@@ -124,7 +144,7 @@ const ArcUI = {
           ${rc.kind === 'combo' && rc.def && rc.def.ult ? '大招!' : '發動'} <kbd>${kb ? '空白鍵' : '右鍵'}</kbd></button>`;
     }
     this.$('arcKeys').textContent = kb
-      ? 'WASD 移動 · 1~5 選牌 · 空白鍵發動 · X 取消 · Esc 暫停(自動瞄準最近的怪)'
+      ? `WASD 移動 · 1~5 選牌 · 空白鍵發動 · X 取消${G.stat('Free_Reroll') ? ' · R 重洗' : ''} · Esc 暫停(自動瞄準最近的怪)`
       : '左鍵點地面移動 · 點牌選取 · 右鍵發動 · Esc 暫停(朝面向的方向施放)';
   },
 
@@ -395,22 +415,24 @@ const ArcUI = {
     const G = ArcGame;
     if (this._modal && this._modal !== 'pause') return;
     G.paused = true;
-    const byCat = Object.keys(ARC_RUNE_CATS).map(cat => {
-      const cards = ARC_RUNES.filter(r => r.cat === cat);
-      const combos = ARC_RUNE_COMBOS.filter(c => cards.some(r => r.id === c.cards[0]));
-      const g = id => ARC_RUNES.find(r => r.id === id).glyph;
+    const S = G.S, school = G.opt.school;
+    /* 組合歸在「第一張牌」的那一類;同類任選的歸在那一類 */
+    const comboCat = c => c.need ? c.need.cat : (G.card(c.cards[0]) || {}).cat;
+    const byCat = Object.keys(S.cats).map(cat => {
+      const cards = S.cards.filter(r => r.cat === cat);
+      const combos = S.combos.filter(c => comboCat(c) === cat);
       return `<div class="arc-rec-cat">
-        <div class="arc-rec-head" style="--cat:#${ARC_RUNE_CATS[cat].color.toString(16).padStart(6, '0')}">${ARC_RUNE_CATS[cat].name}
+        <div class="arc-rec-head" style="--cat:${this.catColor(S.cats[cat])}">${S.cats[cat].name}
           <small>${cards.map(r => r.glyph + ' ' + r.zh).join('、')}</small></div>
         ${combos.map(c => `<div class="arc-rec-row ${c.ult ? 'is-ult' : ''}">
-          <span class="arc-rec-glyphs">${c.cards.map(g).join(' + ')}</span>
+          <span class="arc-rec-glyphs">${escapeHtml(arcComboLabel(school, c))}</span>
           <span class="arc-rec-name">${escapeHtml(c.name)}${c.ult ? ' <em>大招</em>' : ''}</span>
           <span class="arc-rec-text">${escapeHtml(c.text)}</span></div>`).join('')}
       </div>`;
     }).join('');
     this.openModal('recipes', `
-      <div class="arc-panel-title">📖 盧恩組合表</div>
-      <div class="arc-panel-sub">同一類的 2 張是組合技,3 張是大招(要 ${ARC_ENERGY.ultimate} 能量,會讓時間變慢)。</div>
+      <div class="arc-panel-title">📖 ${S.title}</div>
+      <div class="arc-panel-sub">${S.hint}3 張的大招要 ${ARC_ENERGY.ultimate} 能量,會讓時間變慢。</div>
       <div class="arc-recipes">${byCat}</div>
       <div class="arc-panel-foot"><button class="arc-btn is-main" onclick="ArcUI.closeModal(); ArcGame.paused = false;">回到戰鬥</button></div>`, true);
   },

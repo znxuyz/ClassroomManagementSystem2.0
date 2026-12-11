@@ -1,79 +1,223 @@
-# 秘儀地城 — 美術 Prompt 表
+# 秘儀地城 — 全遊戲美術 Prompt 表
 
-現在遊戲裡的東西**全部是程式畫的**(怪物是幾何體拼的、卡牌只有符文字、遺物是 emoji)。
-所以這份表上的圖**沒有一張是「不做就不能玩」**,做好一批就換一批,找不到圖的地方會自動退回現在的樣子。
+這一份是**整個遊戲要的圖一次列完**(四個流派、全部的怪物與 Boss、遺物、場景)。照表生完就不用再補。
 
-## 先做哪一批(畫面差最多的排前面)
+現在遊戲裡的東西都是程式畫的(怪物是幾何體、卡牌只有符號、遺物是 emoji),**沒有一張是「不做就不能玩」**。
+圖丟回來之後,找不到圖的地方會自動退回現在的樣子,所以可以分批交。
 
-| 順序 | 類別 | 張數 | 為什麼 |
-|---|---|---|---|
-| 1 | 盧恩卡牌插畫 | 22 | 手牌一直在畫面下方,看最久 |
-| 2 | 怪物與 Boss(3D 建模用圖) | 8 組 × 3 視角 | 現在是幾何體,最像「還沒做完」 |
-| 3 | 遺物圖示 | 41 | 三選一、商店、HUD 都看得到 |
-| 4 | 開場動畫背景 | 7 | 每個孩子第一次一定會看 |
-| 5 | 地板材質 | 4 | 每 10 層換一組 |
-| 6 | 大招特寫 | 7 | 放大招時閃一下 |
-| 7 | 大廳主視覺、流派徽章 | 1 + 4 | |
+## 總表
+
+| 類別 | 張數 | 用在哪裡 |
+|---|---|---|
+| A. 卡牌插畫 | 75 | 手牌、組合表(盧恩 22、塔羅 22、易經 9、占星 22) |
+| B. 大招特寫 | 20 | 放大招時閃過畫面 |
+| C. 怪物與 Boss(3D 建模用圖) | 11 隻 × 3 視角 = 33 | 地城裡的敵人 |
+| D. 遺物圖示 | 71 | 三選一、商店、畫面上方的遺物列 |
+| E. 流派徽章 | 4 | 大廳選流派 |
+| F. 開場動畫與大廳 | 7 | 第一次進遊戲的故事、大廳主視覺 |
+| G. 地板材質 | 4 | 每 10 層換一組 |
+| **合計** | **214** | |
+
+> 易經只有 9 張插畫:牌庫 22 張裡同一張卦會重複出現(組合要「乾 ×2 + 坤」這種),重複的牌共用同一張圖。
 
 ## 怎麼用
 
-1. 每一段整段複製貼進 Midjourney(和守護獸一樣用 `--niji 6`,材質那一組用 `--v 6 --tile`)。
+1. 每一段整段複製貼進 Midjourney(和守護獸一樣用 `--niji 6`;地板那一組用 `--v 6 --tile`)。
 2. 挑滿意的存下來,**檔名照標示**,原圖整包丟給 Claude —— 去背、縮圖、放進 `assets/arcade/`、接上程式都由它做。
-3. 想讓整組風格一致:第一張滿意之後,把它拖進 Midjourney 當 Style reference(`--sref`)再生其他張。
+3. **同一類先做一張滿意的**,再把它拖進 Midjourney 當 Style reference(`--sref`)生同類的其他張,整組才會像同一套。
+4. 生不出來或不滿意的先跳過,不會卡住遊戲。
 
 ---
 
-## 1. 盧恩卡牌插畫(22 張,直式 2:3)
+## A. 卡牌插畫(75 張,直式 2:3)
 
-**符文字不要讓 AI 畫** —— Midjourney 畫不準古北歐符文,畫錯了反而像錯字。
-程式會把正確的符文疊在卡片上方中間,所以 prompt 裡要求「上半部中間留空、不要任何文字符號」。
+**符號不要讓 AI 畫** —— Midjourney 畫不準盧恩字、羅馬數字、卦象、星座符號,畫錯了會像錯字。
+程式會把正確的符號疊在卡片上方中間,所以每一段都要求「上半部中間留空、不要任何文字符號」。
 
-每張的顏色跟著牌的「類別」走(和遊戲裡卡片邊框同色),孩子看顏色就知道哪幾張能組合:
+卡片的光暈顏色跟著「分類」走(和遊戲裡卡片底部那條色帶同色),孩子看顏色就知道哪幾張是一類。
 
-| 類別 | 顏色 | 英文寫法 |
-|---|---|---|
-| 物質豐盛 | 金 | warm gold |
-| 環境挑戰 | 冰藍 | icy cyan blue |
-| 行動力量 | 橘紅 | fiery orange red |
-| 人際溝通 | 嫩綠 | fresh spring green |
-| 靈性循環 | 薰衣草紫 | soft lavender purple |
 
-**固定結尾**(每張都一樣,已經接在下面每一段後面):
-`, mystical occult card illustration, dark indigo night background with {顏色} magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3`
+### A1. 盧恩符文(22 張)
+
+| 分類 | 光暈顏色 |
+|---|---|
+| 物質豐盛 | warm gold |
+| 環境挑戰 | icy cyan blue |
+| 行動力量 | fiery orange red |
+| 人際溝通 | fresh spring green |
+| 靈性循環 | soft lavender purple |
 
 | 檔名 | 牌 | Prompt |
 |---|---|---|
-| `card-fehu.png` | ᚠ 財富 | `a cascade of ancient glowing gold coins pouring around the horns of a sacred cattle, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-jera.png` | ᛃ 收穫 | `a golden wheat field under a huge harvest moon, thorny vines curling at the edges, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-othala.png` | ᛟ 領土 | `an ancient ancestral stone hall protected by a shimmering dome of light, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-hagalaz.png` | ᚺ 冰雹 | `huge crystal hailstones crashing down from a dark swirling storm cloud, mystical occult card illustration, dark indigo night background with icy cyan blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-isa.png` | ᛁ 冰 | `a single tall spear of clear ice rising from a frozen lake, frost spreading outward, mystical occult card illustration, dark indigo night background with icy cyan blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-nauthiz.png` | ᚾ 匱乏 | `rusty chains and a withered branch sinking into purple shadow mist, mystical occult card illustration, dark indigo night background with icy cyan blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-thurisaz.png` | ᚦ 巨人 | `giant jagged stone spikes erupting from cracked ground in a line, mystical occult card illustration, dark indigo night background with icy cyan blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-perthro.png` | ᛈ 命運之杯 | `a mysterious wooden dice cup tipping over, spilling glowing polished stones and stars, mystical occult card illustration, dark indigo night background with icy cyan blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-uruz.png` | ᚢ 野牛 | `a mighty aurochs wild ox charging forward with huge curved horns, dust trailing behind, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-kenaz.png` | ᚲ 火炬 | `a blazing ancient torch launching a roaring fireball, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-algiz.png` | ᛉ 保護 | `majestic elk antlers forming a round protective shield of light, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-tiwaz.png` | ᛏ 戰神 | `a war spear pointing upward with a bright crescent sword slash arc behind it, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-sowilo.png` | ᛋ 太陽 | `a radiant sun disc with a burning halo shining over dark clouds, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-ansuz.png` | ᚨ 信使 | `a messenger raven riding a spiral of strong wind, feathers swirling, mystical occult card illustration, dark indigo night background with fresh spring green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-raidho.png` | ᚱ 旅行 | `an old wooden cart wheel rolling fast along a winding road with speed lines, mystical occult card illustration, dark indigo night background with fresh spring green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-gebo.png` | ᚷ 禮物 | `a glowing golden hook and chain pulling a wrapped gift box closer, mystical occult card illustration, dark indigo night background with fresh spring green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-wunjo.png` | ᚹ 快樂 | `a joyful little banner fluttering in the breeze with heart shaped petals floating around, mystical occult card illustration, dark indigo night background with fresh spring green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-mannaz.png` | ᛗ 人類 | `a magic standing mirror reflecting a shadowy twin silhouette, mystical occult card illustration, dark indigo night background with fresh spring green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-eihwaz.png` | ᛇ 紅豆杉 | `an ancient yew tree with bright red berries and glowing crimson sap, mystical occult card illustration, dark indigo night background with soft lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-ehwaz.png` | ᛖ 馬 | `a spectral white horse leaping through a round glowing portal, mystical occult card illustration, dark indigo night background with soft lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-berkano.png` | ᛒ 樺樹 | `a young white birch tree surrounded by soft healing green and white light, mystical occult card illustration, dark indigo night background with soft lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
-| `card-dagaz.png` | ᛞ 黎明 | `the first sunrise breaking through darkness over mountains, purifying beams of dawn light, mystical occult card illustration, dark indigo night background with soft lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no symbols, no runes --niji 6 --ar 2:3` |
+| `card-rune-fehu.png` | ᚠ 財富 | `a cascade of ancient glowing gold coins pouring around the horns of a sacred cattle, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-jera.png` | ᛃ 收穫 | `a golden wheat field under a huge harvest moon, thorny vines curling at the edges, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-othala.png` | ᛟ 領土 | `an ancient ancestral stone hall protected by a shimmering dome of light, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-hagalaz.png` | ᚺ 冰雹 | `huge crystal hailstones crashing down from a dark swirling storm cloud, mystical occult card illustration, dark indigo night background with icy cyan blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-isa.png` | ᛁ 冰 | `a single tall spear of clear ice rising from a frozen lake, frost spreading outward, mystical occult card illustration, dark indigo night background with icy cyan blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-nauthiz.png` | ᚾ 匱乏 | `rusty chains and a withered branch sinking into purple shadow mist, mystical occult card illustration, dark indigo night background with icy cyan blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-thurisaz.png` | ᚦ 巨人 | `giant jagged stone spikes erupting from cracked ground in a line, mystical occult card illustration, dark indigo night background with icy cyan blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-perthro.png` | ᛈ 命運之杯 | `a mysterious wooden dice cup tipping over, spilling glowing polished stones and stars, mystical occult card illustration, dark indigo night background with icy cyan blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-uruz.png` | ᚢ 野牛 | `a mighty aurochs wild ox charging forward with huge curved horns, dust trailing behind, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-kenaz.png` | ᚲ 火炬 | `a blazing ancient torch launching a roaring fireball, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-algiz.png` | ᛉ 保護 | `majestic elk antlers forming a round protective shield of light, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-tiwaz.png` | ᛏ 戰神 | `a war spear pointing upward with a bright crescent sword slash arc behind it, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-sowilo.png` | ᛋ 太陽 | `a radiant sun disc with a burning halo shining over dark clouds, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-ansuz.png` | ᚨ 信使 | `a messenger raven riding a spiral of strong wind, feathers swirling, mystical occult card illustration, dark indigo night background with fresh spring green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-raidho.png` | ᚱ 旅行 | `an old wooden cart wheel rolling fast along a winding road with speed lines, mystical occult card illustration, dark indigo night background with fresh spring green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-gebo.png` | ᚷ 禮物 | `a glowing golden hook and chain pulling a wrapped gift box closer, mystical occult card illustration, dark indigo night background with fresh spring green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-wunjo.png` | ᚹ 快樂 | `a joyful little banner fluttering in the breeze with heart shaped petals floating around, mystical occult card illustration, dark indigo night background with fresh spring green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-mannaz.png` | ᛗ 人類 | `a magic standing mirror reflecting a shadowy twin silhouette, mystical occult card illustration, dark indigo night background with fresh spring green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-eihwaz.png` | ᛇ 紅豆杉 | `an ancient yew tree with bright red berries and glowing crimson sap, mystical occult card illustration, dark indigo night background with soft lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-ehwaz.png` | ᛖ 馬 | `a spectral white horse leaping through a round glowing portal, mystical occult card illustration, dark indigo night background with soft lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-berkano.png` | ᛒ 樺樹 | `a young white birch tree surrounded by soft healing green and white light, mystical occult card illustration, dark indigo night background with soft lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-rune-dagaz.png` | ᛞ 黎明 | `the first sunrise breaking through darkness over mountains, purifying beams of dawn light, mystical occult card illustration, dark indigo night background with soft lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+
+### A2. 大阿爾克納(22 張)
+
+| 分類 | 光暈顏色 |
+|---|---|
+| 生命歷程 Ⅰ | warm gold |
+| 生命歷程 Ⅱ | coral red |
+| 生命歷程 Ⅲ | deep violet |
+| 生命歷程 Ⅳ | sky blue |
+
+| 檔名 | 牌 | Prompt |
+|---|---|---|
+| `card-tarot-fool.png` | 0 愚者 | `a carefree young traveler silhouette stepping off a cliff edge with a small white dog and a bundle on a stick, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-magician.png` | I 魔術師 | `a magic wand pointing up over a table with a cup, a sword, a pentacle coin and three floating orbs of fire, ice and lightning, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-priestess.png` | II 女祭司 | `a veiled priestess silhouette between a black pillar and a white pillar, a crescent moon at her feet, arrows of light piercing through, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-empress.png` | III 皇后 | `a lush garden throne with a giant sunflower and small glowing hearts floating up, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-emperor.png` | IV 皇帝 | `a stone throne carved with ram heads, a heavy scepter slamming the ground with a shockwave, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-hierophant.png` | V 教皇 | `two crossed golden keys and a glowing paper talisman seal, mystical occult card illustration, dark indigo night background with warm gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-lovers.png` | VI 戀人 | `two pink hearts orbiting each other under an angel wing silhouette, mystical occult card illustration, dark indigo night background with coral red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-chariot.png` | VII 戰車 | `an armored war chariot charging forward pulled by a black and a white sphinx, mystical occult card illustration, dark indigo night background with coral red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-justice.png` | VIII 正義 | `a golden balance scale and an upright sword reflecting a beam of light, mystical occult card illustration, dark indigo night background with coral red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-hermit.png` | IX 隱士 | `a hooded hermit holding a lantern with a star inside, mist all around, mystical occult card illustration, dark indigo night background with coral red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-wheel.png` | X 命運之輪 | `a giant spinning wheel of fortune engraved with symbols, clouds at the corners, mystical occult card illustration, dark indigo night background with coral red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-strength.png` | XI 力量 | `a gentle hand resting on a roaring lion head, an infinity sign glowing above, mystical occult card illustration, dark indigo night background with coral red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-hanged.png` | XII 倒吊人 | `a figure hanging upside down from a living tree, a calm halo around the head, mystical occult card illustration, dark indigo night background with deep violet magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-death.png` | XIII 死神 | `a long dark scythe sweeping across with white rose petals scattering, mystical occult card illustration, dark indigo night background with deep violet magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-temperance.png` | XIV 節制 | `an angel pouring water between two cups, one foot on land and one in water, mystical occult card illustration, dark indigo night background with deep violet magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-devil.png` | XV 惡魔 | `two loose chains hanging from a horned dark pedestal, red eyes glowing in shadow, mystical occult card illustration, dark indigo night background with deep violet magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-tower.png` | XVI 塔 | `a tall stone tower struck by a huge lightning bolt, the crown on top blown off, mystical occult card illustration, dark indigo night background with deep violet magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-star.png` | XVII 星星 | `a falling star meteor streaking down over a quiet pool, seven small stars in the sky, mystical occult card illustration, dark indigo night background with sky blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-moon.png` | XVIII 月亮 | `a full moon over a misty path between two towers, a wolf and a dog howling, mystical occult card illustration, dark indigo night background with sky blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-sun.png` | XIX 太陽 | `a blazing sun with a smiling face sending a straight beam of light, sunflowers below, mystical occult card illustration, dark indigo night background with sky blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-judgement.png` | XX 審判 | `an angel trumpet blasting a beam of judgement light from the clouds, mystical occult card illustration, dark indigo night background with sky blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-tarot-world.png` | XXI 世界 | `a laurel wreath circle with a frozen hourglass in the center, time stopped, mystical occult card illustration, dark indigo night background with sky blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+
+### A3. 易經卜卦(9 張)
+
+| 分類 | 光暈顏色 |
+|---|---|
+| 乾天坤地 | pale gold |
+| 離火坎水 | orange red |
+| 震雷巽風 | light electric blue |
+| 艮山兌澤 | jade green |
+| 太極 | silver white |
+
+| 檔名 | 牌 | Prompt |
+|---|---|---|
+| `card-iching-qian.png` | ☰ 陽爻 | `a golden palm strike releasing a wave of qi energy, the heaven trigram of three solid lines floating as glowing bars, mystical occult card illustration, dark indigo night background with pale gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-iching-kun.png` | ☷ 陰爻 | `a sturdy wall of yellow earth rising from the ground like a shield, the earth trigram of three broken lines, mystical occult card illustration, dark indigo night background with pale gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-iching-li.png` | ☲ 陽爻 | `a pillar of fire erupting from the ground, the fire trigram floating in the flames, mystical occult card illustration, dark indigo night background with orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-iching-kan.png` | ☵ 陰爻 | `a whip of rushing water lashing forward, the water trigram floating in the spray, mystical occult card illustration, dark indigo night background with orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-iching-zhen.png` | ☳ 陽爻 | `a bolt of lightning dashing forward like a spear, the thunder trigram crackling, mystical occult card illustration, dark indigo night background with light electric blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-iching-xun.png` | ☴ 陰爻 | `a small spinning whirlwind of leaves deflecting arrows, the wind trigram swirling, mystical occult card illustration, dark indigo night background with light electric blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-iching-gen.png` | ☶ 陽爻 | `a heavy round mountain stone pressing down with gravity ripples, the mountain trigram, mystical occult card illustration, dark indigo night background with jade green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-iching-dui.png` | ☱ 陰爻 | `a bubbling green marsh swamp with lotus leaves, the lake trigram, mystical occult card illustration, dark indigo night background with jade green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-iching-taiji.png` | ☯ 陰陽 | `a balanced black and white yin yang symbol made of two koi fish swimming in a circle, mystical occult card illustration, dark indigo night background with silver white magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+
+### A4. 西洋占星(22 張)
+
+| 分類 | 光暈顏色 |
+|---|---|
+| 火象 | fiery orange red |
+| 水象 | ocean blue |
+| 風象 | mint green |
+| 土象 | sandy ochre |
+| 行星 | lavender purple |
+
+| 檔名 | 牌 | Prompt |
+|---|---|---|
+| `card-astro-aries.png` | ♈ 牡羊 | `a fiery ram with spiral horns charging, flames trailing, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-leo.png` | ♌ 獅子 | `a majestic lion with a mane of fire standing proudly, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-sagittarius.png` | ♐ 射手 | `a flaming arrow shot from a centaur bow toward the stars, mystical occult card illustration, dark indigo night background with fiery orange red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-cancer.png` | ♋ 巨蟹 | `a moonlit crab with a pearly shell guarding the shore, mystical occult card illustration, dark indigo night background with ocean blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-scorpio.png` | ♏ 天蠍 | `a dark blue scorpion with a glowing poison stinger under water ripples, mystical occult card illustration, dark indigo night background with ocean blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-pisces.png` | ♓ 雙魚 | `two fish swimming in a circle in a starry ocean, mystical occult card illustration, dark indigo night background with ocean blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-gemini.png` | ♊ 雙子 | `two mirrored twin silhouettes made of starlight back to back, mystical occult card illustration, dark indigo night background with mint green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-libra.png` | ♎ 天秤 | `a floating silver balance scale among clouds, mystical occult card illustration, dark indigo night background with mint green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-aquarius.png` | ♒ 水瓶 | `a water bearer jar pouring a river of stars, mystical occult card illustration, dark indigo night background with mint green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-taurus.png` | ♉ 金牛 | `a sturdy bull made of stone and moss stamping the ground, mystical occult card illustration, dark indigo night background with sandy ochre magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-virgo.png` | ♍ 處女 | `a maiden holding a sheaf of golden wheat in a calm field, mystical occult card illustration, dark indigo night background with sandy ochre magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-capricorn.png` | ♑ 摩羯 | `a mountain goat with a fish tail climbing a rocky peak, mystical occult card illustration, dark indigo night background with sandy ochre magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-pSun.png` | ☉ 太陽 | `a giant blazing sun planet with swirling solar flares, mystical occult card illustration, dark indigo night background with lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-pMoon.png` | ☽ 月亮 | `a silver crescent moon spinning like a blade, mystical occult card illustration, dark indigo night background with lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-pMercury.png` | ☿ 水星 | `a small icy grey planet with winged speed trails, mystical occult card illustration, dark indigo night background with lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-pVenus.png` | ♀ 金星 | `a glowing pink planet shaped softly like a heart with a love ray, mystical occult card illustration, dark indigo night background with lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-pMars.png` | ♂ 火星 | `a red rocky planet launching small rockets, mystical occult card illustration, dark indigo night background with lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-pJupiter.png` | ♃ 木星 | `a huge striped gas giant planet with a great red storm, mystical occult card illustration, dark indigo night background with lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-pSaturn.png` | ♄ 土星 | `a golden ringed planet with small meteors orbiting, mystical occult card illustration, dark indigo night background with lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-pUranus.png` | ♅ 天王星 | `a pale cyan planet tilted sideways with a small black hole beside it, mystical occult card illustration, dark indigo night background with lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-pNeptune.png` | ♆ 海王星 | `a deep blue planet with a giant ocean wave swirling around it, mystical occult card illustration, dark indigo night background with lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
+| `card-astro-pPluto.png` | ♇ 冥王星 | `a tiny dark purple planet emitting a thin death ray, mystical occult card illustration, dark indigo night background with lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3` |
 
 ---
 
-## 2. 怪物與 Boss(3D 建模用圖,每隻正面/側面/背面)
+## B. 大招特寫(20 張,16:9)
+
+放大招時從畫面中間閃過約 1 秒,所以構圖要**集中、一眼看懂**。畫面裡不要角色(守護獸由程式疊上去)。
+
+
+### 盧恩符文
+
+| 檔名 | 大招 | Prompt |
+|---|---|---|
+| `ult-earthDomain.png` | 大地的絕對領地 | `a vast golden magic circle spreading over the earth, gold coins and stone walls rising, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-blizzard.png` | 末日寒冬暴風雪 | `a colossal ice blue blizzard vortex freezing everything, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-fateSpikes.png` | 命運突刺暴劫 | `countless crystal spikes erupting in a spiral, dice and stars flying, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-ragnarok.png` | 諸神黃昏‧曜日斬 | `a giant flaming sun sword slash cutting across the sky, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-berserk.png` | 戰神狂暴怒火 | `a roaring aura of crimson fire and spear shapes, raw battle fury, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-stormSym.png` | 連鎖風暴交響曲 | `green wind tornadoes linked by chains of lightning like music notes, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-nirvana.png` | 世界樹之涅槃 | `a giant glowing world tree blooming with healing light and petals, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+
+### 大阿爾克納
+
+| 檔名 | 大招 | Prompt |
+|---|---|---|
+| `ult-tGenesis.png` | 愚者創世物語 | `an endless waterfall of glowing tarot cards bursting from a bright portal, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-tKarma.png` | 審判日的因果報應 | `a colossal golden balance scale crashing down, a chariot of light and hearts exploding outward, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-tBabel.png` | 巴別塔之大崩壞 | `a tall tower collapsing into black and purple hellfire covering the whole ground, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-tSupernova.png` | 宇宙超新星大爆炸 | `a frozen clock in space then a giant star exploding into a white supernova, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+
+### 易經卜卦
+
+| 檔名 | 大招 | Prompt |
+|---|---|---|
+| `ult-iShift.png` | 宇宙混沌‧乾坤挪移 | `a gigantic spinning yin yang taiji diagram sucking everything into its center, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-iDual.png` | 水火既濟‧冰火兩重天 | `falling ice hail and erupting ground fire at the same time, half blue half red, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-iThunder.png` | 九天玄雷巨捲風 | `a towering tornado reaching the sky with many lightning bolts striking into it, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-iSwamp.png` | 澤山咸‧大地萬劫陣 | `the ground turning into a vast green poison swamp with muddy hands rising, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+
+### 西洋占星
+
+| 檔名 | 大招 | Prompt |
+|---|---|---|
+| `ult-aRealmFire.png` | 星河結界・熔岩煉獄 | `the whole arena becoming a lava hell with fire geysers erupting, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-aRealmWater.png` | 星河結界・深海漩渦 | `a huge deep ocean whirlpool swallowing the whole arena, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-aRealmAir.png` | 星河結界・天穹風暴 | `a sky storm dome with wind spirals and lightning strikes everywhere, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-aRealmEarth.png` | 星河結界・大地震怒 | `an earthquake splitting the arena with rock pillars bursting up, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+| `ult-aNine.png` | 九星連珠‧黃道天罰 | `nine planets aligned in a straight line firing one massive golden zodiac beam, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9` |
+
+---
+
+## C. 怪物與 Boss(3D 建模用圖,每隻正面/側面/背面)
 
 和守護獸一樣要做成 3D,所以照 `docs/3D建模用圖-prompt.md` 的規矩:**純白底、平均打光、全身入鏡、沒有任何特效**
-(特效會被 image-to-3D 做成實心的尖刺和球)。發光、霧氣、精英怪的金光都由程式加。
+(特效會被 image-to-3D 做成實心的尖刺和球)。發光、霧氣、精英怪的金光、Boss 第二階段的裂光都由程式加。
 
-風格是**Q版、可愛帶一點兇**(給國小生打的,不要恐怖)。拿東西的會擋住身體,所以武器一律**背在背上或掛在腰間**。
+風格是 **Q 版、可愛帶一點兇**(給國小生打的,不要恐怖)。武器一律**背在背上或掛在腰間**,拿在手上會擋住身體。
 
 **固定結尾**(三張都接,只換視角那一句):
 
@@ -94,139 +238,169 @@
 | `archer` | 骨弓手 | 第 1 層起 | `一個Q版的小骷髏弓箭手,三頭身,大圓頭骨,米白色骨頭。披著一件破舊的深褐色短斗篷,腰間繫皮帶。一把短木弓和箭筒背在背上。直立站姿,手往兩側斜下。眼窩裡是兩點小小的紅色。` |
 | `bomber` | 爆裂菇 | 第 2 層起 | `一隻蘑菇怪物,橘紅色的大傘蓋上有白色圓點,傘蓋邊緣有幾道裂縫。米白色短胖的菇柄當身體,兩隻小短腳,沒有手。傘蓋下方是一張生氣的臉:皺眉、鼓起臉頰。` |
 | `brute` | 岩甲蟲 | 第 3 層起 | `一隻大型甲蟲怪物,四隻腳低低地趴著,身體比例寬又矮。背上是一整片像岩石一樣粗糙的棕灰色甲殼,上面有裂紋和小塊青苔。頭前方有一對粗壯的弧形大顎,一對小小的黃色眼睛。` |
-| `caster` | 咒術師 | 第 4 層起 | `一個戴大兜帽的小咒術師,三頭身,穿著拖到地上的青綠色長袍,袖口和下擺有金色滾邊。兜帽裡的臉是一片深色陰影,只露出兩點發亮的青色眼睛(畫成實色色塊,不發光)。腰間掛著一本皮革封面的厚書。` |
-| `knight` | 霧影騎士 | 小 Boss(3、8、13…層) | `一位Q版的騎士,兩頭半身,全身紫黑色的厚重盔甲,肩甲很大。頭盔是密閉的,只有一道橫向細縫。背後一件破爛的深紫色披風。一把比身體還長的大劍背在背上。站姿穩重。` |
-| `treant` | 深淵樹妖 | 大 Boss(5、15、25…層) | `一隻巨大的樹妖,身體是一棵粗壯的老樹,樹皮是深褐色帶苔綠色斑塊。頭頂是一團茂密的深綠色樹冠。兩條粗樹枝當手臂,往兩側伸開。腳是盤根錯節的樹根。樹幹正中央有一張由樹洞形成的臉:兩個深色眼洞、一張彎彎的嘴。` |
+| `caster` | 咒術師 | 第 4 層起 | `一個戴大兜帽的小咒術師,三頭身,穿著拖到地上的青綠色長袍,袖口和下擺有金色滾邊。兜帽裡的臉是一片深色陰影,只露出兩點青色眼睛(畫成實色色塊,不發光)。腰間掛著一本皮革封面的厚書。` |
+| `frostbat` | 霜翼蝠 | 第 11 層起(寒霜區) | `一隻圓滾滾的小蝙蝠怪物,身體是冰藍色的一顆圓球,一對張開的大翅膀是半透明感的淺藍色(畫成實色),翅膀邊緣像冰晶一樣有鋸齒。頭頂兩隻尖耳朵,兩顆小小的白色尖牙,一對紅色圓眼睛。` |
+| `lavaslug` | 熔岩蛞蝓 | 第 21 層起(熔岩區) | `一隻胖胖的熔岩蛞蝓,身體低低地貼著地面、前寬後窄。表皮是深黑褐色的冷卻岩石,背上有幾道橘紅色的岩漿裂紋(畫成實色,不發光)。頭上兩根短短的觸角,觸角頂端是黃色眼睛。` |
+| `shade` | 影刺客 | 第 31 層起(血月區) | `一個Q版的影子刺客,三頭身,全身裹在深紫黑色的斗篷裡,斗篷下擺像煙霧一樣分成幾條尖角(畫成實心布料)。臉藏在面罩後,只露出一對細長的紅色眼睛。腰間左右各掛一把短彎刀。` |
+| `knight` | 霧影騎士 | 小 Boss(3、8、13… 層) | `一位Q版的騎士,兩頭半身,全身紫黑色的厚重盔甲,肩甲很大。頭盔是密閉的,只有一道橫向細縫。背後一件破爛的深紫色披風。一把比身體還長的大劍背在背上。站姿穩重。` |
+| `treant` | 深淵樹妖 | 大 Boss(5、15、25… 層) | `一隻巨大的樹妖,身體是一棵粗壯的老樹,樹皮是深褐色帶苔綠色斑塊。頭頂是一團茂密的深綠色樹冠。兩條粗樹枝當手臂,往兩側伸開。腳是盤根錯節的樹根。樹幹正中央有一張由樹洞形成的臉:兩個深色眼洞、一張彎彎的嘴。` |
 | `warden` | 混沌守門者 | 每 10 層兩階段 Boss | `一尊古老的石像巨人,身體由灰紫色的方塊石頭組成,石頭之間有細細的縫。胸口正中央鑲著一顆大大的紫色水晶。背後有一圈半圓形的石造拱門框架,像一扇門。頭是一塊方正的石頭,眼睛是兩道橫向的紫色刻痕。雙手是巨大的石拳。` |
 
-> 混沌守門者的第二階段用同一個模型,程式會加紫色裂光、轉速變快,不用另外畫。
+> 精英怪、Boss 第二階段、每十層換的色調,都用同一個模型由程式變色,不用另外畫。
 
 ---
 
-## 3. 遺物圖示(41 張,綠幕 1:1)
+## D. 遺物圖示(71 張,綠幕 1:1)
 
-照 `docs/技能圖示生成prompt.md` 的綠幕做法(純綠 `#00FF00` 背景,去背是用算的)。稀有度的外框(銅/銀/金/幻彩)由程式畫,**圖裡不要畫框**。
+照 `docs/技能圖示生成prompt.md` 的綠幕做法(純綠 `#00FF00` 背景,去背是用算的)。
+稀有度的外框(銅/銀/金/幻彩)由程式畫,**圖裡不要畫框**。
 
-**固定結尾**:
-`, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1`
 
-| 檔名 | 遺物 | 主體(前面接這段,後面接固定結尾) |
+### 通用(27 張)
+
+| 檔名 | 遺物 | Prompt |
 |---|---|---|
-| `relic-dawnStone.png` | 破曉生命石 | `a rose pink crystal heart-shaped gemstone glowing like dawn` |
-| `relic-turtle.png` | 玄武龜甲 | `a dark green turtle shell plate with gold hexagon engravings` |
-| `relic-eclipse.png` | 月蝕鏡片 | `a round dark lens showing a crescent eclipse, silver rim` |
-| `relic-echoFlute.png` | 回聲骨笛 | `a carved white bone flute with small holes and a blue ribbon` |
-| `relic-ashHeart.png` | 灰燼心臟 | `a charcoal black heart with glowing orange ember cracks` |
-| `relic-dreamNet.png` | 琥珀捕夢網 | `a dreamcatcher with an amber bead center and feathers` |
-| `relic-quiver.png` | 獵星者箭袋 | `a leather quiver with star-tipped arrows` |
-| `relic-bell.png` | 銅鐘碎片 | `a broken piece of an ancient bronze bell with engraved lines` |
-| `relic-mask.png` | 靜默面具 | `a plain white porcelain mask with a single finger-to-lips mark` |
-| `relic-thunderRing.png` | 雷鳴指環 | `a silver ring set with a yellow lightning-shaped gem` |
-| `relic-mirror.png` | 鏡面甲片 | `a polished mirror-like armor plate reflecting light` |
-| `relic-frostCompass.png` | 寒霜羅盤 | `an icy blue compass with frost covering its edges` |
-| `relic-greedPurse.png` | 貪婪錢袋 | `a bulging purple coin purse with gold coins spilling out` |
-| `relic-warHorn.png` | 戰場號角 | `a curved horn war trumpet wrapped in red cloth` |
-| `relic-candle.png` | 守夜燭台 | `a small brass candlestick holder with a calm blue flame` |
-| `relic-odinEye.png` | 奧丁的殘缺眼罩 | `a worn leather eyepatch with a tiny golden rune stud` |
-| `relic-norns.png` | 命運的三女神之線 | `a spindle wound with three threads of gold, silver and red` |
-| `relic-ouroboros.png` | 銜尾蛇之環 | `a green serpent biting its own tail forming a perfect ring` |
-| `relic-yggFruit.png` | 世界樹之果 | `a glowing golden apple with a small leaf, sacred tree fruit` |
-| `relic-drum.png` | 英靈殿的戰鼓 | `a viking war drum with leather top and iron studs` |
-| `relic-thorBelt.png` | 雷神索爾的腰帶 | `a thick leather belt with a big gold buckle and lightning marks` |
-| `relic-freyaRobe.png` | 芙蕾雅的羽衣 | `a folded feather cloak in soft white and gold feathers` |
-| `relic-cyclops.png` | 獨眼巨人的鍛錘 | `a heavy blacksmith hammer with a single eye carved on the head` |
-| `relic-hourglass.png` | 命運之神的時間沙漏 | `an ornate gold hourglass with glowing blue sand` |
-| `relic-urdWell.png` | 命運泉水的容器 | `a clay amphora vase with water shimmering at the top` |
-| `relic-serpent.png` | 塵世巨蟒的鱗片 | `a single large teal sea serpent scale with iridescent sheen` |
-| `relic-helVeil.png` | 死之國的黑紗 | `a floating translucent black veil with silver embroidered edges` |
-| `relic-fehuCoin.png` | Fehu 豐饒金幣 | `a large gold coin engraved with cattle horns` |
-| `relic-isaNotch.png` | Isa 永凍刻痕 | `an ice shard with a single deep straight notch carved in it` |
-| `relic-hailCore.png` | Hagalaz 冰雹核心 | `a round hailstone with a glowing white core inside` |
-| `relic-kenazWick.png` | Kenaz 火炬芯 | `a thick braided torch wick burning with a bright orange flame` |
-| `relic-uruzHorn.png` | Uruz 野牛角 | `a single big curved wild ox horn with leather wrap` |
-| `relic-iceFire.png` | 冰火雙生環 | `a ring half blue ice and half red fire swirling together` |
-| `relic-stag.png` | 雷霆鹿角 | `a pair of deer antlers crackling with yellow lightning` |
-| `relic-warBanner.png` | 諸神戰旗 | `a tattered war banner on a pole with a gold sun emblem` |
-| `relic-raven.png` | 奧丁渡鴉羽 | `a single glossy black raven feather with a blue sheen` |
-| `relic-cornucopia.png` | 豐饒之角 | `a horn of plenty overflowing with fruit and gold coins` |
-| `relic-thorHammer.png` | 索爾的風暴雷錘 | `a short stout war hammer surrounded by small storm clouds` |
-| `relic-runeStele.png` | 奧丁的盧恩石碑 | `an upright grey standing stone with carved glowing lines` |
-| `relic-fimbul.png` | 芬布爾之冬的寒流 | `a swirling snowflake tornado in a small orb` |
-| `relic-surtr.png` | 蘇爾特的烈焰巨劍 | `a huge flaming sword with a black blade and lava edge` |
+| `relic-dawnStone.png` | 破曉生命石 | `a rose pink crystal heart-shaped gemstone glowing like dawn, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-turtle.png` | 玄武龜甲 | `a dark green turtle shell plate with gold hexagon engravings, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-eclipse.png` | 月蝕鏡片 | `a round dark lens showing a crescent eclipse, silver rim, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-echoFlute.png` | 回聲骨笛 | `a carved white bone flute with small holes and a blue ribbon, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-ashHeart.png` | 灰燼心臟 | `a charcoal black heart with glowing orange ember cracks, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-dreamNet.png` | 琥珀捕夢網 | `a dreamcatcher with an amber bead center and feathers, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-quiver.png` | 獵星者箭袋 | `a leather quiver with star-tipped arrows, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-bell.png` | 銅鐘碎片 | `a broken piece of an ancient bronze bell with engraved lines, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-mask.png` | 靜默面具 | `a plain white porcelain mask with a single finger-to-lips mark, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-thunderRing.png` | 雷鳴指環 | `a silver ring set with a yellow lightning-shaped gem, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-mirror.png` | 鏡面甲片 | `a polished mirror-like armor plate reflecting light, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-frostCompass.png` | 寒霜羅盤 | `an icy blue compass with frost covering its edges, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-greedPurse.png` | 貪婪錢袋 | `a bulging purple coin purse with gold coins spilling out, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-warHorn.png` | 戰場號角 | `a curved horn war trumpet wrapped in red cloth, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-candle.png` | 守夜燭台 | `a small brass candlestick holder with a calm blue flame, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-odinEye.png` | 奧丁的殘缺眼罩 | `a worn leather eyepatch with a tiny golden rune stud, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-norns.png` | 命運的三女神之線 | `a spindle wound with three threads of gold, silver and red, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-ouroboros.png` | 銜尾蛇之環 | `a green serpent biting its own tail forming a perfect ring, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-yggFruit.png` | 世界樹之果 | `a glowing golden apple with a small leaf, sacred tree fruit, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-drum.png` | 英靈殿的戰鼓 | `a viking war drum with leather top and iron studs, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-thorBelt.png` | 雷神索爾的腰帶 | `a thick leather belt with a big gold buckle and lightning marks, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-freyaRobe.png` | 芙蕾雅的羽衣 | `a folded feather cloak in soft white and gold feathers, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-cyclops.png` | 獨眼巨人的鍛錘 | `a heavy blacksmith hammer with a single eye carved on the head, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-hourglass.png` | 命運之神的時間沙漏 | `an ornate gold hourglass with glowing blue sand, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-urdWell.png` | 命運泉水的容器 | `a clay amphora vase with water shimmering at the top, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-serpent.png` | 塵世巨蟒的鱗片 | `a single large teal sea serpent scale with iridescent sheen, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-helVeil.png` | 死之國的黑紗 | `a floating translucent black veil with silver embroidered edges, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
 
-> 表格上的 41 件是現在遊戲裡抽得到的;其餘的遺物做進遊戲時再補,格式一樣。
+### 盧恩專用(14 張)
+
+| 檔名 | 遺物 | Prompt |
+|---|---|---|
+| `relic-fehuCoin.png` | Fehu 豐饒金幣 | `a large gold coin engraved with cattle horns, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-isaNotch.png` | Isa 永凍刻痕 | `an ice shard with a single deep straight notch carved in it, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-hailCore.png` | Hagalaz 冰雹核心 | `a round hailstone with a glowing white core inside, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-kenazWick.png` | Kenaz 火炬芯 | `a thick braided torch wick burning with a bright orange flame, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-uruzHorn.png` | Uruz 野牛角 | `a single big curved wild ox horn with leather wrap, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-iceFire.png` | 冰火雙生環 | `a ring half blue ice and half red fire swirling together, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-stag.png` | 雷霆鹿角 | `a pair of deer antlers crackling with yellow lightning, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-warBanner.png` | 諸神戰旗 | `a tattered war banner on a pole with a gold sun emblem, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-raven.png` | 奧丁渡鴉羽 | `a single glossy black raven feather with a blue sheen, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-cornucopia.png` | 豐饒之角 | `a horn of plenty overflowing with fruit and gold coins, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-thorHammer.png` | 索爾的風暴雷錘 | `a short stout war hammer surrounded by small storm clouds, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-runeStele.png` | 奧丁的盧恩石碑 | `an upright grey standing stone with carved glowing lines, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-fimbul.png` | 芬布爾之冬的寒流 | `a swirling snowflake tornado in a small orb, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-surtr.png` | 蘇爾特的烈焰巨劍 | `a huge flaming sword with a black blade and lava edge, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+
+### 塔羅專用(10 張)
+
+| 檔名 | 遺物 | Prompt |
+|---|---|---|
+| `relic-wandMagi.png` | 魔術師的萬用權杖 | `a slim magician wand with a star tip and three tiny elemental sparks, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-vowSeal.png` | 教皇的誓約徽記 | `a round golden seal medallion with two crossed keys, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-lionFang.png` | 力量的獅牙 | `a single large lion fang on a leather cord, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-scales.png` | 正義的天秤 | `a small golden balance scale charm, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-towerStone.png` | 高塔的裂縫石 | `a cracked grey tower stone with a tiny lightning crack glowing, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-moonMask.png` | 月亮的幻象面具 | `a silver crescent moon masquerade mask, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-empressRod.png` | 女皇的豐盛權杖 | `a golden scepter topped with a blooming flower, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-foolTop.png` | 愚者的顛倒陀螺 | `a colorful spinning top with stars around it, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-reaperCloak.png` | 死神的破舊斗篷 | `a tattered dark grey hooded cloak folded, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-judgeScale.png` | 審判的黃金天平 | `a golden trumpet with a beam of light, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+
+### 易經專用(10 張)
+
+| 檔名 | 遺物 | Prompt |
+|---|---|---|
+| `relic-fishPair.png` | 太極兩儀吸血魚 | `two small koi fish, one black one white, chasing each other, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-yinYangJade.png` | 陰陽魚玉佩 | `a round jade pendant carved with yin yang, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-thunderWood.png` | 震卦雷木 | `a piece of dark wood with lightning scorch lines, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-mountSeal.png` | 艮卦鎮山印 | `a square stone seal stamp with a mountain carved on top, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-wuji.png` | 無極歸元珠 | `a pure white glowing pearl orb in a small stand, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-cuplots.png` | 文王筊杯 | `a pair of red crescent shaped divination moon blocks, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-liCore.png` | 離火內丹 | `a glowing red elixir pill with a tiny flame inside, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-zhenWhisk.png` | 震雷拂塵 | `a horsetail fly whisk crackling with blue lightning, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-xunFan.png` | 巽風羽扇 | `a white feather fan with green wind swirls, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-kunStele.png` | 坤地石碑 | `a small upright stone tablet with earth trigram lines, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+
+### 占星專用(10 張)
+
+| 檔名 | 遺物 | Prompt |
+|---|---|---|
+| `relic-marsBadge.png` | 火星赤紅徽章 | `a red round badge with the planet mars and a tiny rocket, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-venusMirror.png` | 金星晨昏鏡 | `a pink hand mirror with a heart shaped frame, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-plutoGem.png` | 冥王星冥火晶 | `a dark purple crystal with a ghostly flame inside, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-twinStar.png` | 雙子座鏡像星 | `two small stars linked by a thread of light, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-crabShell.png` | 巨蟹座月殼 | `a pearly white crab shell glowing with moonlight, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-cometBow.png` | 射手座彗星弓 | `a slim bow with a comet arrow nocked, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-gravCore.png` | 星體引力核心 | `a small black orb with a swirling purple gravity ring, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-zodiacMap.png` | 黃道守護星圖 | `a rolled star map scroll with the zodiac wheel, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-saturnShard.png` | 土星的隕石碎片 | `a golden rock shard from saturn rings, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `relic-lionMane.png` | 獅子座的曜日鬃毛 | `a tuft of fiery golden lion mane tied with a ribbon, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+
+> 表三一共 290 件,遊戲裡現在做了上面這 71 件(每派都有固定與可升級兩種)。其餘的做進遊戲時再補圖,格式一樣。
 
 ---
 
-## 4. 開場動畫背景(7 張,16:9)
+## E. 流派徽章(4 張,綠幕 1:1)
 
-守護獸本身用的是孩子**自己那一隻**的圖,程式會疊上去,所以背景裡**不要畫任何角色**,中央下方留給守護獸站。
+大廳選流派的卡片上用。結尾和遺物那一組一樣。
 
-**固定結尾**:
-`, cinematic storybook illustration, no characters, no people, no animals, empty space at the lower center, soft painterly fantasy style for children, mysterious but not scary, no text --niji 6 --ar 16:9`
-
-| 檔名 | 用在 | 主體 |
+| 檔名 | 流派 | Prompt |
 |---|---|---|
-| `intro-dark.png` | 第 1 張:地下室震動 | `a quiet school basement at night, old stone stairs going down, a faint purple glow shaking the dust` |
-| `intro-rift.png` | 第 2 張:裂縫打開 | `a huge glowing purple crack splitting the basement floor, dark mist pouring out` |
-| `intro-pet.png` | 第 3 張:守護獸擋在前面 | `a dark basement with a bright warm spotlight in the center, mist being pushed back to the edges` |
-| `intro-transform.png` | 第 4 張(未成守護神獸):變身 | `a burst of golden and blue light rays exploding from the center, magic circles floating in the air` |
-| `intro-rune.png` | 第 4 張(已是守護神獸):借符文 | `ancient carved runestones floating in a circle in the air, glowing softly, dark basement behind` |
-| `intro-gate.png` | 第 5 張:地城開門 | `a giant ancient stone dungeon gate slowly opening, light and mist spilling out, rune circle on the floor` |
-| `lobby.png` | 大廳主視覺 | `an ancient underground dungeon entrance seen from above stairs, glowing rune circle at the door, night sky and stars above` |
+| `school-rune.png` | 盧恩符文 | `a round grey runestone medallion with carved lines and a blue glow, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `school-tarot.png` | 大阿爾克納 | `a single ornate tarot card standing upright with a golden star, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `school-iching.png` | 易經卜卦 | `a bronze bagua disc with yin yang in the middle, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
+| `school-astro.png` | 西洋占星 | `a golden astrolabe with zodiac rings and a small sun, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1` |
 
 ---
 
-## 5. 地板材質(4 張,無縫拼接 1:1)
+## F. 開場動畫與大廳(7 張,16:9)
 
-每 10 層換一組。這一組要拼起來不留縫,所以用 `--tile`,而且一定是**正上方俯視、沒有陰影**(陰影由 3D 光源算)。
+守護獸用的是孩子**自己那一隻**的圖,程式會疊上去,所以背景裡**不要畫任何角色**,中間下方留給守護獸站。
 
-**固定結尾**:
-`, seamless tileable texture, straight top-down view, flat even lighting, no shadows, no objects, no perspective, game floor texture --v 6 --tile --ar 1:1`
-
-| 檔名 | 層數 | 主體 |
+| 檔名 | 用在 | Prompt |
 |---|---|---|
-| `floor-1.png` | 1–10 層 | `ancient dungeon floor of worn dusky purple stone tiles with thin lavender grout lines` |
-| `floor-2.png` | 11–20 層 | `frozen dungeon floor of teal grey stone tiles covered with light frost patterns` |
-| `floor-3.png` | 21–30 層 | `scorched dungeon floor of dark brown clay bricks with faint orange cracks` |
-| `floor-4.png` | 31–40 層 | `blood moon dungeon floor of deep crimson stone slabs with dark red grout` |
+| `intro-dark.png` | 第 1 張:地下室震動 | `a quiet school basement at night, old stone stairs going down, a faint purple glow shaking the dust, cinematic storybook illustration, no characters, no people, no animals, empty space at the lower center, soft painterly fantasy style for children, mysterious but not scary, no text --niji 6 --ar 16:9` |
+| `intro-rift.png` | 第 2 張:裂縫打開 | `a huge glowing purple crack splitting the basement floor, dark mist pouring out, cinematic storybook illustration, no characters, no people, no animals, empty space at the lower center, soft painterly fantasy style for children, mysterious but not scary, no text --niji 6 --ar 16:9` |
+| `intro-pet.png` | 第 3 張:守護獸擋在前面 | `a dark basement with a bright warm spotlight in the center, mist being pushed back to the edges, cinematic storybook illustration, no characters, no people, no animals, empty space at the lower center, soft painterly fantasy style for children, mysterious but not scary, no text --niji 6 --ar 16:9` |
+| `intro-transform.png` | 第 4 張(還不是守護神獸):變身 | `a burst of golden and blue light rays exploding from the center, magic circles floating in the air, cinematic storybook illustration, no characters, no people, no animals, empty space at the lower center, soft painterly fantasy style for children, mysterious but not scary, no text --niji 6 --ar 16:9` |
+| `intro-rune.png` | 第 4 張(已是守護神獸):借力量 | `ancient runestones, tarot cards, bagua discs and star charts floating in a circle in the air, glowing softly, dark basement behind, cinematic storybook illustration, no characters, no people, no animals, empty space at the lower center, soft painterly fantasy style for children, mysterious but not scary, no text --niji 6 --ar 16:9` |
+| `intro-gate.png` | 第 5 張:地城開門 | `a giant ancient stone dungeon gate slowly opening, light and mist spilling out, magic circle on the floor, cinematic storybook illustration, no characters, no people, no animals, empty space at the lower center, soft painterly fantasy style for children, mysterious but not scary, no text --niji 6 --ar 16:9` |
+| `lobby.png` | 大廳主視覺 | `an ancient underground dungeon entrance seen from the top of the stairs, glowing magic circle at the door, night sky and stars above, cinematic storybook illustration, no characters, no people, no animals, empty space at the lower center, soft painterly fantasy style for children, mysterious but not scary, no text --niji 6 --ar 16:9` |
 
 ---
 
-## 6. 大招特寫(7 張,16:9)
+## G. 地板材質(4 張,無縫拼接 1:1)
 
-放大招時從畫面中間閃過約 1 秒,所以要**構圖集中、一眼看懂**。
+每 10 層換一組。要拼起來不留縫,所以用 `--tile`,而且一定是**正上方俯視、沒有陰影**(陰影由 3D 光源算)。
 
-**固定結尾**:
-`, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9`
-
-| 檔名 | 大招 | 主體 |
+| 檔名 | 層數 | Prompt |
 |---|---|---|
-| `ult-earthDomain.png` | 大地的絕對領地 | `a vast golden magic circle spreading over the earth, gold coins and stone walls rising` |
-| `ult-blizzard.png` | 末日寒冬暴風雪 | `a colossal ice blue blizzard vortex freezing everything` |
-| `ult-fateSpikes.png` | 命運突刺暴劫 | `countless crystal spikes erupting in a spiral, dice and stars flying` |
-| `ult-ragnarok.png` | 諸神黃昏‧曜日斬 | `a giant flaming sun sword slash cutting across the sky` |
-| `ult-berserk.png` | 戰神狂暴怒火 | `a roaring aura of crimson fire and spear shapes, raw battle fury` |
-| `ult-stormSym.png` | 連鎖風暴交響曲 | `green wind tornadoes linked by chains of lightning like music notes` |
-| `ult-nirvana.png` | 世界樹之涅槃 | `a giant glowing world tree blooming with healing light and petals` |
-
----
-
-## 7. 流派徽章(4 張,綠幕 1:1)
-
-大廳選流派的卡片上用。接「遺物圖示」那段固定結尾。
-
-| 檔名 | 流派 | 主體 |
-|---|---|---|
-| `school-rune.png` | 盧恩符文 | `a round grey runestone medallion with carved lines and a blue glow` |
-| `school-tarot.png` | 大阿爾克納 | `a single ornate tarot card standing upright with a golden star` |
-| `school-iching.png` | 易經卜卦 | `a bronze bagua disc with yin yang in the middle` |
-| `school-astro.png` | 西洋占星 | `a golden astrolabe with zodiac rings and a small sun` |
+| `floor-1.png` | 1–10 層(紫晶石磚) | `ancient dungeon floor of worn dusky purple stone tiles with thin lavender grout lines, seamless tileable texture, straight top-down view, flat even lighting, no shadows, no objects, no perspective, game floor texture --v 6 --tile --ar 1:1` |
+| `floor-2.png` | 11–20 層(寒霜區) | `frozen dungeon floor of teal grey stone tiles covered with light frost patterns, seamless tileable texture, straight top-down view, flat even lighting, no shadows, no objects, no perspective, game floor texture --v 6 --tile --ar 1:1` |
+| `floor-3.png` | 21–30 層(熔岩區) | `scorched dungeon floor of dark brown clay bricks with faint orange cracks, seamless tileable texture, straight top-down view, flat even lighting, no shadows, no objects, no perspective, game floor texture --v 6 --tile --ar 1:1` |
+| `floor-4.png` | 31–40 層(血月區) | `blood moon dungeon floor of deep crimson stone slabs with dark red grout, seamless tileable texture, straight top-down view, flat even lighting, no shadows, no objects, no perspective, game floor texture --v 6 --tile --ar 1:1` |
 
 ---
 
 ## 不用做圖的
 
-- 子彈、爆炸、冰霜、雷電、地刺這些技能特效:程式即時算的粒子與光,換成圖反而會卡。
-- HUD、血條、按鈕:介面用程式畫,才能跟著系統的深淺色主題變。
-- 精英怪:同一個模型,程式加金色描邊和放大 1.3 倍。
+- 子彈、爆炸、冰霜、雷電、地刺、光束這些技能特效:程式即時算的粒子與光,換成圖反而會卡。
+- HUD、血條、按鈕、組合表:介面用程式畫,文字才清楚。
+- 卡牌上的符號(盧恩字、羅馬數字、卦象、星座與行星符號):程式疊上去,保證寫對。
+

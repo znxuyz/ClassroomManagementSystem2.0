@@ -178,7 +178,7 @@ const ArcLobby = {
       <span class="arc-lobby-dust" title="星塵:玩一局就會拿到,用來點天賦">✦ ${m.dust} 星塵</span></div>`;
     if (this.view === 'talents') return nav + this.talentsHtml();
     if (this.view === 'achievements') return nav + this.achHtml();
-    const school = ARC_SCHOOLS.find(s => s.id === m.school && s.ready && ArcMeta.schoolOpen(s.id)) || ARC_SCHOOLS[0];
+    const school = this.school();
     return nav + `
       <section class="arc-lobby-hero">
         <div class="arc-lobby-art" aria-hidden="true">
@@ -216,7 +216,7 @@ const ArcLobby = {
         <div class="student-section-title">流派(一局帶一個)</div>
         <div class="arc-school-row">
           ${ARC_SCHOOLS.map(s => {
-            const open = s.ready && ArcMeta.schoolOpen(s.id);
+            const open = s.ready && this.open(s.id);
             const why = !s.ready ? '製作中' : open ? '' : '解鎖條件:' + s.unlock.text;
             return `<button class="arc-school ${school.id === s.id ? 'is-on' : ''}" ${open ? '' : 'disabled'}
                       onclick="ArcLobby.setSchool('${s.id}')">
@@ -267,7 +267,16 @@ const ArcLobby = {
   },
 
   setControl(k) { ArcMeta.data.control = k; ArcMeta.save(); StudentApp.render(); },
-  setSchool(id) { if (ArcMeta.schoolOpen(id)) { ArcMeta.data.school = id; ArcMeta.save(); StudentApp.render(); } },
+  /* 現在選的流派(沒解鎖就退回盧恩) */
+  school() {
+    const m = ArcMeta.data;
+    return ARC_SCHOOLS.find(s => s.id === m.school && s.ready && this.open(s.id)) || ARC_SCHOOLS[0];
+  },
+
+  /* 老師在學生模擬裡試玩:四派全開(只存本機),方便一次測完 */
+  open(id) { return (StudentApp.preview && StudentApp.arcadeTry) || ArcMeta.schoolOpen(id); },
+
+  setSchool(id) { if (this.open(id)) { ArcMeta.data.school = id; ArcMeta.save(); StudentApp.render(); } },
   buyTalent(id) { if (ArcMeta.buyTalent(id)) { toast('✦ 天賦點亮了'); StudentApp.render(); } },
 
   replayIntro() {
@@ -293,7 +302,7 @@ const ArcLobby = {
     try {
       await ArcGame.start(stage, {
         petSrc: info.guardSrc, petName: info.petName, guardian: info.guardian,
-        control: m.control || 'keyboard', school: 'rune', stats: ArcMeta.startStats((StudentApp.student || {}).pet)
+        control: m.control || 'keyboard', school: this.school().id, stats: ArcMeta.startStats((StudentApp.student || {}).pet)
       });
       ArcUI.refresh();
       ArcUI.refreshHand();

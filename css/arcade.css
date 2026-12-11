@@ -410,7 +410,8 @@ body.arc-open { overflow: hidden; }
   font-family: inherit; font-size: 11px; color: var(--arc-muted);
 }
 .arc-card-glyph { font-family: serif; font-size: 36px; line-height: 1; color: var(--arc-gold); text-shadow: 0 0 12px rgba(255, 208, 96, 0.5); }
-.arc-card-name { font-size: 12px; font-weight: 700; }
+.arc-card-glyph.is-long { font-size: 22px; letter-spacing: -0.5px; }
+.arc-card-name { font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; padding: 0 4px; }
 .arc-card-zh { font-size: 12px; color: var(--arc-muted); }
 .arc-card-cat {
   position: absolute; left: 0; right: 0; bottom: 0;
@@ -423,6 +424,35 @@ body.arc-open { overflow: hidden; }
 .arc-card.is-empty { cursor: default; opacity: 0.55; box-shadow: none; overflow: hidden; }
 .arc-card.is-empty:hover { transform: none; border-color: var(--arc-line); }
 .arc-card-refill { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(127, 224, 240, 0.25); }
+/* 天機(中國神話):預知的下兩張 + 重洗 */
+.arc-peek {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-width: 56px; padding: 0 2px;
+}
+.arc-peek-label { font-size: 10px; color: var(--arc-muted); }
+.arc-peek-card {
+  width: 40px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--r-tile);
+  border: 1px solid var(--cat);
+  background: rgba(20, 16, 34, 0.85);
+  color: var(--arc-gold);
+  font-family: serif; font-size: 16px;
+}
+.arc-peek-btn {
+  min-height: 28px; padding: 0 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--arc-line);
+  background: rgba(20, 16, 34, 0.85);
+  color: var(--arc-ink);
+  font: inherit; font-size: 11px;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.arc-peek-btn:hover:not([disabled]) { border-color: var(--arc-accent); background: rgba(60, 48, 100, 0.95); }
+.arc-peek-btn:focus-visible { box-shadow: 0 0 0 3px var(--arc-accent); outline: none; }
+.arc-peek-btn[disabled] { opacity: 0.45; cursor: default; }
+.arc-peek-btn kbd { font-family: inherit; font-size: 10px; color: var(--arc-muted); }
 .arc-keys { font-size: 12px; color: var(--arc-muted); text-shadow: 0 1px 2px #000; text-align: center; }
 
 /* 停下來的畫面 */

@@ -187,8 +187,10 @@ const ArcGame = {
     g.fillStyle = hex(band.line);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    ARC_RUNES.forEach((r, i) => {
-      const a = i / ARC_RUNES.length * Math.PI * 2;
+    const ring = arcDeck(this.opt.school).cards;
+    ring.forEach((r, i) => {
+      const a = i / ring.length * Math.PI * 2;
+      g.font = r.glyph.replace('\uFE0E', '').length > 2 ? '16px serif' : '28px serif';
       g.fillText(r.glyph, cx + Math.cos(a) * 170, cy + Math.sin(a) * 170);
     });
     g.globalAlpha = 1;
@@ -361,14 +363,18 @@ const ArcGame = {
     this.p = {
       x: 0, z: 0, r: 0.5, face: Math.PI, hp: st.Max_HP, shield: st.startShield || 0,
       energy: st.startEnergy || 0, gold: 0, buffs: [], iframe: 0, invuln: 0, armorUp: 0,
-      moveTarget: null, moving: false, still: 0, slow: { p: 0, t: 0 }, extraAtk: 0
+      moveTarget: null, moving: false, still: 0, slow: { p: 0, t: 0 }, extraAtk: 0,
+      stealth: 0, lastHurt: 0, pierceN: 0
     };
     this.relics = [];
     this.run = { floor: 1, kills: 0, bosses: 0, ults: 0, relics: 0, maxGold: 0, cleanFloors: 0,
-                 combosSeen: 0, combos: {}, score: 0, gate10: 0, t0: Date.now(), shopBuys: 0 };
+                 combosSeen: 0, combos: {}, score: 0, gate10: 0, t0: Date.now(), shopBuys: 0,
+                 school: this.opt.school || 'rune' };
     this.floor = 1;
-    this.deck = ARC_RUNES.map(r => r.id);
-    this.shuffle(this.deck);
+    this.S = arcDeck(this.opt.school);
+    this.deck = this.shuffle(arcDeckList(this.opt.school));
+    this.run.comboTotal = this.S.combos.length;
+    this.rerolls = 0;
     this.discard = [];
     this.hand = [];
     this.sel = [];
@@ -389,14 +395,47 @@ const ArcGame = {
     return a;
   },
 
+  /* 牌庫是「一張一張的實體」:同一張可以有好幾張(易經)。
+     打出去的進棄牌堆,牌庫抽完就把棄牌堆洗回來;手上的牌不在任何一堆裡。 */
   drawCard() {
+    if (!this.deck.length) this.refillDeck();
+    return this.deck.pop() || this.S.cards[0].id;
+  },
+
+  /* 棄牌堆洗進牌庫的「底部」—— 預知看到的那幾張(牌庫頂)才不會被打亂 */
+  refillDeck() {
+    this.deck = this.shuffle(this.discard).concat(this.deck);
+    this.discard = [];
     if (!this.deck.length) {
-      const inHand = new Set(this.hand.map(h => h.id));
-      this.deck = this.shuffle(this.discard.filter(id => !inHand.has(id)));
-      this.discard = [];
-      if (!this.deck.length) this.deck = this.shuffle(ARC_RUNES.map(r => r.id).filter(id => !inHand.has(id)));
+      /* 極端情況(手牌 7 張又剛好全部卡著):補一副新的,扣掉手上的 */
+      const left = arcDeckList(this.opt.school);
+      this.hand.forEach(h => { const k = h.id ? left.indexOf(h.id) : -1; if (k >= 0) left.splice(k, 1); });
+      this.deck = this.shuffle(left);
     }
-    return this.deck.pop();
+  },
+
+  /* 預知:接下來會抽到的 n 張(牌庫頂 = 陣列尾端) */
+  peek(n) {
+    if (n <= 0) return [];
+    if (this.deck.length < n && this.discard.length) this.refillDeck();
+    return this.deck.slice(-n).reverse();
+  },
+
+  /* 整手換新(命運之輪、隱密之輪、天機的重洗) */
+  newHand() {
+    this.hand.forEach(h => { if (h.id) this.discard.push(h.id); h.id = this.drawCard(); h.t = 0; });
+    this.sel = [];
+    ArcUI.refreshHand();
+  },
+
+  /* 天機(中國神話):每層可以免費整手重洗 Free_Reroll 次 */
+  reroll() {
+    if (this.phase === 'dead' || ArcUI.modalOpen()) return;
+    if (this.rerolls >= this.stat('Free_Reroll')) { ArcUI.toast('這一層的重洗用完了'); return; }
+    this.rerolls++;
+    this.newHand();
+    this.puff(this.p.x, this.p.z, 0xffe08a, 1.6);
+    ArcUI.toast('天機:手牌重洗');
   },
 
   /* ---------- 屬性 ----------
@@ -407,6 +446,7 @@ const ArcGame = {
     (this.p ? this.p.buffs : []).forEach(b => { if (b.mod && b.mod[k]) v += b.mod[k]; });
     if (k === 'Hand_Capacity') return Math.min(7, v);
     if (k === 'Draw_Delay') {
+      if (this.p && this.p.buffs.some(b => b.id === 'genesis')) return 0.05;
       if (this.p && this.p.buffs.some(b => b.id === 'berserk')) v *= 0.5;
       return Math.max(0.15, v);
     }
@@ -438,6 +478,7 @@ const ArcGame = {
     [this.bullets, this.ebullets, this.zones, this.pickups].forEach(list => list.forEach(o => this.removeMesh(o)));
     this.enemies = []; this.bullets = []; this.ebullets = []; this.zones = []; this.pickups = [];
     this.decoys.forEach(d => this.removeMesh(d)); this.decoys = [];
+    (this.hazards || []).forEach(h => this.removeMesh(h.mark)); this.hazards = [];
     const kind = this.floorKind(this.floor);
     const waves = Math.min(4, 2 + Math.floor((this.floor - 1) / 6));
     this.plan = [];
@@ -447,6 +488,8 @@ const ArcGame = {
     this.phaseT = 1.4;
     this.floorHurt = false;
     this.hornUsed = false;
+    this.rerolls = 0;
+    this.firstCombo = false;
     this.emit('onRoom');
     ArcUI.banner(`第 ${this.floor} 層`, { mini: '小 Boss 層', boss: '大 Boss 層', gate: '守門者 · 兩階段' }[kind] || '');
     ArcUI.refresh();
@@ -624,6 +667,7 @@ const ArcGame = {
       if (/^[1-7]$/.test(k)) { this.toggleSel(Number(k) - 1); e.preventDefault(); }
       else if (k === ' ' || k === 'enter') { this.cast(); e.preventDefault(); }
       else if (k === 'x' || k === 'q') { this.sel = []; ArcUI.refreshHand(); }
+      else if (k === 'r' && this.stat('Free_Reroll')) this.reroll();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
     };
     this._ku = e => { this.keys[e.key.toLowerCase()] = false; };
@@ -713,15 +757,16 @@ const ArcGame = {
   recipe() {
     const ids = this.sel.map(i => this.hand[i] && this.hand[i].id).filter(Boolean);
     if (!ids.length) return { ok: false, why: '' };
-    if (ids.length === 1) return { ok: true, kind: 'single', def: ARC_RUNES.find(r => r.id === ids[0]) };
-    const key = ids.slice().sort().join('+');
-    const c = ARC_RUNE_COMBOS.find(x => x.cards.slice().sort().join('+') === key);
+    if (ids.length === 1) return { ok: true, kind: 'single', def: this.card(ids[0]) };
+    const c = arcFindCombo(this.opt.school, ids);
     if (!c) return { ok: false, why: '沒有這個組合,取消到剩一張就能單獨發動' };
     if (c.ult && this.p.energy < ARC_ENERGY.ultimate) {
       return { ok: false, kind: 'combo', def: c, why: `大招需要 ${ARC_ENERGY.ultimate} 能量` };
     }
     return { ok: true, kind: 'combo', def: c };
   },
+
+  card(id) { return this.S.cards.find(r => r.id === id); },
 
   /* 施法的方向:
      鍵盤模式 → 自動吸附 Auto_Aim_Radius 內最近的怪(八方向打不到斜角的問題)
@@ -756,7 +801,11 @@ const ArcGame = {
       this.run.combos[rc.def.id] = 1;
       this.run.combosSeen = Object.keys(this.run.combos).length;
     }
+    /* 女祭司:接下來 3 次技能的彈幕穿透 */
+    this._pierceCast = this.p.pierceN > 0;
+    if (this._pierceCast && --this.p.pierceN <= 0) { this.p.buffs = this.p.buffs.filter(b => b.id !== 'priestess'); ArcUI.refresh(); }
     this.castFx(rc.def.fx, ctx);
+    this._pierceCast = false;
     this.emit('onCast', ctx);
     ArcUI.castName(rc.def, rc.kind);
     ArcUI.refreshHand();
@@ -790,8 +839,8 @@ const ArcGame = {
     this.time += dt;
     if (this.bt > 0) {
       this.bt -= dt;
-      this.timeScale = 1 - this.stat('Time_Stop_Intensity');
-      if (this.bt <= 0) this.timeScale = 1;
+      this.timeScale = 1 - Math.max(this.btK || 0, this.stat('Time_Stop_Intensity'));
+      if (this.bt <= 0) { this.timeScale = 1; this.btK = 0; }
     }
     const edt = dt * this.timeScale;          // 敵人與敵方子彈用的時間
     for (let i = this.later.length - 1; i >= 0; i--) {
@@ -808,6 +857,7 @@ const ArcGame = {
       this.tickHand(dt);
     }
     this.updateEnemies(edt);
+    this.updateHazards(edt);
     this.updateBullets(dt, edt);
     this.updateZones(dt);
     this.updatePickups(dt);
@@ -835,7 +885,9 @@ const ArcGame = {
       if (b.t <= 0) { p.buffs.splice(i, 1); if (b.end) b.end(); ArcUI.refresh(); }
     }
     if (p.slow.t > 0) p.slow.t -= dt;
+    if (p.stealth > 0) p.stealth -= dt;
     if (p.dash) { this.updateDash(dt); return; }
+    if (p.buffs.some(b => b.root)) { p.moving = false; p.moveTarget = null; return; }
     let dx = 0, dz = 0;
     if (this.opt.control === 'mouse') {
       if (p.moveTarget) {
@@ -967,16 +1019,21 @@ const ArcGame = {
         }
       }
       /* 碰到主角:接觸傷害 */
-      if (!frozen && !(st.charm && st.charm.t > 0) && e.ai !== 'none'
+      if (!frozen && !(st.charm && st.charm.t > 0) && !(st.turn && st.turn.t > 0) && e.ai !== 'none'
+          && !(this.p.stealth > 0 && !e.boss)
           && Math.hypot(e.x - p.x, e.z - p.z) < e.r + p.r && (e.hitCd || 0) <= 0 && e.type !== 'bomber') {
         e.hitCd = 0.9;
-        this.hurt(e.dmg * this.weak(e), { from: e });
+        if (this.missRoll()) { this.puff(p.x, p.z, 0xc0c8ff, 0.6); }
+        else this.hurt(e.dmg * this.weak(e), { from: e });
         if (this.enemies[i] !== e) continue;
       }
       if (e.hitCd > 0) e.hitCd -= dt;
       this.poseEnemy(e, frozen);
     }
   },
+
+  /* 月亮:怪物命中率 -50% */
+  missRoll() { return this.p.buffs.some(b => b.miss) && this.rand() < 0.5; },
 
   weak(e) { return e.st.weaken && e.st.weaken.t > 0 ? 1 - e.st.weaken.p : 1; },
   slowK(e) {
@@ -994,6 +1051,21 @@ const ArcGame = {
   enemyAI(e, dt) {
     const def = e.def, st = e.st;
     if (st.charm && st.charm.t > 0) { e.vx = e.vz = 0; return; }    // 發呆
+    /* 倒戈(戀人):去打最近的同伴 */
+    if (st.turn && st.turn.t > 0) {
+      const o = this.nearest(e.x, e.z, 10, x => x !== e && !(x.st.turn && x.st.turn.t > 0));
+      if (!o) return;
+      const ddx = o.x - e.x, ddz = o.z - e.z, dd = Math.hypot(ddx, ddz) || 1;
+      if (dd > e.r + o.r + 0.1) { this.moveCircle(e, ddx / dd * e.speed * 1.2 * dt, ddz / dd * e.speed * 1.2 * dt); e.face = Math.atan2(ddx, ddz); }
+      else if ((e.turnCd = (e.turnCd || 0) - dt) <= 0) {
+        e.turnCd = 0.7;
+        this.damage(o, Math.max(8, e.dmg * 1.5), { elem: 'true', src: 'card', card: 'lovers', noCrit: true });
+        this.puff(o.x, o.z, 0xffa0d0, 0.8);
+      }
+      return;
+    }
+    /* 隱身(隱士):小怪看不到主角,原地東張西望 */
+    if (this.p.stealth > 0 && !this.decoys.some(x => x.hp > 0)) { e.windup = false; return; }
     const blind = st.blind && st.blind.t > 0;
     const tg = this.targetOf(e);
     const dx = tg.x - e.x, dz = tg.z - e.z, d = Math.hypot(dx, dz) || 1;
@@ -1047,6 +1119,37 @@ const ArcGame = {
           e.lineMark = this.lineMark(e.x, e.z, e.face, 6.5, e.r * 1.6, 0xff5a6a, 0.75);
         } else go(dx / d, dz / d, 1);
         break;
+      case 'zigzag': {
+        /* 霜翼蝠:左右擺盪著衝過來,撞到會讓主角變慢 */
+        const sw = Math.sin(e.t * 6 + (e.seed || (e.seed = this.rand() * 6))) * 0.9;
+        go(dx / d - dz / d * sw, dz / d + dx / d * sw, 1);
+        if (d < e.r + this.p.r + 0.1 && !e.chill) { e.chill = 1; this.p.slow = { p: 0.3, t: 1.2 }; }
+        if (d > 2) e.chill = 0;
+        break;
+      }
+      case 'trail':
+        /* 熔岩蛞蝓:慢慢追,沿路留下會燙人的岩漿 */
+        go(dx / d, dz / d, 1);
+        if (e.cd <= 0) { e.cd = 0.8; this.hazard(e.x, e.z, 0.7, 3, e.dmg * 0.6 * this.weak(e), 0xff6a2a); }
+        break;
+      case 'blink':
+        /* 影刺客:先在主角旁邊畫圈,0.7 秒後瞬移過去砍一刀 */
+        if (e.blinkTo) {
+          e.blinkTo.t -= dt;
+          if (e.blinkTo.t <= 0) {
+            this.puff(e.x, e.z, 0x5a3a8a, 1.2);
+            e.x = e.blinkTo.x; e.z = e.blinkTo.z;
+            this.removeMesh(e.blinkTo.mark);
+            this.boom(e.x, e.z, 1.3, e.dmg * this.weak(e), 0x8a5ad0);
+            e.blinkTo = null; e.cd = 3 + this.rand();
+          }
+        } else if (e.cd <= 0 && !blind && d < 10) {
+          const a = this.rand() * Math.PI * 2;
+          const x = Math.max(-this.W + 1, Math.min(this.W - 1, tg.x + Math.sin(a) * 1.2));
+          const z = Math.max(-this.H + 1, Math.min(this.H - 1, tg.z + Math.cos(a) * 1.2));
+          e.blinkTo = { x, z, t: 0.7, mark: this.ringMark(x, z, 1.3, 0x8a5ad0, 0.7) };
+        } else go(dx / d, dz / d, 0.7);
+        break;
       case 'bomb':
         if (e.fuse != null) {
           e.fuse -= dt;
@@ -1060,6 +1163,25 @@ const ArcGame = {
           e.fuseMark = this.ringMark(e.x, e.z, 2.1, 0xff5a3a, 0.6);
         } else go(dx / d, dz / d, 1);
         break;
+    }
+  },
+
+  /* 地上會燙人的東西(熔岩蛞蝓的岩漿) */
+  hazard(x, z, r, life, dmg, color) {
+    this.hazards = this.hazards || [];
+    this.hazards.push({ x, z, r, life, dmg, mark: this.ringMark(x, z, r, color, life) });
+  },
+  updateHazards(dt) {
+    const hz = this.hazards || [];
+    this.p.hazCd = Math.max(0, (this.p.hazCd || 0) - dt);
+    for (let i = hz.length - 1; i >= 0; i--) {
+      const h = hz[i];
+      h.life -= dt;
+      if (h.life <= 0) { hz.splice(i, 1); continue; }
+      if (this.p.hazCd <= 0 && !this.p.dash && Math.hypot(h.x - this.p.x, h.z - this.p.z) < h.r + this.p.r * 0.5) {
+        this.p.hazCd = 0.6;
+        this.hurt(h.dmg, { elem: 'fire' });
+      }
     }
   },
 
@@ -1199,7 +1321,7 @@ const ArcGame = {
 
   /* 異常狀態。控場時間吃 CC_Duration_Multiplier;Boss 免疫硬控,改成減速 */
   status(e, kind, dur, p) {
-    const hard = kind === 'freeze' || kind === 'stun' || kind === 'charm';
+    const hard = kind === 'freeze' || kind === 'stun' || kind === 'charm' || kind === 'turn';
     if (e.boss && hard) { kind = 'slow'; p = 0.35; dur *= 0.6; }
     const t = dur * (hard || kind === 'slow' ? this.stat('CC_Duration_Multiplier') : 1);
     const cur = e.st[kind];
@@ -1223,6 +1345,12 @@ const ArcGame = {
     }
     if (crit) v *= this.stat('Crit_Damage');
     if (e.st.vuln && e.st.vuln.t > 0) v *= 1 + e.st.vuln.p;
+    /* 潮濕(占星水象):火、雷 +30% */
+    if (e.st.wet && e.st.wet.t > 0 && (o.elem === 'fire' || o.elem === 'thunder')) v *= 1 + e.st.wet.p;
+    for (const R of this.relics) {
+      const h = ArcRelicFx[R.def.id];
+      if (h && h.dmgMod && o.src !== 'relic') v = h.dmgMod(this, R, v, e, o);
+    }
     if (o.elem === 'phys' && e.armor) v = Math.max(1, v - e.armor);
     v = Math.max(1, Math.round(v));
     e.hp -= v;
@@ -1232,6 +1360,7 @@ const ArcGame = {
     if (info.src === 'card') {
       this.p.energy = Math.min(this.stat('Energy_Max'), this.p.energy + ARC_ENERGY.hit);
     }
+    this._lastHitSrc = info.src;
     this.emit('onHit', e, info);
     if (e.boss) ArcUI.bossBar(e);
     if (e.hp <= 0) this.kill(e);
@@ -1244,7 +1373,14 @@ const ArcGame = {
     this.enemies.splice(i, 1);
     this.removeMesh(e);
     this.removeMesh(e.tele); this.removeMesh(e.lineMark); this.removeMesh(e.fuseMark);
+    if (e.blinkTo) this.removeMesh(e.blinkTo.mark);
     this.puff(e.x, e.z, e.def.color, e.r * 2.4);
+    /* 冥王星死光:2 秒內死掉會屍爆 */
+    if (e._pluto && this.time - e._pluto < 2) {
+      e._pluto = 0;
+      const x = e.x, z = e.z;
+      this.later.push({ t: 0.05, fn: () => this.aoe(x, z, 1.8, 40, { elem: 'dark', card: 'pPluto', color: 0x9050d0 }) });
+    }
     if (silent && e.type === 'bomber') { /* 自爆的不掉錢 */ } else {
       this.run.kills++;
       this.p.energy = Math.min(this.stat('Energy_Max'), this.p.energy + ARC_ENERGY.kill);
@@ -1274,7 +1410,16 @@ const ArcGame = {
     o = o || {};
     if (o.bullet && p.blockers > 0) { p.blockers--; this.puff(p.x, p.z, 0xffe080, 1.2); ArcUI.refresh(); return; }
     let v = amt;
+    p.lastHurt = amt;
     if (this.zones.some(z => z.ward && Math.hypot(z.x - p.x, z.z - p.z) < z.r)) v *= 0.8;
+    /* 增益的減傷(倒吊人 +80%)與易傷(惡魔 -30%) */
+    const dr = p.buffs.reduce((a, b) => a + (b.dr || 0), 0);
+    if (dr) v *= Math.max(0.05, 1 - dr);
+    /* 因果報應:受到的傷害 300% 反彈給打你的那隻 */
+    if (p.buffs.some(b => b.id === 'karma') && o.from && o.from.hp > 0 && o.from.def) {
+      this.damage(o.from, amt * 3, { elem: 'holy', src: 'card', card: 'tKarma', noCrit: true });
+    }
+    v = this.emitHurtMod(v);
     if (this.p.buffs.some(b => b.id === 'sunShield')) {
       p.buffs = p.buffs.filter(b => b.id !== 'sunShield');
       this.puff(p.x, p.z, 0xffd060, 1.6);
@@ -1301,6 +1446,15 @@ const ArcGame = {
     ArcUI.refresh();
   },
 
+  /* 遺物改受到的傷害(誓約徽記、獅牙) */
+  emitHurtMod(v) {
+    for (const R of this.relics) {
+      const h = ArcRelicFx[R.def.id];
+      if (h && h.hurtMod) v = h.hurtMod(this, R, v);
+    }
+    return v;
+  },
+
   heal(n) {
     const p = this.p, max = this.stat('Max_HP');
     const over = Math.max(0, p.hp + n - max);
@@ -1318,8 +1472,11 @@ const ArcGame = {
     ArcUI.refresh();
   },
 
-  bulletTime(dur) {
+  /* k:敵人慢多少(1 = 完全停止,世界牌);沒給就用 Time_Stop_Intensity */
+  bulletTime(dur, k) {
+    if (this.bt <= 0) this.btK = 0;
     this.bt = Math.max(this.bt, dur);
+    if (k) this.btK = Math.max(this.btK || 0, k);
     ArcUI.bulletTime(dur);
   },
 
@@ -1350,6 +1507,7 @@ const ArcGame = {
     const S = this.shared();
     const b = Object.assign({ x: this.p.x, z: this.p.z, speed: 12, r: 0.3, life: 1.6, pierce: 0, elem: 'phys',
                               color: 0xffffff, size: 0.8, src: 'card', hit: new Set() }, o);
+    if (this._pierceCast && b.src === 'card') { b.pierce = 99; b.dmg += 5; }
     b.vx = Math.sin(b.ang) * b.speed; b.vz = Math.cos(b.ang) * b.speed;
     const g = new THREE.Group();
     const glow = new THREE.Sprite(this.glowMat(b.color, 0.95));
@@ -1452,8 +1610,9 @@ const ArcGame = {
         const dd = this.decoys.find(d => d.hp > 0 && Math.hypot(d.x - b.x, d.z - b.z) < 0.6);
         if (dd) { dd.hp -= b.dmg; dead = true; }
       }
-      if (!dead && Math.hypot(p.x - b.x, p.z - b.z) < p.r + b.r && this.phase !== 'dead') {
-        if (this.emitBlock(b)) dead = true;
+      if (!dead && !b.missed && Math.hypot(p.x - b.x, p.z - b.z) < p.r + b.r && this.phase !== 'dead') {
+        if (this.missRoll()) { b.missed = true; b.mesh.children[0].material.opacity = 0.3; }
+        else if (this.emitBlock(b)) dead = true;
         else if (p.iframe <= 0 && p.invuln <= 0) {
           this.hurt(b.dmg, { bullet: true, elem: b.slow ? 'ice' : 'dark', from: b });
           if (b.slow) { p.slow = { p: b.slow, t: 1.5 }; }
@@ -1602,9 +1761,9 @@ const ArcGame = {
   },
 
   /* ---------- 分身(Mannaz) ---------- */
-  decoy(hp, dur) {
+  decoy(hp, dur, pos) {
     const a = this.p.face;
-    const x = this.p.x + Math.sin(a) * 1.5, z = this.p.z + Math.cos(a) * 1.5;
+    const x = pos ? pos.x : this.p.x + Math.sin(a) * 1.5, z = pos ? pos.z : this.p.z + Math.cos(a) * 1.5;
     const g = new THREE.Group();
     const s = new THREE.Sprite(this.glowMat(0x9be8ff, 0.9));
     s.scale.setScalar(1.6);
@@ -1657,13 +1816,14 @@ const ArcGame = {
       o.x = this.p.x + Math.sin(o.ang) * o.rad;
       o.z = this.p.z + Math.cos(o.ang) * o.rad;
       o.mesh.position.set(o.x, 0.8, o.z);
-      if (o.dmg) {
-        this.enemies.forEach(e => {
+      if (o.dmg || o.onTouch) {
+        this.enemies.slice().forEach(e => {
           if (e.spawn > 0 || Math.hypot(e.x - o.x, e.z - o.z) > e.r + 0.4) return;
           const last = o.hitT.get(e) || -9;
           if (this.time - last < 0.5) return;
           o.hitT.set(e, this.time);
-          this.damage(e, o.dmg, { elem: o.elem || 'phys', src: 'relic' });
+          if (o.onTouch) o.onTouch(e);
+          else this.damage(e, o.dmg, { elem: o.elem || 'phys', src: 'relic' });
         });
       }
       if (o.life <= 0 || o.dead) { this.removeMesh(o); this.orbit.splice(i, 1); }
@@ -1879,6 +2039,36 @@ const ArcGame = {
         orb.userData.orb = true;
         break;
       }
+      case 'bat': {
+        add(S.lowSphere, mat(c, { emissive: c, emissiveIntensity: 0.2 }), 0.3, 0.3, 0.3, 0, 0.8, 0);
+        const wing = mat(0x6ab0d8, { emissive: 0x2a5070, emissiveIntensity: 0.3 });
+        const wl = add(S.box, wing, 0.55, 0.04, 0.3, -0.38, 0.85, 0); wl.rotation.z = 0.35; wl.userData.wing = -1;
+        const wr = add(S.box, wing, 0.55, 0.04, 0.3, 0.38, 0.85, 0); wr.rotation.z = -0.35; wr.userData.wing = 1;
+        add(S.cone, mat(0xe0f6ff), 0.06, 0.14, 0.06, -0.1, 1.05, 0.05);
+        add(S.cone, mat(0xe0f6ff), 0.06, 0.14, 0.06, 0.1, 1.05, 0.05);
+        add(S.sphere, eyeMat, 0.05, 0.05, 0.05, -0.09, 0.86, 0.26);
+        add(S.sphere, eyeMat, 0.05, 0.05, 0.05, 0.09, 0.86, 0.26);
+        break;
+      }
+      case 'slug': {
+        add(S.lowSphere, mat(0x3a2420), 0.55, 0.32, 0.8, 0, 0.3, 0);
+        const lava = mat(c, { emissive: c, emissiveIntensity: 0.6 });
+        for (let i = 0; i < 4; i++) add(S.sphere, lava, 0.14, 0.06, 0.14, (i % 2 ? 0.2 : -0.2), 0.58, -0.4 + i * 0.25);
+        add(S.cyl, mat(0x3a2420), 0.05, 0.25, 0.05, -0.15, 0.6, 0.6);
+        add(S.cyl, mat(0x3a2420), 0.05, 0.25, 0.05, 0.15, 0.6, 0.6);
+        add(S.sphere, eyeMat, 0.06, 0.06, 0.06, -0.15, 0.75, 0.6);
+        add(S.sphere, eyeMat, 0.06, 0.06, 0.06, 0.15, 0.75, 0.6);
+        break;
+      }
+      case 'shade': {
+        add(S.cone, mat(c, { emissive: 0x2a1a4a, emissiveIntensity: 0.4 }), 0.42, 0.9, 0.42, 0, 0.45, 0);
+        add(S.lowSphere, mat(0x2a1a3a), 0.26, 0.26, 0.26, 0, 1.0, 0);
+        add(S.box, mat(0xc0c0d8), 0.05, 0.05, 0.55, 0.35, 0.7, 0.2);
+        add(S.box, mat(0xc0c0d8), 0.05, 0.05, 0.55, -0.35, 0.7, 0.2);
+        add(S.sphere, eyeMat, 0.05, 0.03, 0.05, -0.08, 1.02, 0.22);
+        add(S.sphere, eyeMat, 0.05, 0.03, 0.05, 0.08, 1.02, 0.22);
+        break;
+      }
       case 'bomber': {
         add(S.cyl, mat(0xf0e0c0), 0.2, 0.4, 0.2, 0, 0.2, 0);
         const cap = add(S.sphere, mat(c, { emissive: c, emissiveIntensity: 0.15 }), 0.45, 0.32, 0.45, 0, 0.5, 0);
@@ -1963,13 +2153,14 @@ const ArcGame = {
     g.position.set(e.x, 0, e.z);
     if (e.face != null) g.rotation.y = this.turnTo(g.rotation.y, e.face, 0.25);
     const t = e.t;
-    const bob = frozen ? 0 : (e.type === 'wisp' ? Math.sin(t * 5) * 0.12 + 0.1 : Math.abs(Math.sin(t * 7)) * 0.06);
+    const bob = frozen ? 0 : (e.type === 'wisp' || e.type === 'frostbat' ? Math.sin(t * 5) * 0.12 + 0.1 : Math.abs(Math.sin(t * 7)) * 0.06);
     body.position.y = bob + (e.type === 'warden' ? Math.sin(t * 1.5) * 0.2 : 0);
     if (e.type === 'bomber' && e.fuse != null) body.scale.setScalar((e.elite ? 1.3 : 1) * (1 + Math.sin(t * 40) * 0.12));
     if (e.windup || e.winding) body.rotation.z = Math.sin(t * 40) * 0.08; else body.rotation.z = 0;
     body.children.forEach(m => {
       if (m.userData.spin) m.rotation.y += m.userData.spin * 0.04;
       if (m.userData.orb) m.position.y = 1.0 + Math.sin(t * 4) * 0.1;
+      if (m.userData.wing) m.rotation.z = -m.userData.wing * (0.35 + Math.sin(t * 18) * 0.5);
     });
     const fl = e.flash > 0;
     if (e.flash > 0) e.flash -= 1 / 60;

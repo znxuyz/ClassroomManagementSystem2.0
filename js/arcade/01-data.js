@@ -33,24 +33,28 @@ const ARC_STATS = {
   Crit_Rate: 0.05,
   Crit_Damage: 2.0,
   CC_Duration_Multiplier: 1.0,
-  Terrain_Duration_Multiplier: 1.0
+  Terrain_Duration_Multiplier: 1.0,
+  /* 以下兩項不在表一裡,是「天機」(中國神話系列加成)用的 */
+  Foresight: 0,                  // 預知:看得到接下來幾張牌
+  Free_Reroll: 0                 // 每層可以免費整手重洗幾次
 };
 /* 能量:命中 +2、擊殺 +5;三張大招要 50 */
 const ARC_ENERGY = { hit: 2, kill: 5, ultimate: 50 };
 
 /* ---------- 流派 ----------
-   一局只能帶一個。一開始只有盧恩,達成條件後解鎖下一個。 */
+   一局只能帶一個。一開始只有盧恩,達成條件後解鎖下一個。
+   牌組資料在 01b-decks.js(ARC_DECKS)。 */
 const ARC_SCHOOLS = [
   { id: 'rune',  name: '盧恩符文', icon: 'ᚱ', ready: true,
     blurb: '古老的北境刻文。元素、地形與金幣 —— 金幣越多,符文越強。',
     unlock: null },
-  { id: 'tarot', name: '大阿爾克納', icon: '✶', ready: false,
+  { id: 'tarot', name: '大阿爾克納', icon: '✶', ready: true,
     blurb: '二十二張生命歷程。時間停止、反彈與斬殺。',
     unlock: { text: '抵達第 10 層', test: m => (m.bestFloor || 0) >= 10 } },
-  { id: 'iching', name: '易經卜卦', icon: '☯', ready: false,
+  { id: 'iching', name: '易經卜卦', icon: '☯\uFE0E', ready: true,
     blurb: '陰陽爻排成卦象布陣,水火、風雷、山澤相生相剋。',
     unlock: { text: '擊敗任一十層守門者 3 次', test: m => (m.counts && m.counts.gate10 || 0) >= 3 } },
-  { id: 'astro', name: '西洋占星', icon: '☉', ready: false,
+  { id: 'astro', name: '西洋占星', icon: '☉\uFE0E', ready: true,
     blurb: '行星與星座的引力場,把怪物吸進星河結界。',
     unlock: { text: '抵達第 20 層', test: m => (m.bestFloor || 0) >= 20 } }
 ];
@@ -159,10 +163,14 @@ const ARC_ENEMIES = {
   brute:   { name: '岩甲蟲', hp: 70, dmg: 14, speed: 1.4, r: 0.7,  ai: 'charge', shape: 'brute',  color: 0x8a6a4a, gold: 2, armor: 2 },
   caster:  { name: '咒術師', hp: 30, dmg: 6,  speed: 1.7, r: 0.45, ai: 'cast',   shape: 'caster', color: 0x5ad0b0, gold: 2,
              range: 8, fire: 2.6, bullet: { speed: 5, dmg: 6, n: 5, spread: 0.9 } },
-  bomber:  { name: '爆裂菇', hp: 16, dmg: 18, speed: 3.4, r: 0.38, ai: 'bomb',   shape: 'bomber', color: 0xe0704a, gold: 1 }
+  bomber:  { name: '爆裂菇', hp: 16, dmg: 18, speed: 3.4, r: 0.38, ai: 'bomb',   shape: 'bomber', color: 0xe0704a, gold: 1 },
+  /* 深層才出現的(每十層換一種地貌,也換一種新怪) */
+  frostbat:{ name: '霜翼蝠', hp: 24, dmg: 8,  speed: 3.8, r: 0.4,  ai: 'zigzag', shape: 'bat',    color: 0x9fe0ff, gold: 1 },
+  lavaslug:{ name: '熔岩蛞蝓', hp: 60, dmg: 10, speed: 1.3, r: 0.6, ai: 'trail',  shape: 'slug',   color: 0xff7a3a, gold: 2 },
+  shade:   { name: '影刺客', hp: 34, dmg: 16, speed: 2.2, r: 0.42, ai: 'blink',  shape: 'shade',  color: 0x5a3a8a, gold: 2 }
 };
 /* 第幾層開始出現 */
-const ARC_ENEMY_FROM = { wisp: 1, archer: 1, bomber: 2, brute: 3, caster: 4 };
+const ARC_ENEMY_FROM = { wisp: 1, archer: 1, bomber: 2, brute: 3, caster: 4, frostbat: 11, lavaslug: 21, shade: 31 };
 
 const ARC_BOSSES = {
   /* 個位數 3、8 */
@@ -282,7 +290,10 @@ const ARC_ACHIEVEMENTS = [
   { id: 'relic8',  icon: '🎒', name: '收藏家',       text: '一局帶著 8 件遺物',     dust: 40, check: r => r.relics >= 8 },
   { id: 'rich',    icon: '💰', name: '北境富豪',     text: '一局身上同時有 300 金幣', dust: 40, check: r => r.maxGold >= 300 },
   { id: 'noHit',   icon: '🛡️', name: '毫髮無傷',     text: '一層完全沒受傷就通過',  dust: 30, check: r => r.cleanFloors >= 1 },
-  { id: 'combo15', icon: '🔗', name: '符文大師',     text: '一局用過全部 15 種組合', dust: 80, check: r => r.combosSeen >= 15 }
+  { id: 'combo15', icon: '🔗', name: '組合大師',     text: '一局用過該流派全部的組合', dust: 80, check: r => r.comboTotal && r.combosSeen >= r.comboTotal },
+  { id: 'tarot1',  icon: '✶', name: '命運翻開',     text: '用大阿爾克納抵達第 10 層', dust: 60, check: r => r.school === 'tarot' && r.floor >= 10 },
+  { id: 'iching1', icon: '☯', name: '卦象成陣',     text: '用易經卜卦抵達第 10 層',   dust: 60, check: r => r.school === 'iching' && r.floor >= 10 },
+  { id: 'astro1',  icon: '☉', name: '星河行者',     text: '用西洋占星抵達第 10 層',   dust: 60, check: r => r.school === 'astro' && r.floor >= 10 }
 ];
 
 /* ---------- 天賦樹(局外成長) ----------
