@@ -1208,6 +1208,7 @@ const ArcGame = {
       this.bulletTime(1.2);
       this.clearEnemyBullets(0, 0, 99);
       ArcUI.banner(e.def.name, '第二階段 · 狂怒');
+      ArcUI.bossBar(e);
       e.mesh.userData.enrage = true;
       this.puff(e.x, e.z, 0xff40a0, 6);
     }
