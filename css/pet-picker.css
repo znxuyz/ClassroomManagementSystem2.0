@@ -129,6 +129,14 @@
   margin: 10px 0 14px;
 }
 
+/* 有開遊戲大廳的班:系列在遊戲裡的加成,緊接在系列說明下面 */
+.pet-series-game {
+  font-size: 12px;
+  color: var(--gold-ink);
+  text-align: center;
+  margin: -8px 0 14px;
+}
+
 /* 老師端彈窗:卡片和下面的按鈕隔開 */
 .pet-picker-body {
   margin-bottom: 20px;

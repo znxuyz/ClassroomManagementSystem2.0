@@ -78,8 +78,16 @@ const ArcMeta = {
   },
 
   /* 開局屬性 = 基礎 + 天賦 */
-  startStats() {
+  /* 守護獸系列的開局加成(PET_SERIES_GAME,01-constants.js) */
+  seriesBonus(petId) {
+    const sp = PET_SPECIES.find(p => p.id === petId);
+    return (sp && PET_SERIES_GAME[sp.series]) || null;
+  },
+
+  startStats(petId) {
     const st = Object.assign({ startShield: 0, startEnergy: 0 }, ARC_STATS);
+    const sb = this.seriesBonus(petId);
+    if (sb) Object.keys(sb.mod).forEach(k => { st[k] = (st[k] || 0) + sb.mod[k]; });
     (this.data.talents || []).forEach(id => {
       const t = ARC_TALENTS.find(x => x.id === id);
       if (!t) return;

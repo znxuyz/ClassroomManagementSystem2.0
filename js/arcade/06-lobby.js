@@ -156,6 +156,17 @@ const ArcLobby = {
     };
   },
 
+  /* 這位學生的守護獸系列帶來的開局加成 */
+  seriesHtml() {
+    const pet = (StudentApp.student || {}).pet;
+    const sb = ArcMeta.seriesBonus(pet);
+    if (!sb) return '';
+    const sp = PET_SPECIES.find(p => p.id === pet);
+    const se = PET_SERIES.find(s => s.id === sp.series);
+    return `<p class="arc-lobby-series"><span class="arc-lobby-series-tag">${escapeHtml(se ? se.name : '')}</span>
+      ${escapeHtml(sb.name)}:${escapeHtml(sb.text)}</p>`;
+  },
+
   setView(v) { this.view = v; StudentApp.render(); },
 
   html() {
@@ -186,6 +197,7 @@ const ArcLobby = {
             <button class="btn btn-accent btn-large" onclick="ArcLobby.play()">開始冒險</button>
             <button class="btn btn-ghost" onclick="ArcLobby.replayIntro()">重看開場動畫</button>
           </div>
+          ${this.seriesHtml()}
           ${info.guardian ? '<p class="arc-lobby-note">✦ 你的守護獸已經是守護神獸:每局星塵 ×1.2</p>' : ''}
         </div>
       </section>
@@ -281,7 +293,7 @@ const ArcLobby = {
     try {
       await ArcGame.start(stage, {
         petSrc: info.guardSrc, petName: info.petName, guardian: info.guardian,
-        control: m.control || 'keyboard', school: 'rune', stats: ArcMeta.startStats()
+        control: m.control || 'keyboard', school: 'rune', stats: ArcMeta.startStats((StudentApp.student || {}).pet)
       });
       ArcUI.refresh();
       ArcUI.refreshHand();

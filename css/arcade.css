@@ -87,6 +87,11 @@
 .arc-lobby-copy p { margin: 0 0 10px; font-size: 14px; line-height: 1.7; color: var(--paper); }
 .arc-lobby-hero .arc-lobby-note { color: var(--on-dark-muted); font-size: 13px; }
 .arc-lobby-note { color: var(--ink-muted); font-size: 13px; margin: 10px 0 0; }
+.arc-lobby-series { margin: 10px 0 0; font-size: 13px; color: var(--paper); }
+.arc-lobby-series-tag {
+  display: inline-block; padding: 2px 8px; margin-right: 6px; border-radius: var(--r-pill);
+  background: var(--gold); color: var(--ink); font-size: 12px; font-weight: 700;
+}
 .arc-lobby-stats { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 14px; font-size: 13px; color: var(--on-dark-muted); }
 .arc-lobby-stats strong { color: var(--gold); font-size: 18px; margin: 0 2px; }
 .arc-lobby-actions { display: flex; gap: 10px; flex-wrap: wrap; }

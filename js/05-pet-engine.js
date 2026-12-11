@@ -80,9 +80,19 @@ const PetEngine = {
         <div class="pet-choice-name">${escapeHtml(p.name)}</div>
         <div class="pet-choice-desc">${escapeHtml(p.desc)}</div>
       </div>`).join('');
+    /* 這個班有開遊戲大廳,才說明系列在遊戲裡的加成(沒開的班講了只會讓人困惑) */
+    const gb = this.arcadeOn() && PET_SERIES_GAME[info.id];
+    const game = gb ? `<div class="pet-series-game">🎮 在遊戲大廳「${escapeHtml(gb.game)}」裡,${escapeHtml(info.name)}系列有
+      <strong>${escapeHtml(gb.name)}</strong>:${escapeHtml(gb.text)}</div>` : '';
     return `<div class="pet-series-tabs" role="tablist">${tabs}</div>
-      <div class="pet-series-desc">${escapeHtml(info.desc)}</div>
+      <div class="pet-series-desc">${escapeHtml(info.desc)}</div>${game}
       <div class="pet-choice-grid">${cards}</div>`;
+  },
+
+  /* 學生端讀的是公開名單帶來的設定(StudentApp.arcadeCfg),老師端讀 state.arcade */
+  arcadeOn() {
+    if (typeof StudentApp !== 'undefined' && StudentApp.arcadeCfg) return !!StudentApp.arcadeCfg.enabled;
+    return typeof state !== 'undefined' && !!(state.arcade && state.arcade.enabled);
   },
 
   // 純 emoji 版本,用於無法放圖片的場合(例如 alert、匯出的文字報表)

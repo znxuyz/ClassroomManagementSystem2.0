@@ -10,6 +10,18 @@ const PET_SERIES = [
   { id: 'western', name: '歐美傳說',   desc: '歐洲和美洲流傳的神祕生物。' }
 ];
 
+/* 遊戲大廳裡,同一個系列的守護獸拿到同一種開局加成。
+   放在這裡(而不是 js/arcade/)是因為選守護獸的畫面要先讀得到 ——
+   孩子選系列的時候就看得到「在秘儀地城裡有什麼加成」。
+   四個系列各加一種不同的屬性,強度刻意拉平:沒有哪一系是「選錯了」。
+   mod 的鍵對到 ARC_STATS(js/arcade/01-data.js)。 */
+const PET_SERIES_GAME = {
+  taiwan:  { game: '秘儀地城', name: '山林韌性', text: '生命上限 +15',       mod: { Max_HP: 15 } },
+  china:   { game: '秘儀地城', name: '五行流轉', text: '補牌速度快 15%',     mod: { Draw_Delay: -0.135 } },
+  greek:   { game: '秘儀地城', name: '英雄之力', text: '所有傷害 +8%',       mod: { Base_Attack_Multiplier: 0.08 } },
+  western: { game: '秘儀地城', name: '古老魔法', text: '爆擊率 +6%',         mod: { Crit_Rate: 0.06 } }
+};
+
 const PET_SPECIES = [
   { id: 'bear',     series: 'taiwan', name: '台灣黑熊',     icon: '🐻', desc: '胸前有 V 形白毛,森林之王' },
   { id: 'cat',      series: 'taiwan', name: '石虎',         icon: '🐱', desc: '夜行獵手,瀕危山林精靈' },
