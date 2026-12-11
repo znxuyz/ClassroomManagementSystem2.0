@@ -14,7 +14,7 @@
 2. `node rig-bird.mjs model.glb rigs/<key>.json rigged.glb`
 3. `node pack.mjs rigged.glb - - <key>.glb --soft-head`(**一定要 --soft-head**:翅尖比頭骨高,不加會被算成頭)
 4. `PetRoom.MODELS[key].bird` 用固定的骨頭名字 wingR1/wingR2/wingL1/wingL2/legR1/legR2/legL1/legL2。
-5. 收翅姿勢從前、側、後、斜四面看,不貼身體就調 `droop`(收之前繞前後軸轉)、`tilt`(收好後翅尖往下壓)。藍鵲是 -30 / 35。
+5. 翅膀角度程式依「肩膀→前臂」骨頭方向自己算:收翅 = 翅膀轉到往後往下、羽毛朝下貼身體;飛 = 繞翅膀長軸轉 85° 讓翅面變水平(T-pose 的翅面是朝前的,直接拍會像拿扇子)。還是不對再調 `fold` / `foldTwist` / `twist`,從前、側、上、斜四面看。
 
 鳥(Meshy 通用骨架,骨頭只有編號):先把骨頭的階層和位置印出來,找出兩邊翅膀的肩膀、前臂和兩條腿,寫進 `PetRoom.MODELS[key].bird`(第一組翅膀是模型 +x 那邊)。
 

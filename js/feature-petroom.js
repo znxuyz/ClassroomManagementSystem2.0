@@ -508,13 +508,14 @@ const PetRoom = {
        face 停下來時不正對學生、斜一點(弧度),正對的話只看得到一顆頭 */
     'salmon-guardian': { h: 0.5, swim: true, float: 0.4, face: 0.75, fx: 'sakuraGuardian' },
     /* 鳥:Meshy 的通用自動骨架(骨頭沒有名字,只有編號),哪幾根是翅膀、腳寫在這裡。
-       wings 第一組是模型 +x 那一邊:[肩膀, 前臂];legs:[大腿, 小腿];
-       droop、tilt:收翅的微調角度(度),每隻鳥翅膀原本的角度不同,要實際看四面調(見 tools/pet3d/README.md) */
+       wings:[肩膀, 前臂](哪一邊程式自己看);legs:[大腿, 小腿]。
+       翅膀角度程式會依骨頭方向自己算,通常不用調;要調的話:fold 收起來翅膀指的方向 [x, y, z](預設 [-0.05, -0.85, -1],往後往下)、
+       foldTwist 收好後繞翅膀長軸再轉幾度、twist 飛的時候翅面轉平幾度(預設 85) */
     'pheasant-guardian': { h: 1.2, fx: 'thunderGuardian', bird: {
       wings: [['Bone_024', 'Bone_023'], ['Bone_020', 'Bone_019']],
       legs: [['Bone_009', 'Bone_007'], ['Bone_013', 'Bone_011']] } },
     /* 台灣藍鵲:Meshy 沒綁骨架,骨架是 tools/pet3d/rig-bird.mjs 做的(骨頭有名字) */
-    'magpie-guardian': { h: 1.0, fx: 'starGuardian', bird: { droop: -30, tilt: 35,
+    'magpie-guardian': { h: 1.0, fx: 'starGuardian', bird: {
       wings: [['wingR1', 'wingR2'], ['wingL1', 'wingL2']],
       legs: [['legR1', 'legR2'], ['legL1', 'legL2']] } },
     /* 穿山甲:Meshy 沒綁骨架,骨架是 tools/pet3d/rig-quad.mjs 做的;走路由程式轉骨頭 */
@@ -669,11 +670,27 @@ const PetRoom = {
   setBone(c, delta) { if (c) c.b.quaternion.copy(c.Ai).multiply(delta).multiply(c.A).multiply(c.L); },
 
   setupBird(o, cfg) {
-    const T = THREE, ctl = this.boneCtl(o);
-    const pairs = list => (list || []).map(p => p.map(ctl));
-    this._bird = { wings: pairs(cfg.wings), legs: pairs(cfg.legs), fly: 0, ph: 0, flyH: cfg.flyH || 0.55,
-                   droop: cfg.droop || 0, tilt: cfg.tilt || 0,
-                   q: [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()], e: new T.Euler() };
+    const T = THREE, ctl = this.boneCtl(o), D = Math.PI / 180;
+    const inv = o.getWorldQuaternion(new T.Quaternion()).invert();
+    const pos = c => c.b.getWorldPosition(new T.Vector3()).applyQuaternion(inv);
+    const f = cfg.fold || [-0.05, -0.85, -1];
+    const wings = (cfg.wings || []).map(p => {
+      const [sh, fore] = p.map(ctl);
+      if (!sh || !fore) return null;
+      // 翅膀在靜止姿勢裡的方向(肩膀 → 前臂),sx:這隻翅膀在 +x 還是 -x 那邊
+      const span = pos(fore).sub(pos(sh)).normalize(), sx = span.x < 0 ? -1 : 1;
+      const out = span.clone().multiplyScalar(sx);
+      // 收起來:翅膀轉到「往後、往下」貼著身體,羽毛朝下
+      const tg = new T.Vector3(f[0] * sx, f[1], f[2]).normalize();
+      const fold = new T.Quaternion().setFromAxisAngle(tg, (cfg.foldTwist || 0) * D * sx)
+        .multiply(new T.Quaternion().setFromUnitVectors(span, tg));
+      // 張開:繞著翅膀自己的長軸轉,讓翅面變水平、羽毛朝後(原本 T-pose 是翅面朝前)
+      const twist = new T.Quaternion().setFromAxisAngle(out, (cfg.twist == null ? 85 : cfg.twist) * D);
+      return { sh, fore, sx, fold, twist, twistI: twist.clone().invert() };
+    }).filter(Boolean);
+    this._bird = { wings, legs: (cfg.legs || []).map(p => p.map(ctl)), fly: 0, ph: 0, flyH: cfg.flyH || 0.55,
+                   q: [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()], e: new T.Euler(),
+                   id: new T.Quaternion() };
   },
 
   /* 回傳 { y: 飛多高, pitch: 身體前傾多少 } */
@@ -681,7 +698,6 @@ const PetRoom = {
     const k = this._bird, D = Math.PI / 180;
     const [qa, qb, qc] = k.q, e = k.e;
     const Q = (x, y, z, out) => out.setFromEuler(e.set(x * D, y * D, z * D, 'XYZ'));
-    const ZY = (z, y, out) => { Q(0, 0, z, qa); Q(0, y, 0, qb); return out.multiplyQuaternions(qa, qb); };
     const set = (c, delta) => this.setBone(c, delta);
     const to = this._walking ? 1 : 0;
     k.fly += (to - k.fly) * Math.min(1, dt * (to ? 2.5 : 1.6));
@@ -689,16 +705,15 @@ const PetRoom = {
     const hop = this._hop ? Math.max(0, 1 - (sec * 1000 - this._hop) / 900) : 0;
     const open = Math.max(fly, Math.sin(hop * Math.PI));
     k.ph += dt * (5 + 7 * Math.max(fly, hop));
-    const flap = 12 + 38 * Math.sin(k.ph), flap2 = 10 + 30 * Math.sin(k.ph - 0.7);
-    k.wings.forEach(([sh, fore], i) => {
-      const s = i === 0 ? 1 : -1;
-      // 收起來:往後掃 110°、翅膀立起來 80°、前臂再往內收 35°;張開:繞著肩膀上下拍
-      // droop:收之前先繞前後軸轉幾度(翅膀原本往上斜張的要調);tilt:收好之後翅尖往下壓幾度
-      const fold = Q(-k.tilt, 0, 0, new THREE.Quaternion())
-        .multiply(ZY(s * 80, s * 110, new THREE.Quaternion())).multiply(Q(0, 0, -s * k.droop, qc));
-      set(sh, fold.slerp(Q(0, 0, s * flap, qc), open));
-      const foldF = Q(0, s * 35, 0, new THREE.Quaternion());
-      set(fore, foldF.slerp(Q(0, 0, s * flap2 * 0.5, qc), open));
+    const flap = 5 + 35 * Math.sin(k.ph), flap2 = 10 + 25 * Math.sin(k.ph - 0.7);
+    k.wings.forEach(w => {
+      // 肩膀:收好的姿勢 ↔(翅面放平 + 上下拍)
+      Q(0, 0, w.sx * flap, qa).multiply(w.twist);
+      set(w.sh, qb.copy(w.fold).slerp(qa, open));
+      // 前臂:拍的時候翅尖慢半拍;要先把「放平」轉回去再拍,不然會變成前後掃
+      Q(0, 0, w.sx * flap2 * 0.5, qa);
+      qa.premultiply(w.twistI).multiply(w.twist);
+      set(w.fore, qb.copy(k.id).slerp(qa, open));
     });
     // 飛的時候腳往後收
     k.legs.forEach(([thigh, shin]) => {
