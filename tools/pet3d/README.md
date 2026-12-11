@@ -3,6 +3,13 @@
 房間裡的守護獸,有 3D 模型的用模型(會走路、會轉身),沒有的照舊用 2D 立牌。
 目前有:`bear-guardian`(台灣黑熊・守護神獸)、`cat-guardian`(石虎・守護神獸,四足骨架)、`salmon-guardian`(櫻花鉤吻鮭・守護神獸,沒有骨架,程式擺尾)、`pheasant-guardian`(帝雉・守護神獸,Meshy 通用骨架,程式轉骨頭飛)。
 
+鳥但 Meshy 沒綁骨架(只有模型):自己綁。
+1. 印出頂點的正面、側面分布圖,量出肩膀、手肘、大腿、膝蓋、尾巴根、頭的位置,寫成 `rigs/<key>.json`(欄位見 rig-bird.mjs 開頭)。
+2. `node rig-bird.mjs model.glb rigs/<key>.json rigged.glb`
+3. `node pack.mjs rigged.glb - - <key>.glb --soft-head`(**一定要 --soft-head**:翅尖比頭骨高,不加會被算成頭)
+4. `PetRoom.MODELS[key].bird` 用固定的骨頭名字 wingR1/wingR2/wingL1/wingL2/legR1/legR2/legL1/legL2。
+5. 收翅姿勢從前、側、後、斜四面看,不貼身體就調 `droop`(收之前繞前後軸轉)、`tilt`(收好後翅尖往下壓)。藍鵲是 -30 / 35。
+
 鳥(Meshy 通用骨架,骨頭只有編號):先把骨頭的階層和位置印出來,找出兩邊翅膀的肩膀、前臂和兩條腿,寫進 `PetRoom.MODELS[key].bird`(第一組翅膀是模型 +x 那邊)。
 
 沒有骨架的(魚、靈卵):`node pack.mjs model.glb - - out.glb`,動作檔的位置傳 `-`。魚在 `PetRoom.MODELS` 加 `swim: true`(頭要朝模型的 +z)。

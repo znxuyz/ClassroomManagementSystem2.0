@@ -546,6 +546,35 @@ const m7 = await f().evaluate(async () => {
 });
 ok('帝雉守護神獸是 3D 的:停著翅膀收起來,移動時飛起來', m7.model && m7.key === 'pheasant-guardian' && m7.fx && m7.bird &&
    m7.restTip < -0.1 && m7.restY < 0.1 && m7.flyY > 0.3 && m7.flyFly > 0.5, JSON.stringify(m7));
+const m8 = await f().evaluate(async () => {
+  // 帝雉:通用骨架,停著翅膀收起來(翅尖比肩膀低),飛的時候離地、翅膀張開
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  PetRoom.setPetImage('assets/pets/magpie-guardian.png');
+  for (let i = 0; i < 60 && !PetRoom.petModel; i++) await wait(100);
+  PetRoom.petTo = null;
+  await wait(600);
+  const tipY = () => {
+    let tip = null, sh = null;
+    PetRoom.petModel.traverse(o => { if (o.name === 'wingR2') tip = o; if (o.name === 'wingR1') sh = o; });
+    const a = new THREE.Vector3(), b = new THREE.Vector3();
+    tip.getWorldPosition(a); sh.getWorldPosition(b);
+    return a.y - b.y;
+  };
+  const out = { model: !!PetRoom.petModel, key: PetRoom._modelKey, fx: !!PetRoom.petFx, bird: !!PetRoom._bird };
+  if (out.bird) {
+    out.restTip = +tipY().toFixed(2);
+    out.restY = +PetRoom.petModel.position.y.toFixed(2);
+    PetRoom.petSpot = { x: 2, y: 0.2 };
+    PetRoom.petGo(-2, 0.2);
+    await wait(700);
+    out.flyY = +PetRoom.petModel.position.y.toFixed(2);
+    out.flyFly = +PetRoom._bird.fly.toFixed(2);
+  }
+  PetRoom.setPetImage(PetEngine.getImageSrc(StudentApp.student));
+  return out;
+});
+ok('台灣藍鵲守護神獸(自己綁的骨架)停著收翅、移動時飛起來', m8.model && m8.key === 'magpie-guardian' && m8.fx && m8.bird &&
+   m8.restTip < -0.05 && m8.restY < 0.1 && m8.flyY > 0.3 && m8.flyFly > 0.5, JSON.stringify(m8));
 const m5 = await f().evaluate(async () => {
   // 模型檔載不到:要退回 2D 立牌,不能整隻不見
   const keep = PetRoom.MODELS['cat-adult'];

@@ -506,10 +506,15 @@ const PetRoom = {
        face 停下來時不正對學生、斜一點(弧度),正對的話只看得到一顆頭 */
     'salmon-guardian': { h: 0.5, swim: true, float: 0.4, face: 0.75, fx: 'sakuraGuardian' },
     /* 鳥:Meshy 的通用自動骨架(骨頭沒有名字,只有編號),哪幾根是翅膀、腳寫在這裡。
-       wings 第一組是模型 +x 那一邊:[肩膀, 前臂];legs:[大腿, 小腿] */
+       wings 第一組是模型 +x 那一邊:[肩膀, 前臂];legs:[大腿, 小腿];
+       droop、tilt:收翅的微調角度(度),每隻鳥翅膀原本的角度不同,要實際看四面調(見 tools/pet3d/README.md) */
     'pheasant-guardian': { h: 1.2, fx: 'thunderGuardian', bird: {
       wings: [['Bone_024', 'Bone_023'], ['Bone_020', 'Bone_019']],
-      legs: [['Bone_009', 'Bone_007'], ['Bone_013', 'Bone_011']] } }
+      legs: [['Bone_009', 'Bone_007'], ['Bone_013', 'Bone_011']] } },
+    /* 台灣藍鵲:Meshy 沒綁骨架,骨架是 tools/pet3d/rig-bird.mjs 做的(骨頭有名字) */
+    'magpie-guardian': { h: 1.0, fx: 'starGuardian', bird: { droop: -30, tilt: 35,
+      wings: [['wingR1', 'wingR2'], ['wingL1', 'wingL2']],
+      legs: [['legR1', 'legR2'], ['legL1', 'legL2']] } }
   },
   GLTF_SRC: 'vendor/three/GLTFLoader.js',
 
@@ -654,6 +659,7 @@ const PetRoom = {
     };
     const pairs = list => (list || []).map(p => p.map(ctl));
     this._bird = { wings: pairs(cfg.wings), legs: pairs(cfg.legs), fly: 0, ph: 0, flyH: cfg.flyH || 0.55,
+                   droop: cfg.droop || 0, tilt: cfg.tilt || 0,
                    q: [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()], e: new T.Euler() };
   },
 
@@ -674,7 +680,9 @@ const PetRoom = {
     k.wings.forEach(([sh, fore], i) => {
       const s = i === 0 ? 1 : -1;
       // 收起來:往後掃 110°、翅膀立起來 80°、前臂再往內收 35°;張開:繞著肩膀上下拍
-      const fold = ZY(s * 80, s * 110, new THREE.Quaternion());
+      // droop:收之前先繞前後軸轉幾度(翅膀原本往上斜張的要調);tilt:收好之後翅尖往下壓幾度
+      const fold = Q(-k.tilt, 0, 0, new THREE.Quaternion())
+        .multiply(ZY(s * 80, s * 110, new THREE.Quaternion())).multiply(Q(0, 0, -s * k.droop, qc));
       set(sh, fold.slerp(Q(0, 0, s * flap, qc), open));
       const foldF = Q(0, s * 35, 0, new THREE.Quaternion());
       set(fore, foldF.slerp(Q(0, 0, s * flap2 * 0.5, qc), open));
