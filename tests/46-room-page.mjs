@@ -609,6 +609,18 @@ const m10 = await f().evaluate(async () => {
 });
 ok('山羌守護神獸是 3D 的(Meshy 四足骨架,有 walk、run、特效)', m10.model && m10.key === 'deer-guardian' && m10.fx &&
    /walk/.test(m10.acts) && /run/.test(m10.acts), JSON.stringify(m10));
+const m11 = await f().evaluate(async () => {
+  // 台灣獼猴:Meshy 雙足骨架,有 walk、run
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  PetRoom.setPetImage('assets/pets/macaque-guardian.png');
+  for (let i = 0; i < 60 && !PetRoom.petModel; i++) await wait(100);
+  const out = { model: !!PetRoom.petModel, key: PetRoom._modelKey, fx: !!PetRoom.petFx,
+                acts: Object.keys(PetRoom.petActs || {}).sort().join(',') };
+  PetRoom.setPetImage(PetEngine.getImageSrc(StudentApp.student));
+  return out;
+});
+ok('台灣獼猴守護神獸是 3D 的(Meshy 雙足骨架,有 walk、run、特效)', m11.model && m11.key === 'macaque-guardian' && m11.fx &&
+   /walk/.test(m11.acts) && /run/.test(m11.acts), JSON.stringify(m11));
 const m5 = await f().evaluate(async () => {
   // 模型檔載不到:要退回 2D 立牌,不能整隻不見
   const keep = PetRoom.MODELS['cat-adult'];
