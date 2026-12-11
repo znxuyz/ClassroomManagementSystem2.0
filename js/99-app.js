@@ -26,6 +26,7 @@ function renderAll() {
   renderAttendanceAward();
   renderDataUsage();
   renderSkillBoard();
+  if (typeof renderArcadeSettings === 'function') renderArcadeSettings();
   renderWeeklyPanel();
   renderOverview();
   renderSettings();

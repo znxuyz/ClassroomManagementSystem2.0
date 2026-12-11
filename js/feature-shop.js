@@ -57,7 +57,8 @@ const STARTER_SHOP_ITEMS = [
    放進「待發放」只會讓老師多按一次、學生多等一次(老師回報過)。 */
 function isSystemShopItem(itemId) {
   return itemId === RENAME_CARD_ID || SkillEngine.isFruit(itemId)
-      || (typeof RoomShop !== 'undefined' && RoomShop.isRoomThing(itemId));
+      || (typeof RoomShop !== 'undefined' && RoomShop.isRoomThing(itemId))
+      || (typeof ArcadeShop !== 'undefined' && ArcadeShop.isPass(itemId));
 }
 
 function addRenameCard() {
@@ -220,7 +221,9 @@ function renderShopItems() {
 function renderShopGroups(items, card) {
   const isFruit = id => typeof SkillEngine !== 'undefined' && SkillEngine.isFruit(id);
   const isRoom = id => typeof RoomShop !== 'undefined' && RoomShop.isRoomThing(id);
-  const normal = items.filter(i => !isFruit(i.id) && !isRoom(i.id));
+  /* 遊戲大廳通行證在「設定 → 遊戲設定」管,不列在這裡 */
+  const isPass = id => typeof ArcadeShop !== 'undefined' && ArcadeShop.isPass(id);
+  const normal = items.filter(i => !isFruit(i.id) && !isRoom(i.id) && !isPass(i.id));
   const fruits = items.filter(i => isFruit(i.id));
   const rooms = items.filter(i => isRoom(i.id));
 
@@ -436,6 +439,10 @@ const PurchaseWatch = {
     const furniture = (typeof RoomShop !== 'undefined') ? RoomShop.rawId(item.id) : null;
     if (furniture && RoomShop.has(student, furniture)) {
       return no('房間裡已經有這一件了');
+    }
+    if (typeof ArcadeShop !== 'undefined' && ArcadeShop.isPass(item.id)
+        && (student.inventory || []).includes(item.id)) {
+      return no('遊戲大廳已經開啟了');
     }
     const style = (typeof RoomShop !== 'undefined') ? RoomShop.rawStyleId(item.id) : null;
     if (style && RoomShop.hasStyle(student, style)) {

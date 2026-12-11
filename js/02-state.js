@@ -58,6 +58,8 @@ let state = {
   territoryWeekly: { ...TERRITORY_WEEKLY_DEFAULTS },
   // 出席分 { present, late } —— 老師自己設,0 = 不發
   attendanceAward: { ...ATTENDANCE_AWARD_DEFAULTS },
+  // 遊戲大廳:{ enabled, price }。預設關閉
+  arcade: { ...ARCADE_DEFAULTS },
   // 積木冒險的題目 [{ id, name, spec, solution, palette, points, status }]
   blockTasks: []
 };

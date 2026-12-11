@@ -152,6 +152,20 @@ service cloud.firestore {
         allow delete: if isClassTeacher();
       }
 
+      /* 遊戲大廳的局外資料(星塵、天賦、成就)。文件 id 就是 uid,只動得了自己那一份。
+         遊戲結果不影響積分與守護獸 —— 這份資料改壞了最多騙到自己的星塵。 */
+      match /arcade/{uid} {
+        function isClassTeacher() {
+          return signedIn()
+            && get(/databases/$(database)/documents/classes/$(classId)).data.teacherUid == request.auth.uid;
+        }
+        allow create, update: if signedIn()
+                              && request.auth.uid == uid
+                              && request.resource.data.uid == uid;
+        allow read: if isClassTeacher() || (signedIn() && request.auth.uid == uid);
+        allow delete: if isClassTeacher();
+      }
+
       /* 獎品兌換申請:
          學生只能建立自己的申請,而且不能自己決定結果 ——
          status 必須是 pending,實際扣點與核可都在老師端執行。

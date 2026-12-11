@@ -1,0 +1,488 @@
+/* ============================================
+   遊戲大廳 · 遊戲畫面上的介面
+   ────────────────────────────────────────────
+   全部是蓋在 3D 畫面上的 HTML(#arcRoot),不在學生端的 render() 裡 ——
+   學生端每次老師加分都會整頁重畫,遊戲放在那裡面的話會被洗掉。
+
+   一個畫面一個主角:打怪的時候是場地本身,所以介面都貼邊、半透明;
+   選遺物、商店、事件、結算這些「停下來想」的畫面才佔中間。
+============================================ */
+
+const ArcUI = {
+  root: null,
+  _modal: null,
+
+  /* ---------- 開關 ---------- */
+  mount() {
+    let r = document.getElementById('arcRoot');
+    if (r) r.remove();
+    r = document.createElement('div');
+    r.id = 'arcRoot';
+    r.className = 'arc-root';
+    r.innerHTML = `
+      <div class="arc-stage" id="arcStage"></div>
+      <div class="arc-vignette" id="arcVig"></div>
+      <div class="arc-nums" id="arcNums"></div>
+      <div class="arc-hud-tl">
+        <div class="arc-floor" id="arcFloor"></div>
+        <div class="arc-bar arc-hp" title="生命"><i id="arcHpFill"></i><b id="arcShFill"></b><span id="arcHpText"></span></div>
+        <div class="arc-bar arc-en" title="能量(大招要 ${ARC_ENERGY.ultimate})"><i id="arcEnFill"></i><em style="left:${ARC_ENERGY.ultimate}%"></em><span id="arcEnText"></span></div>
+        <div class="arc-gold" id="arcGold"></div>
+        <div class="arc-buffs" id="arcBuffs"></div>
+      </div>
+      <div class="arc-hud-tr">
+        <button class="arc-icon-btn" onclick="ArcUI.showRecipes()" title="組合表" aria-label="組合表">📖</button>
+        <button class="arc-icon-btn" onclick="ArcUI.togglePause()" title="暫停(Esc)" aria-label="暫停">⏸</button>
+        <div class="arc-relics" id="arcRelics"></div>
+      </div>
+      <div class="arc-boss" id="arcBoss" hidden><span id="arcBossName"></span><div class="arc-bar"><i id="arcBossFill"></i></div></div>
+      <div class="arc-banner" id="arcBanner"></div>
+      <div class="arc-castname" id="arcCast"></div>
+      <div class="arc-toast" id="arcToast"></div>
+      <div class="arc-hand-wrap">
+        <div class="arc-recipe" id="arcRecipe"></div>
+        <div class="arc-hand" id="arcHand"></div>
+        <div class="arc-keys" id="arcKeys"></div>
+      </div>
+      <div class="arc-modal" id="arcModal" hidden></div>`;
+    document.body.appendChild(r);
+    document.body.classList.add('arc-open');
+    this.root = r;
+    this._modal = null;
+    this.nums = [];
+    return r.querySelector('#arcStage');
+  },
+
+  unmount() {
+    if (this.root) this.root.remove();
+    this.root = null;
+    this._modal = null;
+    document.body.classList.remove('arc-open');
+  },
+
+  $(id) { return document.getElementById(id); },
+
+  /* ---------- 抬頭顯示 ---------- */
+  refresh() {
+    const G = ArcGame;
+    if (!this.root || !G.p) return;
+    const p = G.p, max = G.stat('Max_HP');
+    this.$('arcFloor').innerHTML = `第 <strong>${G.floor}</strong> 層`;
+    this.$('arcHpFill').style.width = Math.max(0, p.hp / max * 100) + '%';
+    this.$('arcShFill').style.width = Math.min(100, p.shield / max * 100) + '%';
+    this.$('arcHpText').textContent = `${Math.max(0, Math.ceil(p.hp))} / ${max}${p.shield > 0 ? `  ＋${Math.ceil(p.shield)} 盾` : ''}`;
+    const emax = G.stat('Energy_Max');
+    this.$('arcEnFill').style.width = (p.energy / emax * 100) + '%';
+    this.$('arcEnText').textContent = `能量 ${Math.floor(p.energy)}`;
+    this.$('arcEnFill').parentNode.classList.toggle('is-ready', p.energy >= ARC_ENERGY.ultimate);
+    const gp = Math.round(G.goldPower() * 100);
+    this.$('arcGold').innerHTML = `<span>🪙 ${p.gold}</span>${gp ? `<small title="每 50 金幣符文傷害 +3%">符文 +${gp}%</small>` : ''}`;
+    this.$('arcBuffs').innerHTML = p.buffs.map(b =>
+      `<span class="arc-buff" title="${escapeHtml(b.id)}">${b.icon || '✦'}<i style="width:${Math.max(0, b.t / b.max * 100)}%"></i></span>`).join('');
+    this.$('arcRelics').innerHTML = G.relics.map(R =>
+      `<span class="arc-relic r${R.def.up ? Math.min(3, R.lv) : R.def.rarity}" title="${escapeHtml(R.def.name + (R.def.up ? ' ' + 'I'.repeat(R.lv) : '') + '\n' + G.relicText(R.def, R.lv))}">${R.def.icon}${R.def.up ? `<sub>${'I'.repeat(R.lv)}</sub>` : ''}</span>`).join('');
+    this._lastRefresh = performance.now();
+  },
+
+  tick() {
+    /* 能量、增益倒數這些一直在變的,每 0.1 秒更新一次就夠了 */
+    if (!this._lastRefresh || performance.now() - this._lastRefresh > 100) this.refresh();
+    this.refreshHandTimers();
+  },
+
+  cardHtml(id) {
+    const r = ARC_RUNES.find(x => x.id === id);
+    const cat = ARC_RUNE_CATS[r.cat];
+    return `<span class="arc-card-glyph">${r.glyph}</span>
+      <span class="arc-card-name">${r.name}</span>
+      <span class="arc-card-zh">${r.zh}</span>
+      <span class="arc-card-cat" style="--cat:#${cat.color.toString(16).padStart(6, '0')}">${cat.name}</span>`;
+  },
+
+  refreshHand() {
+    const G = ArcGame;
+    if (!this.root) return;
+    const kb = G.opt.control !== 'mouse';
+    this.$('arcHand').innerHTML = G.hand.map((h, i) => {
+      if (!h.id) return `<div class="arc-card is-empty" data-i="${i}"><i class="arc-card-refill"></i></div>`;
+      const r = ARC_RUNES.find(x => x.id === h.id);
+      return `<button class="arc-card ${G.sel.includes(i) ? 'is-sel' : ''}" data-i="${i}"
+                onclick="ArcGame.toggleSel(${i})" title="${escapeHtml(r.text)}">
+          ${kb ? `<kbd>${i + 1}</kbd>` : ''}${this.cardHtml(h.id)}
+        </button>`;
+    }).join('');
+    const rc = G.recipe();
+    const box = this.$('arcRecipe');
+    if (!G.sel.length) {
+      box.innerHTML = `<span class="arc-recipe-hint">${kb ? '按數字鍵選牌,選 2~3 張同類可以組合' : '點牌選取,選 2~3 張同類可以組合'}</span>`;
+    } else {
+      const name = rc.def ? (rc.kind === 'single' ? `${rc.def.glyph} ${rc.def.name}・${rc.def.zh}` : rc.def.name) : '';
+      box.innerHTML = `
+        <span class="arc-recipe-name ${rc.kind === 'combo' && rc.def && rc.def.ult ? 'is-ult' : ''}">${escapeHtml(name || '—')}</span>
+        <span class="arc-recipe-text">${escapeHtml(rc.ok ? rc.def.text : rc.why)}</span>
+        <button class="arc-cast-btn" ${rc.ok ? '' : 'disabled'} onclick="ArcGame.cast()">
+          ${rc.kind === 'combo' && rc.def && rc.def.ult ? '大招!' : '發動'} <kbd>${kb ? '空白鍵' : '右鍵'}</kbd></button>`;
+    }
+    this.$('arcKeys').textContent = kb
+      ? 'WASD 移動 · 1~5 選牌 · 空白鍵發動 · X 取消 · Esc 暫停(自動瞄準最近的怪)'
+      : '左鍵點地面移動 · 點牌選取 · 右鍵發動 · Esc 暫停(朝面向的方向施放)';
+  },
+
+  refreshHandTimers() {
+    const G = ArcGame;
+    if (!this.root) return;
+    const d = G.stat('Draw_Delay');
+    this.root.querySelectorAll('.arc-card.is-empty').forEach(el => {
+      const h = G.hand[Number(el.dataset.i)];
+      const i = el.firstElementChild;
+      if (h && i) i.style.height = Math.max(0, Math.min(100, (1 - h.t / d) * 100)) + '%';
+    });
+  },
+
+  /* ---------- 一閃而過的字 ---------- */
+  banner(title, sub) {
+    const el = this.$('arcBanner');
+    if (!el) return;
+    el.innerHTML = `<strong>${escapeHtml(title)}</strong>${sub ? `<span>${escapeHtml(sub)}</span>` : ''}`;
+    el.classList.remove('is-on');
+    void el.offsetWidth;
+    el.classList.add('is-on');
+  },
+
+  castName(def, kind) {
+    if (kind !== 'combo') return;
+    const el = this.$('arcCast');
+    el.textContent = def.name;
+    el.className = 'arc-castname is-on' + (def.ult ? ' is-ult' : '');
+    clearTimeout(this._castT);
+    this._castT = setTimeout(() => { el.className = 'arc-castname'; }, 1100);
+  },
+
+  toast(msg) {
+    const el = this.$('arcToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('is-on');
+    clearTimeout(this._toastT);
+    this._toastT = setTimeout(() => el.classList.remove('is-on'), 1800);
+  },
+
+  hurtFlash() {
+    const v = this.$('arcVig');
+    if (!v) return;
+    v.classList.remove('is-hurt');
+    void v.offsetWidth;
+    v.classList.add('is-hurt');
+  },
+
+  bulletTime(dur) {
+    const v = this.$('arcVig');
+    if (!v) return;
+    v.classList.add('is-slow');
+    clearTimeout(this._btT);
+    this._btT = setTimeout(() => v.classList.remove('is-slow'), dur * 1000);
+  },
+
+  bossBar(e) {
+    const box = this.$('arcBoss');
+    if (!box) return;
+    if (!e) { box.hidden = true; return; }
+    box.hidden = false;
+    this.$('arcBossName').textContent = e.def.name + (e.def.phases === 2 ? (e.phase === 2 ? ' · 狂怒' : ' · 第一階段') : '');
+    this.$('arcBossFill').style.width = Math.max(0, e.hp / e.maxHp * 100) + '%';
+  },
+
+  /* ---------- 傷害數字 ----------
+     最多同時 40 個;多的直接丟掉(一大群怪同時被打時,字會蓋住畫面) */
+  dmgNum(x, z, v, crit, elem) {
+    if (!this.root || this.nums.length > 40) return;
+    const el = document.createElement('span');
+    el.className = 'arc-num' + (crit ? ' is-crit' : '') + (elem ? ' e-' + elem : '');
+    el.textContent = v;
+    this.$('arcNums').appendChild(el);
+    this.nums.push({ el, x: x + (Math.random() - 0.5) * 0.4, z, t: 0 });
+  },
+
+  project(camera, canvas) {
+    if (!this.root || !this.nums.length) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const v = new THREE.Vector3();
+    for (let i = this.nums.length - 1; i >= 0; i--) {
+      const n = this.nums[i];
+      n.t += 1 / 60;
+      if (n.t > 0.8) { n.el.remove(); this.nums.splice(i, 1); continue; }
+      v.set(n.x, 1.4 + n.t * 1.6, n.z).project(camera);
+      n.el.style.transform = `translate(${(v.x + 1) / 2 * w}px, ${(1 - v.y) / 2 * h}px) translate(-50%, -50%)`;
+      n.el.style.opacity = n.t < 0.6 ? 1 : 1 - (n.t - 0.6) / 0.2;
+    }
+  },
+
+  /* ---------- 停下來的畫面 ---------- */
+  modalOpen() { return !!this._modal; },
+
+  openModal(kind, html, wide) {
+    const m = this.$('arcModal');
+    m.hidden = false;
+    m.className = 'arc-modal' + (wide ? ' is-wide' : '');
+    m.innerHTML = `<div class="arc-panel">${html}</div>`;
+    this._modal = kind;
+    ArcGame.sel = [];
+    ArcGame.keys = {};
+    this.refreshHand();
+    const first = m.querySelector('button:not([disabled])');
+    if (first) first.focus({ preventScroll: true });
+  },
+
+  closeModal() {
+    const m = this.$('arcModal');
+    if (m) { m.hidden = true; m.innerHTML = ''; }
+    this._modal = null;
+  },
+
+  relicCard(o, extra) {
+    const G = ArcGame, def = ARC_RELICS.find(d => d.id === o.id);
+    const lvTag = def.up ? `<span class="arc-lv">${o.lv > 1 ? '升級 → ' : ''}${'I'.repeat(o.lv)}</span>` : '';
+    const rar = def.up ? ['', '銅', '銀', '金'][o.lv] : ARC_RARITY[def.rarity];
+    return `
+      <span class="arc-relic-big r${def.up ? o.lv : def.rarity}">${def.icon}</span>
+      <span class="arc-relic-name">${escapeHtml(def.name)} ${lvTag}</span>
+      <span class="arc-relic-meta">${def.pool === 'gen' ? '通用' : '盧恩專用'} · ${def.up ? '可升級' : '固定'} · ${rar}</span>
+      <span class="arc-relic-text">${escapeHtml(G.relicText(def, o.lv))}</span>
+      ${extra || ''}`;
+  },
+
+  relicChoice(offers, done) {
+    if (!offers.length) { done(null); return; }
+    this._relicDone = (id) => { this.closeModal(); done(id); };
+    this.openModal('relic', `
+      <div class="arc-panel-title">清完這一層了!選一件遺物帶走</div>
+      <div class="arc-choice-row">
+        ${offers.map(o => `<button class="arc-choice" onclick="ArcUI._relicDone('${o.id}')">${this.relicCard(o)}</button>`).join('')}
+      </div>`, true);
+  },
+
+  shop(stock, go) {
+    const G = ArcGame;
+    this._shopStock = stock;
+    this._shopGo = () => { this.closeModal(); go(); };
+    const render = () => {
+      const p = G.p, healCost = 40, temper = 80 + G.run.shopBuys * 20;
+      this.openModal('shop', `
+        <div class="arc-panel-title">🛒 地城商人</div>
+        <div class="arc-panel-sub">你有 <strong>🪙 ${p.gold}</strong> 金幣。
+          ${G.opt.school === 'rune' ? '提醒:盧恩的金幣越多傷害越高,花掉就會變弱一點。' : ''}</div>
+        <div class="arc-choice-row">
+          ${this._shopStock.map((o, i) => o.sold
+            ? `<div class="arc-choice is-sold">已售出</div>`
+            : `<button class="arc-choice" ${p.gold < o.price ? 'disabled' : ''} onclick="ArcUI.buy(${i})">
+                ${this.relicCard(o, `<span class="arc-price">🪙 ${o.price}</span>`)}</button>`).join('')}
+        </div>
+        <div class="arc-shop-extra">
+          <button class="arc-btn" ${p.gold < healCost || p.hp >= G.stat('Max_HP') ? 'disabled' : ''}
+                  onclick="ArcUI.buyHeal(${healCost})">❤️ 回復 30% 生命 · 🪙 ${healCost}</button>
+          <button class="arc-btn" ${p.gold < temper ? 'disabled' : ''}
+                  onclick="ArcUI.buyTemper(${temper})">⚒️ 淬鍊:傷害 +8% · 🪙 ${temper}</button>
+        </div>
+        <div class="arc-panel-foot"><button class="arc-btn is-main" onclick="ArcUI._shopGo()">離開商店,前往下一層</button></div>`, true);
+    };
+    this._shopRender = render;
+    render();
+  },
+
+  buy(i) {
+    const G = ArcGame, o = this._shopStock[i];
+    if (!o || o.sold || G.p.gold < o.price) return;
+    G.p.gold -= o.price;
+    o.sold = true;
+    G.addRelic(o.id);
+    this._shopRender();
+  },
+  buyHeal(cost) {
+    const G = ArcGame;
+    if (G.p.gold < cost) return;
+    G.p.gold -= cost;
+    G.heal(Math.round(G.stat('Max_HP') * 0.3));
+    this._shopRender();
+  },
+  buyTemper(cost) {
+    const G = ArcGame;
+    if (G.p.gold < cost) return;
+    G.p.gold -= cost;
+    G.p.extraAtk += 0.08;
+    G.run.shopBuys++;
+    this._shopRender();
+  },
+
+  event(ev, go) {
+    const G = ArcGame;
+    this._ev = ev;
+    this._evGo = () => { this.closeModal(); go(); };
+    this.openModal('event', `
+      <div class="arc-event-icon">${ev.icon}</div>
+      <div class="arc-panel-title">${escapeHtml(ev.title)}</div>
+      <div class="arc-panel-sub">${escapeHtml(ev.text)}</div>
+      <div class="arc-event-choices">
+        ${ev.choices.map((c, i) => `<button class="arc-btn ${i === 0 ? 'is-main' : ''}"
+            ${c.need && !c.need(G) ? 'disabled' : ''} onclick="ArcUI.pickEvent(${i})">${escapeHtml(c.label)}</button>`).join('')}
+      </div>`);
+  },
+
+  pickEvent(i) {
+    const msg = this._ev.choices[i].go(ArcGame);
+    this.refresh();
+    this.openModal('event', `
+      <div class="arc-event-icon">${this._ev.icon}</div>
+      <div class="arc-panel-title">${escapeHtml(this._ev.title)}</div>
+      <div class="arc-panel-sub">${escapeHtml(msg)}</div>
+      <div class="arc-panel-foot"><button class="arc-btn is-main" onclick="ArcUI._evGo()">前往下一層</button></div>`);
+  },
+
+  camp(go) {
+    const G = ArcGame;
+    this._campGo = k => {
+      if (k === 'heal') G.heal(Math.round(G.stat('Max_HP') * 0.35));
+      if (k === 'hp') { G.base.Max_HP += 6; G.heal(6); }
+      this.closeModal();
+      go();
+    };
+    this.openModal('camp', `
+      <div class="arc-event-icon">🔥</div>
+      <div class="arc-panel-title">守護營火</div>
+      <div class="arc-panel-sub">溫暖的火光讓守護神獸放鬆下來。要做什麼?</div>
+      <div class="arc-event-choices">
+        <button class="arc-btn is-main" onclick="ArcUI._campGo('heal')">休息:回復 35% 生命</button>
+        <button class="arc-btn" onclick="ArcUI._campGo('hp')">鍛鍊:最大生命 +6</button>
+      </div>`);
+  },
+
+  /* ---------- 暫停 ---------- */
+  togglePause() {
+    const G = ArcGame;
+    if (this._modal && this._modal !== 'pause' && this._modal !== 'recipes') return;
+    if (this._modal) { this.closeModal(); G.paused = false; return; }
+    G.paused = true;
+    const kb = G.opt.control !== 'mouse';
+    this.openModal('pause', `
+      <div class="arc-panel-title">暫停</div>
+      <div class="arc-event-choices">
+        <button class="arc-btn is-main" onclick="ArcUI.togglePause()">繼續</button>
+        <button class="arc-btn" onclick="ArcUI.switchControl()">換成${kb ? '滑鼠' : '鍵盤'}操作</button>
+        <button class="arc-btn" onclick="ArcUI.showRecipes()">組合表</button>
+        <button class="arc-btn is-danger" onclick="ArcUI.quit()">結束這一局(照樣結算星塵)</button>
+      </div>`);
+  },
+
+  switchControl() {
+    const G = ArcGame;
+    G.opt.control = G.opt.control === 'mouse' ? 'keyboard' : 'mouse';
+    ArcMeta.data.control = G.opt.control;
+    ArcMeta.save();
+    G.p.moveTarget = null;
+    this.closeModal();
+    G.paused = false;
+    this.refreshHand();
+    this.toast(G.opt.control === 'mouse' ? '換成滑鼠操作:左鍵移動、右鍵發動' : '換成鍵盤操作:WASD 移動、空白鍵發動');
+  },
+
+  quit() {
+    this.closeModal();
+    ArcGame.paused = false;
+    ArcGame.phase = 'dead';
+    ArcGame.finish(true);
+  },
+
+  showRecipes() {
+    const G = ArcGame;
+    if (this._modal && this._modal !== 'pause') return;
+    G.paused = true;
+    const byCat = Object.keys(ARC_RUNE_CATS).map(cat => {
+      const cards = ARC_RUNES.filter(r => r.cat === cat);
+      const combos = ARC_RUNE_COMBOS.filter(c => cards.some(r => r.id === c.cards[0]));
+      const g = id => ARC_RUNES.find(r => r.id === id).glyph;
+      return `<div class="arc-rec-cat">
+        <div class="arc-rec-head" style="--cat:#${ARC_RUNE_CATS[cat].color.toString(16).padStart(6, '0')}">${ARC_RUNE_CATS[cat].name}
+          <small>${cards.map(r => r.glyph + ' ' + r.zh).join('、')}</small></div>
+        ${combos.map(c => `<div class="arc-rec-row ${c.ult ? 'is-ult' : ''}">
+          <span class="arc-rec-glyphs">${c.cards.map(g).join(' + ')}</span>
+          <span class="arc-rec-name">${escapeHtml(c.name)}${c.ult ? ' <em>大招</em>' : ''}</span>
+          <span class="arc-rec-text">${escapeHtml(c.text)}</span></div>`).join('')}
+      </div>`;
+    }).join('');
+    this.openModal('recipes', `
+      <div class="arc-panel-title">📖 盧恩組合表</div>
+      <div class="arc-panel-sub">同一類的 2 張是組合技,3 張是大招(要 ${ARC_ENERGY.ultimate} 能量,會讓時間變慢)。</div>
+      <div class="arc-recipes">${byCat}</div>
+      <div class="arc-panel-foot"><button class="arc-btn is-main" onclick="ArcUI.closeModal(); ArcGame.paused = false;">回到戰鬥</button></div>`, true);
+  },
+
+  /* ---------- 結算 ---------- */
+  result(run, res) {
+    const mm = Math.floor(run.secs / 60), ss = String(run.secs % 60).padStart(2, '0');
+    this.openModal('result', `
+      <div class="arc-panel-title">${run.quit ? '暫時撤退' : '守護神獸力竭了'}</div>
+      <div class="arc-panel-sub">變身結束,守護獸回到你身邊休息。${res.newBest ? '<strong>這是新紀錄!</strong>' : ''}</div>
+      <div class="arc-stats">
+        <div><strong>${run.floor}</strong><span>抵達樓層</span></div>
+        <div><strong>${run.kills}</strong><span>擊敗</span></div>
+        <div><strong>${run.bosses}</strong><span>Boss</span></div>
+        <div><strong>${mm}:${ss}</strong><span>時間</span></div>
+        <div><strong>${run.score}</strong><span>分數</span></div>
+      </div>
+      <div class="arc-dust">✦ 獲得 <strong>${res.dust}</strong> 星塵${ArcGame.opt.guardian ? '<small>(守護神獸 ×1.2)</small>' : ''}</div>
+      ${res.got.length ? `<div class="arc-ach-got">${res.got.map(a =>
+        `<div class="arc-ach is-new"><span>${a.icon}</span><b>${escapeHtml(a.name)}</b><small>+${a.dust} 星塵</small></div>`).join('')}</div>` : ''}
+      <div class="arc-panel-foot">
+        <button class="arc-btn" onclick="ArcLobby.exit()">回遊戲大廳</button>
+        <button class="arc-btn is-main" onclick="ArcLobby.again()">再來一局</button>
+      </div>`);
+  },
+
+  /* ---------- 開場動畫 ----------
+     第一次進遊戲一定要看完(不給跳過),之後大廳有「重看」。
+     已經是守護神獸的學生,故事換成「牠本來就是這個樣子」。 */
+  intro(info, done) {
+    const name = escapeHtml(info.petName || '守護獸');
+    const slides = info.guardian ? [
+      { t: '學園的地下室,傳來低沉的震動……', s: 'dark' },
+      { t: '一道裂縫打開了。黑霧魔物從地底湧了出來。', s: 'rift' },
+      { t: `${name} 早就是守護神獸了。牠站到你的前面,一步也不退。`, s: 'pet' },
+      { t: '「交給我。」牠說,「把符文借給我 —— 我們一起把裂縫封起來。」', s: 'rune' },
+      { t: '秘儀地城,開門。', s: 'gate' }
+    ] : [
+      { t: '學園的地下室,傳來低沉的震動……', s: 'dark' },
+      { t: '一道裂縫打開了。黑霧魔物從地底湧了出來。', s: 'rift' },
+      { t: `${name} 還沒長大,但牠擋在你前面,全身發出光。`, s: 'pet' },
+      { t: '為了保護你,牠暫時解放了「守護神獸」的力量。', s: 'transform' },
+      { t: '變身撐不了多久。趁現在,用符文把裂縫封起來!', s: 'gate' }
+    ];
+    let r = document.getElementById('arcIntro');
+    if (r) r.remove();
+    r = document.createElement('div');
+    r.id = 'arcIntro';
+    r.className = 'arc-intro';
+    document.body.appendChild(r);
+    let i = 0;
+    const show = () => {
+      const sl = slides[i];
+      const img = sl.s === 'pet' ? info.nowSrc : (sl.s === 'transform' || sl.s === 'gate' || sl.s === 'rune') ? info.guardSrc : '';
+      r.innerHTML = `
+        <div class="arc-intro-scene s-${sl.s}">
+          ${img ? `<img src="${escapeHtml(img)}" alt="" class="arc-intro-pet">` : ''}
+          ${sl.s === 'rift' ? '<div class="arc-intro-rift"></div>' : ''}
+          ${sl.s === 'rune' || sl.s === 'gate' ? `<div class="arc-intro-runes">${ARC_RUNES.slice(0, 12).map(x => `<span>${x.glyph}</span>`).join('')}</div>` : ''}
+        </div>
+        <p class="arc-intro-text">${sl.t}</p>
+        <div class="arc-intro-foot">
+          <span class="arc-intro-dots">${slides.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>
+          <button class="arc-btn is-main" id="arcIntroNext">${i < slides.length - 1 ? '繼續' : '出發!'}</button>
+        </div>`;
+      const b = r.querySelector('#arcIntroNext');
+      b.focus({ preventScroll: true });
+      b.onclick = () => {
+        i++;
+        if (i >= slides.length) { r.remove(); done(); } else show();
+      };
+    };
+    show();
+  }
+};

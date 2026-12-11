@@ -1,0 +1,2023 @@
+/* ============================================
+   遊戲大廳 · 守護神獸秘儀地城 —— 引擎
+   ────────────────────────────────────────────
+   俯瞰視角的 three.js 場景。座標:地面是 (x, z),z 往畫面下方。
+   角度 a 的方向是 (sin a, cos a) —— 和守護獸模型的「正面是 +z」同一套,
+   所以模型轉 rotation.y = a 就是面向 a。
+
+   這一支只管「世界怎麼動」:主角、敵人、子彈、地形、掉落物、關卡流程。
+   · 卡牌與遺物的效果:js/arcade/04-effects.js(ArcFx / ArcRelicFx)
+   · 畫面上的字與面板:js/arcade/05-ui.js(ArcUI)
+   · 大廳與進出:js/arcade/06-lobby.js
+
+   3D 守護獸直接借房間那一套(PetRoom 的模型載入、骨架驅動、特效):
+   用 Object.create(PetRoom) 生一個「替身」,把它的 scene 換成遊戲裡的
+   一個 Group。房間本身完全不受影響。
+============================================ */
+
+const ArcGame = {
+  W: 13, H: 8.5,             // 場地半寬、半高(公尺)
+  CAM: { y: 15.5, z: 9.5 },  // 鏡頭在主角後上方
+  running: false,
+  paused: false,
+
+  /* ---------- 開一局 ---------- */
+  async start(host, opt) {
+    this.opt = opt;
+    this.host = host;
+    if (!(await PetRoom.loadThree())) throw new Error('這台電腦不支援 3D');
+    const T = THREE;
+    /* 房間量過這台電腦慢,遊戲也跟著用省電畫質(關影子、像素比 1) */
+    this.low = !!(PetRoom.savedLow && PetRoom.savedLow());
+    if (!this.renderer) {
+      /* renderer 只建一次:WebGL context 一個分頁只能開十幾個,
+         每局重開的話玩十局就壞了(房間那邊踩過同一個坑) */
+      this.renderer = new T.WebGLRenderer({ antialias: true });
+      this.renderer.outputEncoding = T.sRGBEncoding;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = T.PCFSoftShadowMap;
+    }
+    this.renderer.shadowMap.enabled = !this.low;
+    this.renderer.setPixelRatio(this.low ? 1 : Math.min(1.5, window.devicePixelRatio || 1));
+    host.appendChild(this.renderer.domElement);
+    this.renderer.domElement.className = 'arc-canvas';
+    this.buildScene();
+    this.newRun();
+    this.wire();
+    this.resize();
+    this.running = true;
+    this.paused = false;
+    this._finished = false;
+    this._camInit = false;
+    this._last = performance.now();
+    const loop = now => {
+      if (!this.running) return;
+      this._raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - this._last) / 1000);
+      this._last = now;
+      if (!this.paused) this.update(dt);
+      this.draw();
+    };
+    this._raf = requestAnimationFrame(loop);
+  },
+
+  stop() {
+    this.running = false;
+    cancelAnimationFrame(this._raf);
+    this.unwire();
+    if (this.actor) this.actor.dropPetModel();
+    if (this.scene) this.disposeTree(this.scene);
+    this.scene = null;
+    if (this.renderer && this.renderer.domElement.parentNode) {
+      this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
+    }
+  },
+
+  disposeTree(o) {
+    o.traverse(m => {
+      if (m.geometry && !m.geometry.userData.shared) m.geometry.dispose();
+      if (m.material) [].concat(m.material).forEach(mt => { if (!mt.userData.shared) mt.dispose(); });
+    });
+  },
+
+  /* ---------- 場景 ---------- */
+  buildScene() {
+    const T = THREE;
+    const s = this.scene = new T.Scene();
+    s.background = new T.Color(0x0d0b16);
+    s.fog = new T.Fog(0x0d0b16, 22, 42);
+    this.camera = new T.PerspectiveCamera(42, 1, 0.5, 80);
+    s.add(new T.HemisphereLight(0xbfc8ff, 0x2a1f30, 0.75));
+    const sun = new T.DirectionalLight(0xfff0dd, 0.9);
+    sun.position.set(-6, 18, 8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const sc = sun.shadow.camera;
+    sc.left = -16; sc.right = 16; sc.top = 12; sc.bottom = -12; sc.near = 1; sc.far = 50;
+    s.add(sun);
+    this.sun = sun;
+    this.world = new T.Group();      // 每層重蓋的東西(地板、牆、柱子)
+    s.add(this.world);
+    this.fxLayer = new T.Group();
+    s.add(this.fxLayer);
+    this.buildPlayer();
+  },
+
+  /* 共用的幾何與材質 —— 子彈一局可能幾千發,不能每發都新建 */
+  shared() {
+    if (this._shared) return this._shared;
+    const T = THREE, mark = o => { o.userData.shared = true; return o; };
+    const glow = document.createElement('canvas');
+    glow.width = glow.height = 64;
+    const g = glow.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,.55)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    const ring = document.createElement('canvas');
+    ring.width = ring.height = 128;
+    const r = ring.getContext('2d');
+    const rg = r.createRadialGradient(64, 64, 20, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,255,255,0.05)');
+    rg.addColorStop(0.8, 'rgba(255,255,255,0.35)');
+    rg.addColorStop(0.95, 'rgba(255,255,255,0.9)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    r.fillStyle = rg;
+    r.fillRect(0, 0, 128, 128);
+    this._shared = {
+      glowTex: new T.CanvasTexture(glow),
+      ringTex: new T.CanvasTexture(ring),
+      sphere: mark(new T.SphereGeometry(1, 14, 10)),
+      lowSphere: mark(new T.IcosahedronGeometry(1, 1)),
+      plane: mark(new T.PlaneGeometry(1, 1)),
+      box: mark(new T.BoxGeometry(1, 1, 1)),
+      cone: mark(new T.ConeGeometry(1, 1, 8)),
+      cyl: mark(new T.CylinderGeometry(1, 1, 1, 12)),
+      torus: mark(new T.TorusGeometry(1, 0.08, 6, 32))
+    };
+    return this._shared;
+  },
+
+  glowMat(color, opacity) {
+    const m = new THREE.SpriteMaterial({ map: this.shared().glowTex, color, transparent: true,
+      opacity: opacity == null ? 1 : opacity, depthWrite: false, blending: THREE.AdditiveBlending });
+    return m;
+  },
+
+  /* ---------- 地城的一層 ----------
+     每十層換一個色調,越深越暗、越紅。 */
+  BANDS: [
+    { floor: 0x3a3552, line: 0x6d63a0, wall: 0x2b2740, glow: 0x9b8cff },
+    { floor: 0x2f4048, line: 0x5c8a96, wall: 0x223036, glow: 0x7fe0f0 },
+    { floor: 0x40332c, line: 0x9a6a48, wall: 0x2e231e, glow: 0xffa060 },
+    { floor: 0x3e2430, line: 0x9a4a6a, wall: 0x2c1820, glow: 0xff6090 }
+  ],
+
+  buildFloor() {
+    const T = THREE, S = this.shared();
+    this.disposeTree(this.world);
+    this.world.clear();
+    const band = this.BANDS[Math.floor((this.floor - 1) / 10) % this.BANDS.length];
+    this.band = band;
+    /* 地板:石磚 + 中間一圈符文陣,用 canvas 畫 */
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 680;
+    const g = c.getContext('2d');
+    const hex = n => '#' + n.toString(16).padStart(6, '0');
+    g.fillStyle = hex(band.floor);
+    g.fillRect(0, 0, c.width, c.height);
+    const tile = 64;
+    for (let y = 0; y < c.height; y += tile) {
+      for (let x = (y / tile) % 2 ? -tile / 2 : 0; x < c.width; x += tile) {
+        const v = 0.85 + ((x * 7 + y * 13) % 17) / 60;
+        g.fillStyle = `rgba(0,0,0,${(1 - v) * 0.9})`;
+        g.fillRect(x + 2, y + 2, tile - 4, tile - 4);
+        g.strokeStyle = 'rgba(0,0,0,.35)';
+        g.strokeRect(x + 1, y + 1, tile - 2, tile - 2);
+      }
+    }
+    g.strokeStyle = hex(band.line);
+    g.globalAlpha = 0.5;
+    g.lineWidth = 4;
+    const cx = c.width / 2, cy = c.height / 2;
+    [150, 190].forEach(rr => { g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.stroke(); });
+    g.font = '28px serif';
+    g.fillStyle = hex(band.line);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    ARC_RUNES.forEach((r, i) => {
+      const a = i / ARC_RUNES.length * Math.PI * 2;
+      g.fillText(r.glyph, cx + Math.cos(a) * 170, cy + Math.sin(a) * 170);
+    });
+    g.globalAlpha = 1;
+    const tex = new T.CanvasTexture(c);
+    tex.encoding = T.sRGBEncoding;
+    tex.anisotropy = 4;
+    const floor = new T.Mesh(new T.PlaneGeometry(this.W * 2, this.H * 2),
+      new T.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    this.world.add(floor);
+    /* 外圈:地板外面是深淵(暗的大平面) */
+    const abyss = new T.Mesh(new T.PlaneGeometry(90, 90), new T.MeshBasicMaterial({ color: 0x07060c }));
+    abyss.rotation.x = -Math.PI / 2;
+    abyss.position.y = -0.6;
+    this.world.add(abyss);
+    /* 牆:四面低牆 + 牆頂發光的符文條 */
+    const wallMat = new T.MeshStandardMaterial({ color: band.wall, roughness: 0.9, flatShading: true });
+    const glowMat = new T.MeshBasicMaterial({ color: band.glow });
+    const wall = (w, d, x, z) => {
+      const m = new T.Mesh(new T.BoxGeometry(w, 1.1, d), wallMat);
+      m.position.set(x, 0.55, z);
+      m.castShadow = true; m.receiveShadow = true;
+      this.world.add(m);
+      const top = new T.Mesh(new T.BoxGeometry(w, 0.06, d * 0.3), glowMat);
+      top.position.set(x, 1.13, z);
+      this.world.add(top);
+    };
+    const W = this.W, H = this.H;
+    wall(W * 2 + 1.2, 0.6, 0, -H - 0.3);
+    wall(W * 2 + 1.2, 0.6, 0, H + 0.3);
+    wall(0.6, H * 2, -W - 0.3, 0);
+    wall(0.6, H * 2, W + 0.3, 0);
+    /* 柱子:每層 0~4 根,避開中間與四角(怪物從邊上進來) */
+    this.pillars = [];
+    const n = this.floor % 5 === 0 || this.floor % 10 === 3 || this.floor % 10 === 8 ? 2 : (this.floor < 3 ? 1 : 2 + Math.floor(this.rand() * 3));
+    const pMat = new T.MeshStandardMaterial({ color: band.wall, roughness: 0.8, flatShading: true });
+    for (let i = 0; i < n * 8 && this.pillars.length < n; i++) {
+      const x = (this.rand() * 2 - 1) * (W - 3), z = (this.rand() * 2 - 1) * (H - 2.5);
+      if (Math.hypot(x, z) < 4) continue;
+      if (this.pillars.some(p => Math.hypot(p.x - x, p.z - z) < 4)) continue;
+      const p = { x, z, r: 0.75 };
+      this.pillars.push(p);
+      const m = new T.Mesh(new T.CylinderGeometry(0.7, 0.85, 2.4, 7), pMat);
+      m.position.set(x, 1.2, z);
+      m.castShadow = true; m.receiveShadow = true;
+      this.world.add(m);
+      const rg = new T.Mesh(new T.TorusGeometry(0.78, 0.05, 6, 24), glowMat);
+      rg.rotation.x = Math.PI / 2;
+      rg.position.set(x, 1.6, z);
+      this.world.add(rg);
+    }
+    /* 浮在空中的光點(一點氣氛,省電畫質不畫) */
+    if (!this.low) {
+      const pts = new T.BufferGeometry();
+      const arr = new Float32Array(60 * 3);
+      for (let i = 0; i < 60; i++) {
+        arr[i * 3] = (this.rand() * 2 - 1) * W;
+        arr[i * 3 + 1] = 0.5 + this.rand() * 4;
+        arr[i * 3 + 2] = (this.rand() * 2 - 1) * H;
+      }
+      pts.setAttribute('position', new T.BufferAttribute(arr, 3));
+      const motes = new T.Points(pts, new T.PointsMaterial({ color: band.glow, size: 0.12, transparent: true,
+        opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending }));
+      motes.userData.motes = true;
+      this.world.add(motes);
+      this.motes = motes;
+    }
+  },
+
+  /* ---------- 主角:學生的守護神獸 ---------- */
+  buildPlayer() {
+    const T = THREE;
+    const holder = new T.Group();
+    this.scene.add(holder);
+    this.pHolder = holder;
+    /* 腳下一圈光:看得出主角站哪裡、面向哪裡 */
+    const base = new T.Mesh(new T.RingGeometry(0.55, 0.68, 32),
+      new T.MeshBasicMaterial({ color: 0x9be8ff, transparent: true, opacity: 0.7, depthWrite: false }));
+    base.rotation.x = -Math.PI / 2;
+    base.position.y = 0.03;
+    holder.add(base);
+    const arrow = new T.Mesh(new T.ConeGeometry(0.16, 0.36, 3),
+      new T.MeshBasicMaterial({ color: 0x9be8ff, transparent: true, opacity: 0.85 }));
+    arrow.rotation.x = Math.PI / 2;
+    arrow.position.set(0, 0.04, 0.95);
+    const arrowPivot = new T.Group();
+    arrowPivot.add(arrow);
+    holder.add(arrowPivot);
+    this.pArrow = arrowPivot;
+    /* 身體:先放一個發光的影子,模型或立牌載好就換掉 */
+    const body = new T.Group();
+    holder.add(body);
+    this.pBody = body;
+    const temp = new T.Mesh(new T.SphereGeometry(0.45, 16, 12),
+      new T.MeshStandardMaterial({ color: 0x9be8ff, emissive: 0x3a8ab0, roughness: 0.4 }));
+    temp.position.y = 0.55;
+    temp.castShadow = true;
+    body.add(temp);
+    this.pTemp = temp;
+    this.loadPlayerLook();
+  },
+
+  /* 守護神獸的長相:有 3D 模型就用模型,沒有就用守護神獸的插畫立牌 */
+  SCALE_3D: 1.55,
+  loadPlayerLook() {
+    const T = THREE, src = this.opt.petSrc || '';
+    const key = PetRoom.modelKey(src);
+    if (key) {
+      const actor = Object.create(PetRoom);
+      actor.scene = this.pBody;
+      actor.el = null;
+      actor.view = { x: 0, y: -1 };
+      actor.pet = { visible: false, material: {} };
+      actor._modelKey = undefined;
+      actor.petModel = null;
+      actor.petFx = null;
+      actor.mixer = null;
+      actor.petActs = {};
+      actor._swim = actor._bird = actor._quad = actor._petSpec = null;
+      actor._hop = 0;
+      actor._walking = false;
+      actor.lowQuality = !!this.low;
+      actor.dirty = false;
+      actor.petRevealSprite = () => this.useSprite(src);
+      const done = actor.usePetModel;
+      actor.usePetModel = (g, spec) => {
+        done.call(actor, g, spec);
+        this.pTemp.visible = false;
+        this.pBody.scale.setScalar(this.SCALE_3D);
+      };
+      this.actor = actor;
+      actor.setPetModel(key);
+    } else {
+      this.actor = null;
+      this.useSprite(src);
+    }
+  },
+
+  useSprite(src) {
+    if (!src || location.protocol === 'file:') return;   // file:// 不准把圖放進 WebGL,留著發光球
+    const T = THREE;
+    new T.TextureLoader().load(src, t => {
+      if (!this.pBody) return;
+      t.encoding = T.sRGBEncoding;
+      const asp = (t.image && t.image.width / t.image.height) || 1;
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true }));
+      sp.center.set(0.5, 0);
+      sp.scale.set(1.9 * asp, 1.9, 1);
+      this.pBody.add(sp);
+      this.pSprite = sp;
+      this.pTemp.visible = false;
+    }, undefined, () => {});
+  },
+
+  /* ---------- 一局 ---------- */
+  rand() {
+    /* 一局一顆種子 —— 同一局重畫不會變,方便以後重播或除錯 */
+    let t = this._seed = (this._seed + 0x6D2B79F5) | 0;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  },
+  pick(arr) { return arr[Math.floor(this.rand() * arr.length)]; },
+
+  newRun() {
+    this._seed = (Date.now() & 0xffffff) | 1;
+    const st = this.opt.stats || ArcMeta.startStats();
+    this.base = st;
+    this.p = {
+      x: 0, z: 0, r: 0.5, face: Math.PI, hp: st.Max_HP, shield: st.startShield || 0,
+      energy: st.startEnergy || 0, gold: 0, buffs: [], iframe: 0, invuln: 0, armorUp: 0,
+      moveTarget: null, moving: false, still: 0, slow: { p: 0, t: 0 }, extraAtk: 0
+    };
+    this.relics = [];
+    this.run = { floor: 1, kills: 0, bosses: 0, ults: 0, relics: 0, maxGold: 0, cleanFloors: 0,
+                 combosSeen: 0, combos: {}, score: 0, gate10: 0, t0: Date.now(), shopBuys: 0 };
+    this.floor = 1;
+    this.deck = ARC_RUNES.map(r => r.id);
+    this.shuffle(this.deck);
+    this.discard = [];
+    this.hand = [];
+    this.sel = [];
+    for (let i = 0; i < this.stat('Hand_Capacity'); i++) this.hand.push({ id: this.drawCard(), t: 0 });
+    this.enemies = []; this.bullets = []; this.ebullets = []; this.zones = [];
+    (this.orbit || []).forEach(o => this.removeMesh(o));
+    this.fx = []; this.pickups = []; this.decoys = []; this.orbit = []; this.later = [];
+    this.timeScale = 1; this.bt = 0;
+    this.time = 0;
+    this.startFloor();
+  },
+
+  shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rand() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  },
+
+  drawCard() {
+    if (!this.deck.length) {
+      const inHand = new Set(this.hand.map(h => h.id));
+      this.deck = this.shuffle(this.discard.filter(id => !inHand.has(id)));
+      this.discard = [];
+      if (!this.deck.length) this.deck = this.shuffle(ARC_RUNES.map(r => r.id).filter(id => !inHand.has(id)));
+    }
+    return this.deck.pop();
+  },
+
+  /* ---------- 屬性 ----------
+     基礎 + 遺物 + 正在生效的增益。每次要用都算一次(數量很少,不必快取) */
+  stat(k) {
+    let v = this.base[k] || 0;
+    this.relics.forEach(R => { if (R.mod && R.mod[k]) v += R.mod[k]; });
+    (this.p ? this.p.buffs : []).forEach(b => { if (b.mod && b.mod[k]) v += b.mod[k]; });
+    if (k === 'Hand_Capacity') return Math.min(7, v);
+    if (k === 'Draw_Delay') {
+      if (this.p && this.p.buffs.some(b => b.id === 'berserk')) v *= 0.5;
+      return Math.max(0.15, v);
+    }
+    return v;
+  },
+
+  /* 金幣越多,符文越強:每 50 金幣 +3%,最多 +60% —— 花掉金幣就變弱,
+     所以商店裡每一筆都是取捨 */
+  goldPower() { return Math.min(0.6, Math.floor(this.p.gold / 50) * 0.03); },
+
+  /* ---------- 樓層 ----------
+     個位數 3、8:小 Boss;個位數 5:大 Boss;每 10 層:兩階段 Boss */
+  floorKind(f) {
+    if (f % 10 === 0) return 'gate';
+    if (f % 10 === 5) return 'boss';
+    if (f % 10 === 3 || f % 10 === 8) return 'mini';
+    return 'normal';
+  },
+
+  /* 越深越強:血量每層 +16%,傷害每層 +8% */
+  scale(f) { return { hp: 1 + 0.16 * (f - 1) + 0.004 * (f - 1) * (f - 1), dmg: 1 + 0.08 * (f - 1) }; },
+
+  startFloor() {
+    this.floor = this.run.floor;
+    this.buildFloor();
+    this.p.x = 0; this.p.z = this.H - 2.2; this.p.face = Math.PI;
+    this.p.moveTarget = null;
+    this.enemies.forEach(e => this.removeMesh(e));
+    [this.bullets, this.ebullets, this.zones, this.pickups].forEach(list => list.forEach(o => this.removeMesh(o)));
+    this.enemies = []; this.bullets = []; this.ebullets = []; this.zones = []; this.pickups = [];
+    this.decoys.forEach(d => this.removeMesh(d)); this.decoys = [];
+    const kind = this.floorKind(this.floor);
+    const waves = Math.min(4, 2 + Math.floor((this.floor - 1) / 6));
+    this.plan = [];
+    for (let i = 0; i < (kind === 'normal' ? waves : Math.max(1, waves - 1)); i++) this.plan.push({ kind: 'wave' });
+    if (kind !== 'normal') this.plan.push({ kind });
+    this.phase = 'intro';
+    this.phaseT = 1.4;
+    this.floorHurt = false;
+    this.hornUsed = false;
+    this.emit('onRoom');
+    ArcUI.banner(`第 ${this.floor} 層`, { mini: '小 Boss 層', boss: '大 Boss 層', gate: '守門者 · 兩階段' }[kind] || '');
+    ArcUI.refresh();
+  },
+
+  nextStep() {
+    const step = this.plan.shift();
+    if (!step) { this.floorCleared(); return; }
+    this.phase = 'fight';
+    if (step.kind === 'wave') this.spawnWave();
+    else this.spawnBoss(step.kind);
+  },
+
+  spawnWave() {
+    const f = this.floor;
+    const n = Math.min(18, 4 + Math.floor(f * 0.9) + Math.floor(this.rand() * 3));
+    const pool = Object.keys(ARC_ENEMIES).filter(k => ARC_ENEMY_FROM[k] <= f);
+    let elites = 0;
+    for (let i = 0; i < n; i++) {
+      const type = this.pick(pool);
+      const elite = elites < 1 + Math.floor(f / 8) && this.rand() < 0.1 + f * 0.012;
+      if (elite) elites++;
+      this.spawnAt(this.edgeSpot(), type, { elite, delay: 0.2 + i * 0.12 });
+    }
+  },
+
+  /* 從場地邊緣、離主角遠一點的地方進來 */
+  edgeSpot() {
+    for (let i = 0; i < 20; i++) {
+      const side = Math.floor(this.rand() * 4);
+      const t = this.rand() * 2 - 1;
+      const x = side < 2 ? t * (this.W - 1.2) : (side === 2 ? -1 : 1) * (this.W - 1.2);
+      const z = side < 2 ? (side === 0 ? -1 : 1) * (this.H - 1.2) : t * (this.H - 1.2);
+      if (Math.hypot(x - this.p.x, z - this.p.z) > 6 && !this.blocked(x, z, 0.8)) return { x, z };
+    }
+    return { x: 0, z: -this.H + 1.5 };
+  },
+
+  spawnAt(pos, type, o) {
+    const def = ARC_ENEMIES[type] || ARC_BOSSES[type];
+    const sc = this.scale(this.floor);
+    const elite = !!(o && o.elite), boss = !!(o && o.boss);
+    const e = {
+      type, def, x: pos.x, z: pos.z, r: def.r * (elite ? 1.3 : 1),
+      hp: def.hp * sc.hp * (elite ? 3 : 1), dmg: def.dmg * sc.dmg * (elite ? 1.3 : 1),
+      speed: def.speed, elite, boss, armor: def.armor || 0,
+      st: {}, cd: 1 + this.rand() * 1.5, t: 0, spawn: (o && o.delay) || 0, phase: 1, step: 0, vx: 0, vz: 0
+    };
+    e.maxHp = e.hp;
+    e.mesh = this.buildEnemyMesh(e);
+    e.mesh.visible = false;
+    this.scene.add(e.mesh);
+    /* 出現前先在地上畫一圈預告,玩家才不會被憑空冒出來的怪撞到 */
+    e.tele = this.ringMark(e.x, e.z, e.r * 1.6, elite ? 0xffd060 : 0xff5a6a, 0.8);
+    this.enemies.push(e);
+    return e;
+  },
+
+  spawnBoss(kind) {
+    const type = { mini: 'knight', boss: 'treant', gate: 'warden' }[kind];
+    const e = this.spawnAt({ x: 0, z: -this.H + 3 }, type, { boss: true, delay: 0.6 });
+    e.r = e.def.r;
+    this.boss = e;
+    ArcUI.banner(e.def.name, kind === 'gate' ? '第一階段' : '');
+    ArcUI.bossBar(e);
+  },
+
+  floorCleared() {
+    this.phase = 'clear';
+    this.boss = null;
+    ArcUI.bossBar(null);
+    if (!this.floorHurt) this.run.cleanFloors++;
+    /* 地上的金幣自動吸過來,不必再跑一圈撿 */
+    this.pickups.forEach(pk => { pk.magnet = true; });
+    this.later.push({ t: 1.1, fn: () => {
+      this.phase = 'reward';
+      ArcUI.relicChoice(this.relicOffer(3), id => {
+        this.addRelic(id);
+        this.betweenFloors();
+      });
+    } });
+  },
+
+  betweenFloors() {
+    const r = this.rand();
+    const kind = r < 0.38 ? 'shop' : r < 0.76 ? 'event' : 'camp';
+    this.phase = 'node';
+    const go = () => { this.run.floor++; this.startFloor(); };
+    if (kind === 'shop') ArcUI.shop(this.shopStock(), go);
+    else if (kind === 'event') ArcUI.event(this.pick(ArcEvents), go);
+    else ArcUI.camp(go);
+  },
+
+  /* ---------- 遺物 ---------- */
+  ownedRelic(id) { return this.relics.find(R => R.def.id === id); },
+
+  /* 掉落池:沒拿過的固定遺物 + 可升級的下一階。稀有度越高越少見 */
+  relicOffer(n, priceMode) {
+    const school = this.opt.school || 'rune';
+    const cands = [];
+    ARC_RELICS.forEach(def => {
+      if (def.pool !== 'gen' && def.pool !== school) return;
+      const have = this.ownedRelic(def.id);
+      if (def.up) {
+        if (have && have.lv >= 3) return;
+        const lv = have ? have.lv + 1 : 1;
+        cands.push({ id: def.id, lv, w: lv === 1 ? 6 : lv === 2 ? 3 : 1.5 });
+      } else if (!have) {
+        cands.push({ id: def.id, lv: 0, w: def.rarity === 1 ? 6 : def.rarity === 2 ? 3.5 : 1.6 });
+      }
+    });
+    const out = [];
+    while (out.length < n && cands.length) {
+      const sum = cands.reduce((a, c) => a + c.w, 0);
+      let x = this.rand() * sum, i = 0;
+      while (x > cands[i].w) { x -= cands[i].w; i++; }
+      out.push(cands.splice(i, 1)[0]);
+    }
+    return out;
+  },
+
+  relicLevelData(def, lv) {
+    const o = {};
+    Object.keys(def.lv || {}).forEach(k => { o[k] = def.lv[k][Math.max(0, lv - 1)]; });
+    return o;
+  },
+
+  relicText(def, lv) {
+    return typeof def.text === 'function' ? def.text(this.relicLevelData(def, lv)) : def.text;
+  },
+
+  addRelic(id) {
+    const def = ARC_RELICS.find(d => d.id === id);
+    if (!def) return;
+    const have = this.ownedRelic(id);
+    if (have) {
+      have.lv = Math.min(3, have.lv + 1);
+      have.L = this.relicLevelData(def, have.lv);
+    } else {
+      const R = { def, lv: def.up ? 1 : 0, st: {}, mod: null };
+      R.L = this.relicLevelData(def, R.lv);
+      this.relics.push(R);
+      const h = ArcRelicFx[id];
+      if (h && h.init) h.init(this, R);
+    }
+    this.run.relics = this.relics.length;
+    ArcUI.refresh();
+  },
+
+  emit(hook, a, b, c) {
+    for (const R of this.relics) {
+      const h = ArcRelicFx[R.def.id];
+      if (h && h[hook]) h[hook](this, R, a, b, c);
+    }
+  },
+
+  shopStock() {
+    const price = o => {
+      const d = ARC_RELICS.find(x => x.id === o.id);
+      return d.up ? [0, 70, 100, 140][o.lv] : [0, 60, 95, 140, 200][d.rarity];
+    };
+    return this.relicOffer(3).map(o => Object.assign(o, { price: price(o) }));
+  },
+
+  /* ---------- 輸入 ---------- */
+  keys: {},
+  wire() {
+    const el = this.renderer.domElement;
+    this._kd = e => {
+      if (!this.running) return;
+      const k = e.key.toLowerCase();
+      if (k === 'escape') { e.preventDefault(); ArcUI.togglePause(); return; }
+      if (this.paused || ArcUI.modalOpen()) return;
+      this.keys[k] = true;
+      if (/^[1-7]$/.test(k)) { this.toggleSel(Number(k) - 1); e.preventDefault(); }
+      else if (k === ' ' || k === 'enter') { this.cast(); e.preventDefault(); }
+      else if (k === 'x' || k === 'q') { this.sel = []; ArcUI.refreshHand(); }
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+    };
+    this._ku = e => { this.keys[e.key.toLowerCase()] = false; };
+    this._blur = () => { this.keys = {}; };
+    this._md = e => {
+      if (this.paused || ArcUI.modalOpen()) return;
+      if (e.button === 2) { e.preventDefault(); if (this.opt.control === 'mouse') this.cast(); return; }
+      if (e.button !== 0 || this.opt.control !== 'mouse') return;
+      this._mouseDown = true;
+      this.setMoveTarget(e);
+    };
+    this._mm = e => {
+      this._mouse = { x: e.clientX, y: e.clientY };
+      if (this._mouseDown && this.opt.control === 'mouse') this.setMoveTarget(e);
+    };
+    this._mu = () => { this._mouseDown = false; };
+    this._ctx = e => e.preventDefault();
+    this._rs = () => this.resize();
+    window.addEventListener('keydown', this._kd);
+    window.addEventListener('keyup', this._ku);
+    window.addEventListener('blur', this._blur);
+    window.addEventListener('resize', this._rs);
+    window.addEventListener('mouseup', this._mu);
+    el.addEventListener('mousedown', this._md);
+    el.addEventListener('mousemove', this._mm);
+    el.addEventListener('contextmenu', this._ctx);
+  },
+
+  unwire() {
+    window.removeEventListener('keydown', this._kd);
+    window.removeEventListener('keyup', this._ku);
+    window.removeEventListener('blur', this._blur);
+    window.removeEventListener('resize', this._rs);
+    window.removeEventListener('mouseup', this._mu);
+    if (this.renderer) {
+      const el = this.renderer.domElement;
+      el.removeEventListener('mousedown', this._md);
+      el.removeEventListener('mousemove', this._mm);
+      el.removeEventListener('contextmenu', this._ctx);
+    }
+    this.keys = {};
+  },
+
+  groundAt(cx, cy) {
+    const T = THREE, r = this.renderer.domElement.getBoundingClientRect();
+    const v = new T.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    const ray = new T.Raycaster();
+    ray.setFromCamera(v, this.camera);
+    const t = -ray.ray.origin.y / ray.ray.direction.y;
+    if (!(t > 0)) return null;
+    return { x: ray.ray.origin.x + ray.ray.direction.x * t, z: ray.ray.origin.z + ray.ray.direction.z * t };
+  },
+
+  setMoveTarget(e) {
+    const g = this.groundAt(e.clientX, e.clientY);
+    if (!g) return;
+    this.p.moveTarget = { x: Math.max(-this.W + 0.6, Math.min(this.W - 0.6, g.x)),
+                          z: Math.max(-this.H + 0.6, Math.min(this.H - 0.6, g.z)) };
+    if (!this._clickMark || this._clickMarkT < this.time - 0.15) {
+      this.ringMark(this.p.moveTarget.x, this.p.moveTarget.z, 0.45, 0x9be8ff, 0.35);
+      this._clickMarkT = this.time;
+      this._clickMark = true;
+    }
+  },
+
+  resize() {
+    if (!this.renderer || !this.host) return;
+    const w = this.host.clientWidth || window.innerWidth, h = this.host.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    /* 窄螢幕把鏡頭拉高一點,左右兩邊才看得到 */
+    this._camK = Math.max(1, 1.55 / Math.max(0.6, w / h));
+    this.camera.updateProjectionMatrix();
+  },
+
+  /* ---------- 手牌 ---------- */
+  toggleSel(i) {
+    const h = this.hand[i];
+    if (!h || !h.id) return;
+    const at = this.sel.indexOf(i);
+    if (at >= 0) this.sel.splice(at, 1);
+    else if (this.sel.length < 3) this.sel.push(i);
+    ArcUI.refreshHand();
+  },
+
+  /* 選了哪幾張 → 能發動什麼。回傳 { ok, kind:'single'|'combo', def, why } */
+  recipe() {
+    const ids = this.sel.map(i => this.hand[i] && this.hand[i].id).filter(Boolean);
+    if (!ids.length) return { ok: false, why: '' };
+    if (ids.length === 1) return { ok: true, kind: 'single', def: ARC_RUNES.find(r => r.id === ids[0]) };
+    const key = ids.slice().sort().join('+');
+    const c = ARC_RUNE_COMBOS.find(x => x.cards.slice().sort().join('+') === key);
+    if (!c) return { ok: false, why: '沒有這個組合,取消到剩一張就能單獨發動' };
+    if (c.ult && this.p.energy < ARC_ENERGY.ultimate) {
+      return { ok: false, kind: 'combo', def: c, why: `大招需要 ${ARC_ENERGY.ultimate} 能量` };
+    }
+    return { ok: true, kind: 'combo', def: c };
+  },
+
+  /* 施法的方向:
+     鍵盤模式 → 自動吸附 Auto_Aim_Radius 內最近的怪(八方向打不到斜角的問題)
+     滑鼠模式 → 角色面朝的方向(停著的時候面向滑鼠) */
+  aim() {
+    if (this.opt.control !== 'mouse') {
+      const t = this.nearest(this.p.x, this.p.z, this.stat('Auto_Aim_Radius'));
+      if (t) return Math.atan2(t.x - this.p.x, t.z - this.p.z);
+    }
+    return this.p.face;
+  },
+
+  cast() {
+    if (this.phase === 'intro' || this.phase === 'dead' || ArcUI.modalOpen()) return;
+    const rc = this.recipe();
+    if (!rc.ok) { if (rc.why) ArcUI.toast(rc.why); return; }
+    const aim = this.aim();
+    this.p.face = aim;
+    const used = this.sel.slice();
+    const ctx = { aim, kind: rc.kind, def: rc.def, cards: used.map(i => this.hand[i].id) };
+    used.forEach(i => {
+      this.discard.push(this.hand[i].id);
+      this.hand[i] = { id: null, t: this.stat('Draw_Delay') };
+    });
+    this.sel = [];
+    if (rc.kind === 'combo' && rc.def.ult) {
+      this.p.energy -= ARC_ENERGY.ultimate;
+      this.run.ults++;
+      this.bulletTime(1.1);
+    }
+    if (rc.kind === 'combo' && !this.run.combos[rc.def.id]) {
+      this.run.combos[rc.def.id] = 1;
+      this.run.combosSeen = Object.keys(this.run.combos).length;
+    }
+    this.castFx(rc.def.fx, ctx);
+    this.emit('onCast', ctx);
+    ArcUI.castName(rc.def, rc.kind);
+    ArcUI.refreshHand();
+  },
+
+  castFx(fx, ctx) {
+    const f = ArcFx[fx];
+    if (f) f(this, ctx);
+  },
+
+  /* 立刻多補一張(Eihwaz)或補滿 */
+  drawNow(n) {
+    let left = n == null ? 99 : n;
+    this.hand.forEach(h => { if (!h.id && left > 0) { h.id = this.drawCard(); h.t = 0; left--; } });
+    ArcUI.refreshHand();
+  },
+
+  tickHand(dt) {
+    let changed = false;
+    while (this.hand.length < this.stat('Hand_Capacity')) { this.hand.push({ id: null, t: 0.3 }); changed = true; }
+    this.hand.forEach(h => {
+      if (h.id) return;
+      h.t -= dt;
+      if (h.t <= 0) { h.id = this.drawCard(); changed = true; }
+    });
+    if (changed) ArcUI.refreshHand();
+  },
+
+  /* ---------- 每一幀 ---------- */
+  update(dt) {
+    this.time += dt;
+    if (this.bt > 0) {
+      this.bt -= dt;
+      this.timeScale = 1 - this.stat('Time_Stop_Intensity');
+      if (this.bt <= 0) this.timeScale = 1;
+    }
+    const edt = dt * this.timeScale;          // 敵人與敵方子彈用的時間
+    for (let i = this.later.length - 1; i >= 0; i--) {
+      const l = this.later[i];
+      l.t -= dt;
+      if (l.t <= 0) { this.later.splice(i, 1); l.fn(); }
+    }
+    if (this.phase === 'intro') {
+      this.phaseT -= dt;
+      if (this.phaseT <= 0) this.nextStep();
+    }
+    if (this.phase !== 'dead') {
+      this.updatePlayer(dt);
+      this.tickHand(dt);
+    }
+    this.updateEnemies(edt);
+    this.updateBullets(dt, edt);
+    this.updateZones(dt);
+    this.updatePickups(dt);
+    this.updateFx(dt);
+    this.updateDecoys(dt);
+    this.updateOrbit(dt);
+    this.emit('tick', dt);
+    /* 這一波打完了 → 下一步 */
+    if (this.phase === 'fight' && this.enemies.length === 0) {
+      this.phase = 'gap';
+      this.later.push({ t: 0.8, fn: () => this.nextStep() });
+    }
+    if (this.p.gold > this.run.maxGold) this.run.maxGold = this.p.gold;
+    ArcUI.tick(dt);
+  },
+
+  updatePlayer(dt) {
+    const p = this.p;
+    p.iframe = Math.max(0, p.iframe - dt);
+    p.invuln = Math.max(0, p.invuln - dt);
+    for (let i = p.buffs.length - 1; i >= 0; i--) {
+      const b = p.buffs[i];
+      b.t -= dt;
+      if (b.tick) b.tick(dt);
+      if (b.t <= 0) { p.buffs.splice(i, 1); if (b.end) b.end(); ArcUI.refresh(); }
+    }
+    if (p.slow.t > 0) p.slow.t -= dt;
+    if (p.dash) { this.updateDash(dt); return; }
+    let dx = 0, dz = 0;
+    if (this.opt.control === 'mouse') {
+      if (p.moveTarget) {
+        dx = p.moveTarget.x - p.x; dz = p.moveTarget.z - p.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.15) { p.moveTarget = null; dx = dz = 0; }
+      }
+    } else {
+      const k = this.keys;
+      if (k.w || k.arrowup) dz -= 1;
+      if (k.s || k.arrowdown) dz += 1;
+      if (k.a || k.arrowleft) dx -= 1;
+      if (k.d || k.arrowright) dx += 1;
+    }
+    const len = Math.hypot(dx, dz);
+    p.moving = len > 0.01;
+    if (p.moving) {
+      let sp = this.stat('Move_Speed') * (1 + this.speedBuff());
+      if (p.slow.t > 0) sp *= 1 - p.slow.p;
+      const step = Math.min(sp * dt, this.opt.control === 'mouse' ? len : 99);
+      this.moveCircle(p, dx / len * step, dz / len * step);
+      p.face = this.turnTo(p.face, Math.atan2(dx, dz), dt * 14);
+      p.still = 0;
+      p.movedFor = (p.movedFor || 0) + dt;
+    } else {
+      p.still += dt;
+      p.movedFor = 0;
+      /* 滑鼠模式停著的時候面向滑鼠,這樣「朝面向施法」才有辦法瞄準 */
+      if (this.opt.control === 'mouse' && this._mouse) {
+        const g = this.groundAt(this._mouse.x, this._mouse.y);
+        if (g) p.face = this.turnTo(p.face, Math.atan2(g.x - p.x, g.z - p.z), dt * 12);
+      }
+    }
+  },
+
+  speedBuff() {
+    return this.p.buffs.reduce((a, b) => a + (b.speed || 0), 0);
+  },
+
+  turnTo(a, b, k) {
+    let d = b - a;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    return a + d * Math.min(1, k);
+  },
+
+  /* 圓形在場地裡移動:撞牆、撞柱子就沿著滑過去 */
+  moveCircle(o, dx, dz) {
+    o.x += dx; o.z += dz;
+    o.x = Math.max(-this.W + o.r, Math.min(this.W - o.r, o.x));
+    o.z = Math.max(-this.H + o.r, Math.min(this.H - o.r, o.z));
+    (this.pillars || []).forEach(pl => {
+      const ddx = o.x - pl.x, ddz = o.z - pl.z, d = Math.hypot(ddx, ddz), min = pl.r + o.r;
+      if (d < min && d > 1e-4) { o.x = pl.x + ddx / d * min; o.z = pl.z + ddz / d * min; }
+    });
+  },
+
+  blocked(x, z, r) {
+    if (Math.abs(x) > this.W - r || Math.abs(z) > this.H - r) return true;
+    return (this.pillars || []).some(pl => Math.hypot(x - pl.x, z - pl.z) < pl.r + r);
+  },
+
+  /* ---------- 衝撞 / 瞬移 ---------- */
+  dash(ang, dist, speed, o) {
+    this.p.dash = Object.assign({ ang, left: dist, speed, hit: new Set() }, o || {});
+    this.p.face = ang;
+    this.p.moveTarget = null;
+  },
+
+  updateDash(dt) {
+    const p = this.p, d = p.dash;
+    const step = Math.min(d.left, d.speed * dt);
+    const ox = p.x, oz = p.z;
+    this.moveCircle(p, Math.sin(d.ang) * step, Math.cos(d.ang) * step);
+    const moved = Math.hypot(p.x - ox, p.z - oz);
+    d.left -= step;
+    p.iframe = Math.max(p.iframe, 0.1);
+    if (d.dmg) {
+      this.enemies.forEach(e => {
+        if (e.spawn > 0 || d.hit.has(e)) return;
+        if (Math.hypot(e.x - p.x, e.z - p.z) < e.r + p.r + 0.3) {
+          d.hit.add(e);
+          this.damage(e, d.dmg, { elem: d.elem || 'phys', src: 'card', card: d.card });
+          if (d.onHit) d.onHit(e);
+          this.knock(e, d.ang, 1.2);
+        }
+      });
+    }
+    if (d.trail && (d._tt = (d._tt || 0) - dt) <= 0) { d._tt = 0.08; d.trail(p.x, p.z); }
+    if (d.left <= 0 || moved < step * 0.3) {
+      const end = d.end;
+      p.dash = null;
+      if (end) end();
+    }
+  },
+
+  /* ---------- 敵人 ---------- */
+  updateEnemies(dt) {
+    const p = this.p;
+    for (let i = this.enemies.length - 1; i >= 0; i--) {
+      const e = this.enemies[i];
+      if (!e) continue;
+      if (e.spawn > 0) {
+        e.spawn -= dt;
+        if (e.spawn <= 0) { e.mesh.visible = true; this.removeMesh(e.tele); e.tele = null; this.puff(e.x, e.z, e.def.color, e.r * 2); }
+        continue;
+      }
+      e.t += dt;
+      const st = e.st;
+      Object.keys(st).forEach(k => { if (st[k] && st[k].t > 0) st[k].t -= dt; });
+      const frozen = (st.freeze && st.freeze.t > 0) || (st.stun && st.stun.t > 0);
+      if (e.knock) {
+        this.moveCircle(e, e.knock.x * dt, e.knock.z * dt);
+        e.knock.x *= Math.pow(0.02, dt); e.knock.z *= Math.pow(0.02, dt);
+        if (Math.hypot(e.knock.x, e.knock.z) < 0.3) e.knock = null;
+      }
+      if (!frozen) {
+        if (e.boss) this.bossAI(e, dt); else this.enemyAI(e, dt);
+      }
+      if (this.enemies[i] !== e) continue;     // 自爆了,或被遺物反擊打死(Boss 死會清場)
+      /* 怪物之間互相推開,不要疊成一坨 */
+      for (let j = i - 1; j >= 0; j--) {
+        const o = this.enemies[j];
+        if (!o || o.spawn > 0) continue;
+        const dx = e.x - o.x, dz = e.z - o.z, d = Math.hypot(dx, dz), min = e.r + o.r;
+        if (d < min && d > 1e-4) {
+          const push = (min - d) / 2;
+          if (!e.boss) this.moveCircle(e, dx / d * push, dz / d * push);
+          if (!o.boss) this.moveCircle(o, -dx / d * push, -dz / d * push);
+        }
+      }
+      /* 碰到主角:接觸傷害 */
+      if (!frozen && !(st.charm && st.charm.t > 0) && e.ai !== 'none'
+          && Math.hypot(e.x - p.x, e.z - p.z) < e.r + p.r && (e.hitCd || 0) <= 0 && e.type !== 'bomber') {
+        e.hitCd = 0.9;
+        this.hurt(e.dmg * this.weak(e), { from: e });
+        if (this.enemies[i] !== e) continue;
+      }
+      if (e.hitCd > 0) e.hitCd -= dt;
+      this.poseEnemy(e, frozen);
+    }
+  },
+
+  weak(e) { return e.st.weaken && e.st.weaken.t > 0 ? 1 - e.st.weaken.p : 1; },
+  slowK(e) {
+    let k = 1;
+    if (e.st.slow && e.st.slow.t > 0) k *= 1 - e.st.slow.p;
+    return k;
+  },
+
+  /* 怪物要追誰:有分身就先追分身 */
+  targetOf(e) {
+    const d = this.decoys.find(x => x.hp > 0);
+    return d || this.p;
+  },
+
+  enemyAI(e, dt) {
+    const def = e.def, st = e.st;
+    if (st.charm && st.charm.t > 0) { e.vx = e.vz = 0; return; }    // 發呆
+    const blind = st.blind && st.blind.t > 0;
+    const tg = this.targetOf(e);
+    const dx = tg.x - e.x, dz = tg.z - e.z, d = Math.hypot(dx, dz) || 1;
+    const sp = e.speed * this.slowK(e);
+    const go = (sx, sz, k) => {
+      this.moveCircle(e, sx * sp * k * dt, sz * sp * k * dt);
+      e.face = Math.atan2(sx, sz);
+    };
+    e.cd -= dt;
+    switch (def.ai) {
+      case 'chase':
+        go(dx / d, dz / d, 1);
+        if (e.elite && e.cd <= 0 && d < 6) { e.cd = 3; this.knock(e, Math.atan2(dx, dz), -8); }
+        break;
+      case 'shoot':
+      case 'cast': {
+        const want = def.range * 0.7;
+        if (d > def.range) go(dx / d, dz / d, 1);
+        else if (d < want * 0.6) go(-dx / d, -dz / d, 0.8);
+        else go(-dz / d, dx / d, 0.35 * (e.strafe || (e.strafe = this.rand() < 0.5 ? 1 : -1)));
+        e.face = Math.atan2(dx, dz);
+        if (e.cd <= 0.45 && !e.windup && !blind && d < def.range + 2) { e.windup = true; }
+        if (e.cd <= 0 && !blind) {
+          e.windup = false;
+          e.cd = def.fire * (0.85 + this.rand() * 0.3);
+          const b = def.bullet, a0 = Math.atan2(dx, dz);
+          const n = (b.n || 1) + (e.elite ? 2 : 0), spread = b.spread || (e.elite ? 0.5 : 0);
+          for (let k = 0; k < n; k++) {
+            const a = n === 1 ? a0 : a0 - spread / 2 + spread * k / (n - 1);
+            this.enemyShot(e.x, e.z, a, b.speed, b.dmg * this.scale(this.floor).dmg * this.weak(e),
+                           def.ai === 'cast' ? 0x5ad0b0 : 0xff8866, def.ai === 'cast' ? { slow: 0.3 } : null);
+          }
+        }
+        break;
+      }
+      case 'charge':
+        if (e.charging) {
+          e.charging.t -= dt;
+          this.moveCircle(e, Math.sin(e.charging.a) * 11 * dt, Math.cos(e.charging.a) * 11 * dt);
+          if (e.charging.t <= 0) { e.charging = null; e.cd = 2.6 + this.rand(); }
+        } else if (e.winding) {
+          e.winding -= dt;
+          if (e.winding <= 0) {
+            e.winding = 0;
+            e.charging = { a: e.face, t: 0.55 };
+            this.removeMesh(e.lineMark); e.lineMark = null;
+          }
+        } else if (e.cd <= 0 && d < 7 && !blind) {
+          e.winding = 0.75;
+          e.face = Math.atan2(dx, dz);
+          e.lineMark = this.lineMark(e.x, e.z, e.face, 6.5, e.r * 1.6, 0xff5a6a, 0.75);
+        } else go(dx / d, dz / d, 1);
+        break;
+      case 'bomb':
+        if (e.fuse != null) {
+          e.fuse -= dt;
+          if (e.fuse <= 0) {
+            this.boom(e.x, e.z, 2.1, e.dmg * this.weak(e), 0xff7040);
+            e.hp = 0;
+            this.kill(e, true);
+          }
+        } else if (d < 1.3 && !blind) {
+          e.fuse = 0.6;
+          e.fuseMark = this.ringMark(e.x, e.z, 2.1, 0xff5a3a, 0.6);
+        } else go(dx / d, dz / d, 1);
+        break;
+    }
+  },
+
+  /* 怪物的爆炸:傷害主角(和分身) */
+  boom(x, z, r, dmg, color) {
+    this.puff(x, z, color, r * 1.6);
+    if (Math.hypot(this.p.x - x, this.p.z - z) < r + this.p.r) this.hurt(dmg, { from: { x, z } });
+    this.decoys.forEach(d => { if (Math.hypot(d.x - x, d.z - z) < r) d.hp -= dmg; });
+  },
+
+  /* ---------- Boss ---------- */
+  bossAI(e, dt) {
+    const p = this.targetOf(e);
+    const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) || 1;
+    const aTo = Math.atan2(dx, dz);
+    const sp = e.speed * this.slowK(e) * (e.phase === 2 ? 1.35 : 1);
+    const blind = e.st.blind && e.st.blind.t > 0;
+    const dmgK = this.weak(e);
+    e.cd -= dt * (e.phase === 2 ? 1.4 : 1);
+    /* 兩階段:血量掉到一半時變身 */
+    if (e.def.phases === 2 && e.phase === 1 && e.hp < e.maxHp * 0.5) {
+      e.phase = 2;
+      e.cd = 1.5;
+      this.bulletTime(1.2);
+      this.clearEnemyBullets(0, 0, 99);
+      ArcUI.banner(e.def.name, '第二階段 · 狂怒');
+      e.mesh.userData.enrage = true;
+      this.puff(e.x, e.z, 0xff40a0, 6);
+    }
+    if (e.act) {
+      e.act.t -= dt;
+      e.act.run(dt);
+      if (e.act.t <= 0) { const end = e.act.end; e.act = null; if (end) end(); }
+      return;
+    }
+    /* 沒在出招:慢慢靠近,保持一點距離 */
+    if (d > 4.5) { this.moveCircle(e, dx / d * sp * dt, dz / d * sp * dt); }
+    e.face = aTo;
+    if (e.cd > 0 || blind) return;
+    const S = this.scale(this.floor).dmg;
+    const shot = (a, speed, dmg, color, extra) => this.enemyShot(e.x, e.z, a, speed, dmg * S * dmgK, color, extra);
+    const ring = (n, speed, dmg, color, off) => { for (let i = 0; i < n; i++) shot((off || 0) + i / n * Math.PI * 2, speed, dmg, color); };
+    const type = e.type, k = e.step++ % 3;
+    if (type === 'knight') {
+      if (k === 0) {                         // 預告一條線,然後衝過去
+        const a = aTo;
+        const mark = this.lineMark(e.x, e.z, a, 10, 1.6, 0xff5a6a, 0.8);
+        e.act = { t: 0.8, run: () => {}, end: () => {
+          this.removeMesh(mark);
+          e.act = { t: 0.5, run: dt2 => {
+            this.moveCircle(e, Math.sin(a) * 17 * dt2, Math.cos(a) * 17 * dt2);
+            if (Math.hypot(this.p.x - e.x, this.p.z - e.z) < e.r + this.p.r + 0.2) this.hurt(e.dmg * dmgK, { from: e });
+          } };
+        } };
+        e.cd = 1.6;
+      } else if (k === 1) { ring(14, 5.5, 9, 0xb090ff); e.cd = 1.8; }
+      else {
+        let n = 0;
+        e.act = { t: 1.2, run: dt2 => {
+          if ((e._fan = (e._fan || 0) - dt2) > 0) return;
+          e._fan = 0.4; n++;
+          for (let i = -3; i <= 3; i++) shot(aTo + i * 0.16 + (n % 2) * 0.08, 7, 8, 0xd0a0ff);
+        } };
+        e.cd = 2;
+      }
+    } else if (type === 'treant') {
+      if (k === 0) {                         // 叫小怪
+        for (let i = 0; i < 3; i++) this.spawnAt(this.edgeSpot(), 'wisp', { delay: 0.3 + i * 0.2 });
+        e.cd = 2.5;
+      } else if (k === 1) {                  // 螺旋彈幕
+        let a = 0;
+        e.act = { t: 3, run: dt2 => {
+          if ((e._sp = (e._sp || 0) - dt2) > 0) return;
+          e._sp = 0.12; a += 0.42;
+          shot(a, 4.5, 8, 0x9be070); shot(a + Math.PI, 4.5, 8, 0x9be070);
+        } };
+        e.cd = 1.5;
+      } else {                               // 樹根:主角腳下預告,然後竄出
+        for (let i = 0; i < 4; i++) {
+          const x = this.p.x + (this.rand() * 2 - 1) * 2.2, z = this.p.z + (this.rand() * 2 - 1) * 2.2;
+          const m = this.ringMark(x, z, 1.3, 0xff5a6a, 1.0);
+          this.later.push({ t: 1.0, fn: () => {
+            this.removeMesh(m);
+            this.spikeFx(x, z, 0x6a8a3a);
+            if (Math.hypot(this.p.x - x, this.p.z - z) < 1.3 + this.p.r) this.hurt(e.dmg * 1.1 * dmgK, { from: { x, z } });
+          } });
+        }
+        e.cd = 2.2;
+      }
+    } else if (type === 'warden') {
+      const P2 = e.phase === 2;
+      if (k === 0) {
+        let a = 0;
+        e.act = { t: P2 ? 3.5 : 2.8, run: dt2 => {
+          if ((e._sp = (e._sp || 0) - dt2) > 0) return;
+          e._sp = P2 ? 0.09 : 0.13; a += P2 ? 0.33 : 0.27;
+          const arms = P2 ? 4 : 3;
+          for (let i = 0; i < arms; i++) shot(a + i / arms * Math.PI * 2, 4.8, 8, P2 ? 0xff60b0 : 0xc080ff);
+        } };
+        e.cd = 1.4;
+      } else if (k === 1) {
+        if (P2) {                            // 旋轉雷射:先畫預告線,再掃過去
+          const a0 = aTo - 1.2;
+          const marks = [0, Math.PI].map(o => this.lineMark(e.x, e.z, a0 + o, 18, 0.9, 0xff5a6a, 0.9));
+          e.act = { t: 0.9, run: () => {}, end: () => {
+            marks.forEach(m => this.removeMesh(m));
+            let a = a0;
+            const beams = [0, Math.PI].map(o => this.beamMesh(e.x, e.z, a + o));
+            e.act = { t: 2.2, run: dt2 => {
+              a += dt2 * 1.15;
+              beams.forEach((b, i) => { b.rotation.y = a + i * Math.PI; b.position.set(e.x, 0.6, e.z); });
+              [a, a + Math.PI].forEach(ba => {
+                const px = this.p.x - e.x, pz = this.p.z - e.z;
+                const along = px * Math.sin(ba) + pz * Math.cos(ba);
+                const across = Math.abs(px * Math.cos(ba) - pz * Math.sin(ba));
+                if (along > 0 && across < 0.55 + this.p.r) this.hurt(e.dmg * 0.9 * dmgK, { from: e });
+              });
+            }, end: () => beams.forEach(b => this.removeMesh(b)) };
+          } };
+          e.cd = 1.2;
+        } else {
+          for (let i = 0; i < 4; i++) this.spawnAt(this.edgeSpot(), this.pick(['wisp', 'archer', 'bomber']), { delay: 0.3 + i * 0.2 });
+          e.cd = 2.6;
+        }
+      } else {
+        ring(P2 ? 22 : 16, 5, 9, P2 ? 0xff60b0 : 0xc080ff);
+        this.later.push({ t: 0.45, fn: () => { if (e.hp > 0) ring(P2 ? 22 : 16, 4, 9, 0xffb0e0, Math.PI / (P2 ? 22 : 16)); } });
+        e.cd = 1.8;
+      }
+    }
+  },
+
+  knock(e, ang, power) {
+    if (e.boss) return;
+    e.knock = { x: Math.sin(ang) * power * 6, z: Math.cos(ang) * power * 6 };
+  },
+
+  /* 異常狀態。控場時間吃 CC_Duration_Multiplier;Boss 免疫硬控,改成減速 */
+  status(e, kind, dur, p) {
+    const hard = kind === 'freeze' || kind === 'stun' || kind === 'charm';
+    if (e.boss && hard) { kind = 'slow'; p = 0.35; dur *= 0.6; }
+    const t = dur * (hard || kind === 'slow' ? this.stat('CC_Duration_Multiplier') : 1);
+    const cur = e.st[kind];
+    if (!cur || cur.t < t || (p || 0) > (cur.p || 0)) e.st[kind] = { t, p: p || 0 };
+    if (kind === 'freeze') e.windup = false;
+  },
+
+  /* ---------- 傷害 ---------- */
+  damage(e, amt, o) {
+    if (!e || e.hp <= 0 || e.spawn > 0) return 0;
+    o = o || {};
+    let v = amt;
+    if (o.elem !== 'true') {
+      v *= this.stat('Base_Attack_Multiplier') + (this.opt.school === 'rune' ? this.goldPower() : 0)
+         + this.p.buffs.reduce((a, b) => a + (b.atk || 0), 0) + this.p.extraAtk;
+    }
+    let crit = !!o.crit;
+    if (!crit && !o.noCrit && o.elem !== 'true') {
+      if (this._maskCrit && o.src === 'card') { crit = true; this._maskCrit = false; }
+      else crit = this.rand() < this.stat('Crit_Rate');
+    }
+    if (crit) v *= this.stat('Crit_Damage');
+    if (e.st.vuln && e.st.vuln.t > 0) v *= 1 + e.st.vuln.p;
+    if (o.elem === 'phys' && e.armor) v = Math.max(1, v - e.armor);
+    v = Math.max(1, Math.round(v));
+    e.hp -= v;
+    e.flash = 0.12;
+    ArcUI.dmgNum(e.x, e.z, v, crit, o.elem);
+    const info = { amt: v, crit, elem: o.elem, src: o.src || 'card', card: o.card };
+    if (info.src === 'card') {
+      this.p.energy = Math.min(this.stat('Energy_Max'), this.p.energy + ARC_ENERGY.hit);
+    }
+    this.emit('onHit', e, info);
+    if (e.boss) ArcUI.bossBar(e);
+    if (e.hp <= 0) this.kill(e);
+    return v;
+  },
+
+  kill(e, silent) {
+    const i = this.enemies.indexOf(e);
+    if (i < 0) return;
+    this.enemies.splice(i, 1);
+    this.removeMesh(e);
+    this.removeMesh(e.tele); this.removeMesh(e.lineMark); this.removeMesh(e.fuseMark);
+    this.puff(e.x, e.z, e.def.color, e.r * 2.4);
+    if (silent && e.type === 'bomber') { /* 自爆的不掉錢 */ } else {
+      this.run.kills++;
+      this.p.energy = Math.min(this.stat('Energy_Max'), this.p.energy + ARC_ENERGY.kill);
+      const gold = (e.def.gold || 1) * (e.elite ? 4 : 1);
+      this.dropGold(e.x, e.z, gold);
+      if (this.rand() < (e.elite ? 0.5 : 0.04)) this.dropHeart(e.x, e.z);
+      this.emit('onKill', e);
+    }
+    if (e.boss) {
+      this.run.bosses++;
+      if (e.type === 'warden') this.run.gate10++;
+      this.clearEnemyBullets(0, 0, 99);
+      /* Boss 倒下:小怪一起散掉,不然要追著最後一隻跑 */
+      this.enemies.slice().forEach(o => { o.hp = 0; this.kill(o, true); });
+      this.bulletTime(1.0);
+    }
+    /* 戰場號角:剩 3 隻以下 */
+    if (!this.hornUsed && this.phase === 'fight' && this.enemies.length > 0 && this.enemies.length <= 3) {
+      this.emit('onFew');
+    }
+  },
+
+  hurt(amt, o) {
+    const p = this.p;
+    if (this.phase === 'dead' || this.phase === 'clear' || this.phase === 'reward' || this.phase === 'node') return;
+    if (p.invuln > 0 || p.iframe > 0) return;
+    o = o || {};
+    if (o.bullet && p.blockers > 0) { p.blockers--; this.puff(p.x, p.z, 0xffe080, 1.2); ArcUI.refresh(); return; }
+    let v = amt;
+    if (this.zones.some(z => z.ward && Math.hypot(z.x - p.x, z.z - p.z) < z.r)) v *= 0.8;
+    if (this.p.buffs.some(b => b.id === 'sunShield')) {
+      p.buffs = p.buffs.filter(b => b.id !== 'sunShield');
+      this.puff(p.x, p.z, 0xffd060, 1.6);
+      ArcUI.refresh();
+      return;
+    }
+    if (o.elem && o.elem !== 'phys') v *= 1 - Math.min(0.75, this.stat('Elemental_Resistance'));
+    else v = Math.max(1, v - this.stat('Armor'));
+    v = Math.round(v);
+    this.floorHurt = true;
+    if (p.shield > 0) {
+      const s = Math.min(p.shield, v);
+      p.shield -= s; v -= s;
+      if (p.shield <= 0) this.emit('onShieldBreak');
+    }
+    p.hp -= v;
+    p.iframe = 0.45;
+    ArcUI.hurtFlash();
+    this.emit('onHurt', amt, o.from);
+    if (p.hp <= 0) {
+      this.emit('onLethal');
+      if (p.hp <= 0) this.die();
+    }
+    ArcUI.refresh();
+  },
+
+  heal(n) {
+    const p = this.p, max = this.stat('Max_HP');
+    const over = Math.max(0, p.hp + n - max);
+    p.hp = Math.min(max, p.hp + n);
+    this.puff(p.x, p.z, 0x80ff9a, 1.2);
+    ArcUI.refresh();
+    return over;
+  },
+
+  addShield(n) { this.p.shield += n; ArcUI.refresh(); },
+
+  buff(id, dur, o) {
+    this.p.buffs = this.p.buffs.filter(b => b.id !== id);
+    this.p.buffs.push(Object.assign({ id, t: dur, max: dur }, o));
+    ArcUI.refresh();
+  },
+
+  bulletTime(dur) {
+    this.bt = Math.max(this.bt, dur);
+    ArcUI.bulletTime(dur);
+  },
+
+  die() {
+    this.phase = 'dead';
+    this.p.hp = 0;
+    this.puff(this.p.x, this.p.z, 0x9be8ff, 3);
+    this.pHolder.visible = false;
+    this.later.push({ t: 1.4, fn: () => this.finish(false) });
+  },
+
+  /* 一局結束(死掉或自己離開) */
+  finish(quit) {
+    if (this._finished) return;
+    this._finished = true;
+    const r = this.run;
+    r.floor = this.floor;
+    r.score = (this.floor - 1) * 100 + r.kills * 5 + r.bosses * 300 + this.p.gold;
+    r.secs = Math.round((Date.now() - r.t0) / 1000);
+    r.quit = !!quit;
+    const res = ArcMeta.settle(r, this.opt.guardian);
+    ArcUI.result(r, res);
+  },
+
+  /* ---------- 子彈 ---------- */
+  /* 主角的子彈。o:{ x,z,ang,speed,dmg,elem,r,life,pierce,color,homing,onHit,size,card,src,ignoreWalls } */
+  shoot(o) {
+    const S = this.shared();
+    const b = Object.assign({ x: this.p.x, z: this.p.z, speed: 12, r: 0.3, life: 1.6, pierce: 0, elem: 'phys',
+                              color: 0xffffff, size: 0.8, src: 'card', hit: new Set() }, o);
+    b.vx = Math.sin(b.ang) * b.speed; b.vz = Math.cos(b.ang) * b.speed;
+    const g = new THREE.Group();
+    const glow = new THREE.Sprite(this.glowMat(b.color, 0.95));
+    glow.scale.setScalar(b.size * 1.6);
+    g.add(glow);
+    const core = new THREE.Mesh(S.lowSphere, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    core.scale.setScalar(b.size * 0.22);
+    g.add(core);
+    if (b.glyph) {
+      const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glyphTex(b.glyph), transparent: true, depthWrite: false }));
+      gs.scale.setScalar(b.size * 1.1);
+      g.add(gs);
+    }
+    g.position.set(b.x, 0.8, b.z);
+    this.scene.add(g);
+    b.mesh = g;
+    this.bullets.push(b);
+    return b;
+  },
+
+  glyphTex(ch) {
+    this._glyphs = this._glyphs || {};
+    if (this._glyphs[ch]) return this._glyphs[ch];
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.font = 'bold 44px serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#fff';
+    g.fillText(ch, 32, 34);
+    const t = new THREE.CanvasTexture(c);
+    this._glyphs[ch] = t;
+    return t;
+  },
+
+  enemyShot(x, z, ang, speed, dmg, color, extra) {
+    const S = this.shared();
+    const b = Object.assign({ x, z, vx: Math.sin(ang) * speed, vz: Math.cos(ang) * speed, dmg, r: 0.22, life: 6 }, extra || {});
+    const g = new THREE.Group();
+    const glow = new THREE.Sprite(this.glowMat(color, 1));
+    glow.scale.setScalar(0.9);
+    g.add(glow);
+    const core = new THREE.Mesh(S.lowSphere, this._ebCore || (this._ebCore = Object.assign(new THREE.MeshBasicMaterial({ color: 0xffffff }), { userData: { shared: true } })));
+    core.scale.setScalar(0.16);
+    g.add(core);
+    g.position.set(x, 0.7, z);
+    this.scene.add(g);
+    b.mesh = g;
+    this.ebullets.push(b);
+    return b;
+  },
+
+  updateBullets(dt, edt) {
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      const b = this.bullets[i];
+      b.life -= dt;
+      if (b.homing) {
+        const t = (b.homing.hp > 0 && b.homing) || this.nearest(b.x, b.z, 12, e => !b.hit.has(e));
+        if (t) {
+          const want = Math.atan2(t.x - b.x, t.z - b.z);
+          b.ang = this.turnTo(b.ang, want, dt * (b.turn || 7));
+          b.vx = Math.sin(b.ang) * b.speed; b.vz = Math.cos(b.ang) * b.speed;
+        }
+      }
+      b.x += b.vx * dt; b.z += b.vz * dt;
+      let dead = b.life <= 0 || (!b.ignoreWalls && this.blocked(b.x, b.z, 0.05));
+      if (!dead) {
+        for (const e of this.enemies) {
+          if (e.spawn > 0 || b.hit.has(e)) continue;
+          if (Math.hypot(e.x - b.x, e.z - b.z) < e.r + b.r) {
+            b.hit.add(e);
+            this.damage(e, b.dmg, { elem: b.elem, src: b.src, card: b.card, crit: b.crit });
+            if (b.onHit) b.onHit(e, b);
+            if (b.pierce-- <= 0) { dead = true; break; }
+          }
+        }
+      }
+      if (dead) {
+        if (b.onEnd) b.onEnd(b);
+        this.removeMesh(b);
+        this.bullets.splice(i, 1);
+      } else {
+        b.mesh.position.set(b.x, 0.8, b.z);
+        b.mesh.rotation.y += dt * 4;
+      }
+    }
+    const p = this.p;
+    for (let i = this.ebullets.length - 1; i >= 0; i--) {
+      const b = this.ebullets[i];
+      b.life -= edt;
+      b.x += b.vx * edt; b.z += b.vz * edt;
+      let dead = b.life <= 0 || this.blocked(b.x, b.z, 0.05);
+      if (!dead) {
+        /* 環繞的鱗片、鏡片、符片會擋子彈 */
+        for (const o of this.orbit) {
+          if (o.blocks && !o.dead && Math.hypot(o.x - b.x, o.z - b.z) < 0.55) { dead = true; if (o.onBlock) o.onBlock(b); if (!o.keep) o.dead = true; break; }
+        }
+      }
+      if (!dead) {
+        const dd = this.decoys.find(d => d.hp > 0 && Math.hypot(d.x - b.x, d.z - b.z) < 0.6);
+        if (dd) { dd.hp -= b.dmg; dead = true; }
+      }
+      if (!dead && Math.hypot(p.x - b.x, p.z - b.z) < p.r + b.r && this.phase !== 'dead') {
+        if (this.emitBlock(b)) dead = true;
+        else if (p.iframe <= 0 && p.invuln <= 0) {
+          this.hurt(b.dmg, { bullet: true, elem: b.slow ? 'ice' : 'dark', from: b });
+          if (b.slow) { p.slow = { p: b.slow, t: 1.5 }; }
+          dead = true;
+        }
+      }
+      if (dead) { this.removeMesh(b); this.ebullets.splice(i, 1); }
+      else b.mesh.position.set(b.x, 0.7, b.z);
+    }
+  },
+
+  /* 遺物攔子彈(捕夢網、符片) */
+  emitBlock(b) {
+    for (const R of this.relics) {
+      const h = ArcRelicFx[R.def.id];
+      if (h && h.onBullet && h.onBullet(this, R, b)) return true;
+    }
+    return false;
+  },
+
+  clearEnemyBullets(x, z, r) {
+    for (let i = this.ebullets.length - 1; i >= 0; i--) {
+      const b = this.ebullets[i];
+      if (Math.hypot(b.x - x, b.z - z) < r) { this.removeMesh(b); this.ebullets.splice(i, 1); }
+    }
+  },
+
+  /* ---------- 範圍與地形 ---------- */
+  aoe(x, z, r, dmg, o) {
+    o = o || {};
+    const hit = [];
+    this.enemies.slice().forEach(e => {
+      if (e.spawn > 0) return;
+      if (Math.hypot(e.x - x, e.z - z) < r + e.r) {
+        hit.push(e);
+        this.damage(e, dmg, { elem: o.elem || 'phys', src: o.src || 'card', card: o.card, crit: o.crit });
+        if (o.onHit && e.hp > 0) o.onHit(e);
+      }
+    });
+    if (o.color != null) this.shock(x, z, r, o.color);
+    return hit;
+  },
+
+  /* 地形:每 tick 秒對範圍內的怪物做一次事 */
+  zone(o) {
+    const S = this.shared();
+    const z = Object.assign({ tick: 0.5, tt: 0, life: 3, r: 2, color: 0xffffff }, o);
+    z.life *= this.stat('Terrain_Duration_Multiplier');
+    z.max = z.life;
+    const m = new THREE.Mesh(S.plane, new THREE.MeshBasicMaterial({ map: S.ringTex, color: z.color, transparent: true,
+      opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+    m.rotation.x = -Math.PI / 2;
+    m.scale.setScalar(z.r * 2);
+    m.position.set(z.x, 0.05, z.z);
+    this.scene.add(m);
+    z.mesh = m;
+    if (z.deco) z.deco(z);
+    this.zones.push(z);
+    return z;
+  },
+
+  updateZones(dt) {
+    for (let i = this.zones.length - 1; i >= 0; i--) {
+      const z = this.zones[i];
+      z.life -= dt;
+      if (z.follow) { z.x = this.p.x; z.z = this.p.z; z.mesh.position.set(z.x, 0.05, z.z); }
+      z.tt -= dt;
+      if (z.tt <= 0) {
+        z.tt = z.tick;
+        if (z.onEnemy) this.enemies.slice().forEach(e => {
+          if (e.spawn <= 0 && e.hp > 0 && Math.hypot(e.x - z.x, e.z - z.z) < z.r + e.r * 0.5) z.onEnemy(e, z);
+        });
+        if (z.onTick) z.onTick(z);
+      }
+      if (z.spin) z.mesh.rotation.z += dt * z.spin;
+      z.mesh.material.opacity = 0.85 * Math.min(1, z.life / 0.4) * (0.85 + Math.sin(this.time * 6) * 0.15);
+      if (z.anim) z.anim(z, dt);
+      if (z.life <= 0) {
+        if (z.end) z.end(z);
+        this.removeMesh(z);
+        (z.extra || []).forEach(m => this.removeMesh(m));
+        this.zones.splice(i, 1);
+      }
+    }
+  },
+
+  /* ---------- 掉落物 ---------- */
+  dropGold(x, z, n) {
+    let k = n;
+    if (this.zones.some(zz => zz.wealth)) k *= 2;
+    this.emit('onGoldDrop', { n: k, add: m => { k += m; } });
+    for (let i = 0; i < k; i++) this.pickup(x, z, 'gold', 1);
+  },
+
+  dropHeart(x, z) { this.pickup(x, z, 'heart', 8); },
+
+  pickup(x, z, kind, val) {
+    const S = this.shared();
+    const g = new THREE.Group();
+    const color = kind === 'gold' ? 0xffd060 : 0xff6a8a;
+    const glow = new THREE.Sprite(this.glowMat(color, 0.8));
+    glow.scale.setScalar(kind === 'gold' ? 0.6 : 0.9);
+    g.add(glow);
+    const mesh = kind === 'gold'
+      ? new THREE.Mesh(S.cyl, this._goldMat || (this._goldMat = Object.assign(new THREE.MeshStandardMaterial({ color: 0xffc940, metalness: 0.7, roughness: 0.3, emissive: 0x553300 }), { userData: { shared: true } })))
+      : new THREE.Mesh(S.lowSphere, new THREE.MeshStandardMaterial({ color: 0xff6a8a, emissive: 0x802030 }));
+    if (kind === 'gold') { mesh.scale.set(0.16, 0.04, 0.16); mesh.rotation.x = Math.PI / 2; }
+    else mesh.scale.setScalar(0.2);
+    g.add(mesh);
+    const a = this.rand() * Math.PI * 2, s = 1 + this.rand() * 2.5;
+    const pk = { x, z, kind, val, vx: Math.sin(a) * s, vz: Math.cos(a) * s, y: 0.4, vy: 3, mesh: g, age: 0 };
+    g.position.set(x, 0.4, z);
+    this.scene.add(g);
+    this.pickups.push(pk);
+  },
+
+  updatePickups(dt) {
+    const p = this.p;
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const k = this.pickups[i];
+      k.age += dt;
+      if (k.vy !== 0 || k.y > 0.3) {
+        k.vy -= 14 * dt; k.y += k.vy * dt;
+        if (k.y <= 0.3) { k.y = 0.3; k.vy = 0; }
+        k.x += k.vx * dt; k.z += k.vz * dt;
+        k.vx *= 0.92; k.vz *= 0.92;
+        k.x = Math.max(-this.W + 0.3, Math.min(this.W - 0.3, k.x));
+        k.z = Math.max(-this.H + 0.3, Math.min(this.H - 0.3, k.z));
+      }
+      const d = Math.hypot(p.x - k.x, p.z - k.z);
+      if ((k.magnet || d < 2.4) && k.age > 0.35) {
+        const sp = (k.magnet ? 14 : 9) * dt;
+        k.x += (p.x - k.x) / (d || 1) * Math.min(d, sp);
+        k.z += (p.z - k.z) / (d || 1) * Math.min(d, sp);
+      }
+      if (d < 0.6 && k.age > 0.35) {
+        if (k.kind === 'gold') { p.gold += k.val; this.emit('onGold'); }
+        else this.heal(k.val);
+        this.removeMesh(k);
+        this.pickups.splice(i, 1);
+        continue;
+      }
+      k.mesh.position.set(k.x, k.y + Math.sin(this.time * 4 + i) * 0.05, k.z);
+      k.mesh.children[1].rotation.z += dt * 5;
+    }
+  },
+
+  /* ---------- 分身(Mannaz) ---------- */
+  decoy(hp, dur) {
+    const a = this.p.face;
+    const x = this.p.x + Math.sin(a) * 1.5, z = this.p.z + Math.cos(a) * 1.5;
+    const g = new THREE.Group();
+    const s = new THREE.Sprite(this.glowMat(0x9be8ff, 0.9));
+    s.scale.setScalar(1.6);
+    s.position.y = 0.7;
+    g.add(s);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.55, 24),
+      new THREE.MeshBasicMaterial({ color: 0x9be8ff, transparent: true, opacity: 0.8, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    g.add(ring);
+    g.position.set(x, 0, z);
+    this.scene.add(g);
+    this.decoys.push({ x, z, r: 0.5, hp, t: dur, mesh: g });
+  },
+
+  updateDecoys(dt) {
+    for (let i = this.decoys.length - 1; i >= 0; i--) {
+      const d = this.decoys[i];
+      d.t -= dt;
+      this.enemies.forEach(e => {
+        if (e.spawn <= 0 && Math.hypot(e.x - d.x, e.z - d.z) < e.r + d.r && (e.dHit = (e.dHit || 0) - dt) <= 0) {
+          e.dHit = 0.6; d.hp -= e.dmg;
+        }
+      });
+      d.mesh.children[0].material.opacity = 0.5 + Math.sin(this.time * 10) * 0.3;
+      if (d.t <= 0 || d.hp <= 0) { this.puff(d.x, d.z, 0x9be8ff, 1.5); this.removeMesh(d); this.decoys.splice(i, 1); }
+    }
+  },
+
+  /* ---------- 環繞主角的東西(鱗片、鏡片、符片、護盾泡泡) ----------
+     o:{ life, rad, speed, blocks, dmg, onBlock, color, size } */
+  orbitAdd(o) {
+    const s = new THREE.Sprite(this.glowMat(o.color || 0xffffff, 0.95));
+    s.scale.setScalar(o.size || 0.7);
+    this.scene.add(s);
+    const it = Object.assign({ ang: this.rand() * Math.PI * 2, rad: 1.2, speed: 3, life: 5, x: this.p.x, z: this.p.z,
+                               hitT: new Map(), mesh: s }, o);
+    this.orbit.push(it);
+    /* 同一批平均分布在圓上 */
+    const same = this.orbit.filter(x => x.group && x.group === it.group);
+    same.forEach((x, i) => { x.ang = (same[0].ang || 0) + i / same.length * Math.PI * 2; });
+    return it;
+  },
+
+  updateOrbit(dt) {
+    for (let i = this.orbit.length - 1; i >= 0; i--) {
+      const o = this.orbit[i];
+      o.life -= dt;
+      o.ang += o.speed * dt;
+      o.x = this.p.x + Math.sin(o.ang) * o.rad;
+      o.z = this.p.z + Math.cos(o.ang) * o.rad;
+      o.mesh.position.set(o.x, 0.8, o.z);
+      if (o.dmg) {
+        this.enemies.forEach(e => {
+          if (e.spawn > 0 || Math.hypot(e.x - o.x, e.z - o.z) > e.r + 0.4) return;
+          const last = o.hitT.get(e) || -9;
+          if (this.time - last < 0.5) return;
+          o.hitT.set(e, this.time);
+          this.damage(e, o.dmg, { elem: o.elem || 'phys', src: 'relic' });
+        });
+      }
+      if (o.life <= 0 || o.dead) { this.removeMesh(o); this.orbit.splice(i, 1); }
+    }
+  },
+
+  /* ---------- 找目標 ---------- */
+  nearest(x, z, maxR, filter) {
+    let best = null, bd = maxR == null ? 1e9 : maxR;
+    this.enemies.forEach(e => {
+      if (e.spawn > 0 || e.hp <= 0 || (filter && !filter(e))) return;
+      const d = Math.hypot(e.x - x, e.z - z);
+      if (d < bd) { bd = d; best = e; }
+    });
+    return best;
+  },
+
+  /* 正前方扇形裡最近的一隻;沒有就找最近的 */
+  inCone(ang, range, width) {
+    let best = null, bd = range;
+    this.enemies.forEach(e => {
+      if (e.spawn > 0) return;
+      const dx = e.x - this.p.x, dz = e.z - this.p.z, d = Math.hypot(dx, dz);
+      let da = Math.atan2(dx, dz) - ang;
+      da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
+      if (d < bd && da < (width || 0.7)) { bd = d; best = e; }
+    });
+    return best || this.nearest(this.p.x, this.p.z, range);
+  },
+
+  /* ---------- 視覺效果(不影響遊戲) ---------- */
+  removeMesh(o) {
+    const m = o && (o.mesh || (o.isObject3D ? o : null));
+    if (!m) return;
+    if (m.parent) m.parent.remove(m);
+    m.traverse(c => {
+      if (c.material && !c.material.userData.shared) [].concat(c.material).forEach(mt => mt.dispose());
+      if (c.geometry && !c.geometry.userData.shared) c.geometry.dispose();
+    });
+  },
+
+  addFx(mesh, life, update) {
+    this.fxLayer.add(mesh);
+    this.fx.push({ mesh, life, max: life, update });
+  },
+
+  updateFx(dt) {
+    for (let i = this.fx.length - 1; i >= 0; i--) {
+      const f = this.fx[i];
+      f.life -= dt;
+      if (f.update) f.update(f, 1 - f.life / f.max, dt);
+      if (f.life <= 0) { this.removeMesh(f.mesh); this.fx.splice(i, 1); }
+    }
+  },
+
+  /* 爆開的一團光 */
+  puff(x, z, color, size) {
+    const s = new THREE.Sprite(this.glowMat(color, 1));
+    s.position.set(x, 0.7, z);
+    this.addFx(s, 0.4, (f, k) => { s.scale.setScalar(size * (0.4 + k)); s.material.opacity = 1 - k; });
+  },
+
+  /* 地上擴散的一圈 */
+  shock(x, z, r, color) {
+    const S = this.shared();
+    const m = new THREE.Mesh(S.plane, new THREE.MeshBasicMaterial({ map: S.ringTex, color, transparent: true,
+      depthWrite: false, blending: THREE.AdditiveBlending }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.08, z);
+    this.addFx(m, 0.45, (f, k) => { m.scale.setScalar(r * 2 * (0.3 + 0.7 * k)); m.material.opacity = 1 - k; });
+  },
+
+  /* 預告圈:紅圈會在 dur 秒內填滿 */
+  ringMark(x, z, r, color, dur) {
+    const g = new THREE.Group();
+    const edge = new THREE.Mesh(new THREE.RingGeometry(r * 0.92, r, 40),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false }));
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(r, 40),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, depthWrite: false }));
+    [edge, fill].forEach(m => { m.rotation.x = -Math.PI / 2; g.add(m); });
+    edge.position.y = 0.06; fill.position.y = 0.05;
+    g.position.set(x, 0, z);
+    this.fxLayer.add(g);
+    this.fx.push({ mesh: g, life: dur, max: dur, update: (f, k) => { fill.scale.setScalar(Math.max(0.01, k)); } });
+    return g;
+  },
+
+  /* 預告線:衝撞、雷射 */
+  lineMark(x, z, ang, len, w, color, dur) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.geometry.translate(0, len / 2, 0);
+    const g = new THREE.Group();
+    g.add(m);
+    g.position.set(x, 0.06, z);
+    g.rotation.y = ang;
+    m.rotation.z = Math.PI;
+    this.fxLayer.add(g);
+    this.fx.push({ mesh: g, life: dur, max: dur, update: (f, k) => { m.material.opacity = 0.2 + 0.35 * k; } });
+    return g;
+  },
+
+  beamMesh(x, z, ang) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 20),
+      new THREE.MeshBasicMaterial({ color: 0xff70c0, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.geometry.translate(0, 0, 10);
+    m.position.set(x, 0.6, z);
+    m.rotation.y = ang;
+    this.scene.add(m);
+    return m;
+  },
+
+  /* 閃電:兩點之間一條折線 */
+  bolt(x1, z1, x2, z2, color) {
+    const pts = [];
+    const n = 7;
+    for (let i = 0; i <= n; i++) {
+      const k = i / n;
+      const j = i === 0 || i === n ? 0 : (this.rand() - 0.5) * 0.7;
+      pts.push(new THREE.Vector3(x1 + (x2 - x1) * k + j, 0.9 + (this.rand() - 0.5) * 0.3, z1 + (z2 - z1) * k + j));
+    }
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color, transparent: true }));
+    this.addFx(line, 0.22, (f, k) => { line.material.opacity = 1 - k; });
+    this.puff(x2, z2, color, 1.1);
+  },
+
+  /* 地刺 */
+  spikeFx(x, z, color) {
+    const S = this.shared();
+    const g = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color, flatShading: true, emissive: color, emissiveIntensity: 0.25 });
+    for (let i = 0; i < 4; i++) {
+      const c = new THREE.Mesh(S.cone, mat);
+      c.scale.set(0.18, 0.9 + this.rand() * 0.5, 0.18);
+      c.position.set((this.rand() - 0.5) * 0.7, 0, (this.rand() - 0.5) * 0.7);
+      c.rotation.set((this.rand() - 0.5) * 0.4, 0, (this.rand() - 0.5) * 0.4);
+      g.add(c);
+    }
+    g.position.set(x, 0, z);
+    this.addFx(g, 0.6, (f, k) => {
+      const up = k < 0.2 ? k / 0.2 : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
+      g.children.forEach(c => { c.position.y = c.scale.y * 0.5 * up - 0.1; });
+    });
+  },
+
+  /* 斬擊:一道弧光 */
+  arcFx(x, z, ang, r, color, wide) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(r * 0.55, r, 32, 1, -(wide || 1.2) / 2, wide || 1.2),
+      new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    m.rotation.x = -Math.PI / 2;
+    const g = new THREE.Group();
+    g.add(m);
+    g.position.set(x, 0.5, z);
+    g.rotation.y = ang - Math.PI / 2;
+    m.rotation.z = 0;
+    this.addFx(g, 0.3, (f, k) => { m.material.opacity = 1 - k; g.scale.setScalar(0.8 + 0.3 * k); });
+  },
+
+  /* ---------- 怪物的長相 ---------- */
+  buildEnemyMesh(e) {
+    const T = THREE, S = this.shared(), def = e.def;
+    const g = new T.Group();
+    const body = new T.Group();
+    g.add(body);
+    const mat = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.55, flatShading: true }, o || {}));
+    const add = (geo, m, sx, sy, sz, x, y, z) => {
+      const o = new T.Mesh(geo, m);
+      o.scale.set(sx, sy, sz); o.position.set(x, y, z);
+      o.castShadow = true;
+      body.add(o);
+      return o;
+    };
+    const eyeMat = new T.MeshBasicMaterial({ color: e.elite ? 0xffd060 : 0xff3a5a });
+    const c = def.color;
+    switch (def.shape) {
+      case 'wisp': {
+        add(S.lowSphere, mat(c, { emissive: c, emissiveIntensity: 0.35, transparent: true, opacity: 0.9 }), 0.42, 0.5, 0.42, 0, 0.75, 0);
+        add(S.cone, mat(c, { emissive: c, emissiveIntensity: 0.3, transparent: true, opacity: 0.7 }), 0.3, 0.6, 0.3, 0, 0.3, 0).rotation.x = Math.PI;
+        add(S.sphere, eyeMat, 0.07, 0.09, 0.07, -0.14, 0.85, 0.36);
+        add(S.sphere, eyeMat, 0.07, 0.09, 0.07, 0.14, 0.85, 0.36);
+        break;
+      }
+      case 'archer': {
+        const bone = mat(c);
+        add(S.cyl, bone, 0.18, 0.55, 0.14, 0, 0.6, 0);
+        add(S.lowSphere, bone, 0.24, 0.26, 0.24, 0, 1.08, 0);
+        add(S.sphere, eyeMat, 0.05, 0.05, 0.05, -0.08, 1.1, 0.2);
+        add(S.sphere, eyeMat, 0.05, 0.05, 0.05, 0.08, 1.1, 0.2);
+        const bow = add(S.torus, mat(0x6a4a2a), 0.4, 0.4, 0.4, 0.32, 0.75, 0.15);
+        bow.rotation.y = Math.PI / 2;
+        add(S.box, mat(0x3a2a3a), 0.5, 0.35, 0.3, 0, 0.25, 0);
+        break;
+      }
+      case 'brute': {
+        add(S.lowSphere, mat(c), 0.75, 0.5, 0.9, 0, 0.5, 0);
+        const sp = mat(0xd8c8a0);
+        for (let i = 0; i < 5; i++) add(S.cone, sp, 0.12, 0.35, 0.12, (i - 2) * 0.22, 0.98, (i % 2) * 0.2 - 0.1);
+        add(S.sphere, eyeMat, 0.08, 0.08, 0.08, -0.22, 0.55, 0.82);
+        add(S.sphere, eyeMat, 0.08, 0.08, 0.08, 0.22, 0.55, 0.82);
+        add(S.cone, sp, 0.1, 0.4, 0.1, -0.3, 0.45, 0.95).rotation.x = Math.PI / 2;
+        add(S.cone, sp, 0.1, 0.4, 0.1, 0.3, 0.45, 0.95).rotation.x = Math.PI / 2;
+        break;
+      }
+      case 'caster': {
+        add(S.cone, mat(0x2a3a4a), 0.45, 1.1, 0.45, 0, 0.55, 0);
+        add(S.lowSphere, mat(0x1a1a24), 0.24, 0.26, 0.24, 0, 1.22, 0);
+        add(S.cone, mat(0x2a3a4a), 0.3, 0.45, 0.3, 0, 1.5, -0.05);
+        add(S.sphere, eyeMat, 0.05, 0.05, 0.05, -0.08, 1.24, 0.2);
+        add(S.sphere, eyeMat, 0.05, 0.05, 0.05, 0.08, 1.24, 0.2);
+        const orb = add(S.lowSphere, mat(c, { emissive: c, emissiveIntensity: 0.8 }), 0.14, 0.14, 0.14, 0.42, 1.0, 0.3);
+        orb.userData.orb = true;
+        break;
+      }
+      case 'bomber': {
+        add(S.cyl, mat(0xf0e0c0), 0.2, 0.4, 0.2, 0, 0.2, 0);
+        const cap = add(S.sphere, mat(c, { emissive: c, emissiveIntensity: 0.15 }), 0.45, 0.32, 0.45, 0, 0.5, 0);
+        cap.userData.cap = true;
+        const dot = mat(0xfff0d0);
+        for (let i = 0; i < 5; i++) {
+          const a = i / 5 * Math.PI * 2;
+          add(S.sphere, dot, 0.07, 0.04, 0.07, Math.sin(a) * 0.28, 0.7, Math.cos(a) * 0.28);
+        }
+        add(S.sphere, eyeMat, 0.05, 0.05, 0.05, -0.08, 0.32, 0.19);
+        add(S.sphere, eyeMat, 0.05, 0.05, 0.05, 0.08, 0.32, 0.19);
+        break;
+      }
+      case 'knight': {
+        const ar = mat(0x4a4660, { metalness: 0.6, roughness: 0.35 });
+        add(S.box, ar, 0.8, 0.9, 0.5, 0, 1.0, 0);
+        add(S.lowSphere, ar, 0.32, 0.36, 0.32, 0, 1.7, 0);
+        add(S.box, new T.MeshBasicMaterial({ color: 0xb090ff }), 0.4, 0.06, 0.05, 0, 1.72, 0.3);
+        add(S.box, ar, 0.25, 0.7, 0.25, -0.3, 0.35, 0);
+        add(S.box, ar, 0.25, 0.7, 0.25, 0.3, 0.35, 0);
+        const sw = add(S.box, mat(0xd0d0ff, { emissive: 0x6a5acd, emissiveIntensity: 0.6, metalness: 0.8 }), 0.12, 0.08, 1.5, 0.6, 1.0, 0.6);
+        sw.userData.sword = true;
+        add(S.box, mat(c, { side: T.DoubleSide }), 0.9, 1.2, 0.05, 0, 1.0, -0.3);
+        break;
+      }
+      case 'treant': {
+        const bark = mat(0x4a3424);
+        add(S.cyl, bark, 0.6, 1.6, 0.6, 0, 0.8, 0);
+        const leaf = mat(c, { emissive: 0x1a3a10 });
+        add(S.lowSphere, leaf, 1.1, 0.8, 1.1, 0, 2.0, 0);
+        add(S.lowSphere, leaf, 0.7, 0.6, 0.7, -0.7, 1.8, 0.2);
+        add(S.lowSphere, leaf, 0.7, 0.6, 0.7, 0.7, 1.9, -0.2);
+        add(S.cyl, bark, 0.12, 1.0, 0.12, -0.75, 1.1, 0.2).rotation.z = 0.9;
+        add(S.cyl, bark, 0.12, 1.0, 0.12, 0.75, 1.1, 0.2).rotation.z = -0.9;
+        const ey = new T.MeshBasicMaterial({ color: 0xc0ff60 });
+        add(S.sphere, ey, 0.1, 0.12, 0.08, -0.2, 1.2, 0.56);
+        add(S.sphere, ey, 0.1, 0.12, 0.08, 0.2, 1.2, 0.56);
+        break;
+      }
+      case 'warden': {
+        const eye = add(S.sphere, mat(0xe8e0f0, { roughness: 0.3 }), 1.0, 1.0, 1.0, 0, 1.6, 0);
+        eye.userData.eye = true;
+        add(S.sphere, new T.MeshBasicMaterial({ color: c }), 0.45, 0.45, 0.2, 0, 1.6, 0.88);
+        add(S.sphere, new T.MeshBasicMaterial({ color: 0x100010 }), 0.22, 0.32, 0.1, 0, 1.6, 0.98);
+        const rm = mat(c, { emissive: c, emissiveIntensity: 0.5, metalness: 0.5 });
+        [1.5, 1.8].forEach((r, i) => {
+          const ring = add(S.torus, rm, r, r, r, 0, 1.6, 0);
+          ring.userData.spin = i ? -1 : 1;
+          ring.rotation.x = i ? 1.2 : 0.3;
+        });
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2;
+          const sp = add(S.cone, rm, 0.14, 0.6, 0.14, Math.sin(a) * 1.05, 1.6 + Math.cos(a) * 1.05, -0.1);
+          sp.rotation.z = -a;
+        }
+        break;
+      }
+    }
+    /* 精英:腳下金圈;Boss:大一圈暗紅光 */
+    if (e.elite || e.boss) {
+      const ring = new T.Mesh(new T.RingGeometry(e.r * 1.05, e.r * 1.25, 32),
+        new T.MeshBasicMaterial({ color: e.elite ? 0xffd060 : 0xff4a6a, transparent: true, opacity: 0.8, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.04;
+      g.add(ring);
+    }
+    if (e.elite) body.scale.setScalar(1.3);
+    /* 影子 */
+    const sh = new T.Sprite(new T.SpriteMaterial({ map: S.glowTex, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false }));
+    sh.scale.set(e.r * 2.4, e.r * 2.4, 1);
+    sh.position.y = 0.02;
+    g.add(sh);
+    g.userData.body = body;
+    g.position.set(e.x, 0, e.z);
+    /* 打中時閃白:記下原本的自發光 */
+    body.traverse(m => { if (m.isMesh && m.material.emissive) m.userData.em = m.material.emissive.getHex(); });
+    return g;
+  },
+
+  poseEnemy(e, frozen) {
+    const g = e.mesh, body = g.userData.body;
+    g.position.set(e.x, 0, e.z);
+    if (e.face != null) g.rotation.y = this.turnTo(g.rotation.y, e.face, 0.25);
+    const t = e.t;
+    const bob = frozen ? 0 : (e.type === 'wisp' ? Math.sin(t * 5) * 0.12 + 0.1 : Math.abs(Math.sin(t * 7)) * 0.06);
+    body.position.y = bob + (e.type === 'warden' ? Math.sin(t * 1.5) * 0.2 : 0);
+    if (e.type === 'bomber' && e.fuse != null) body.scale.setScalar((e.elite ? 1.3 : 1) * (1 + Math.sin(t * 40) * 0.12));
+    if (e.windup || e.winding) body.rotation.z = Math.sin(t * 40) * 0.08; else body.rotation.z = 0;
+    body.children.forEach(m => {
+      if (m.userData.spin) m.rotation.y += m.userData.spin * 0.04;
+      if (m.userData.orb) m.position.y = 1.0 + Math.sin(t * 4) * 0.1;
+    });
+    const fl = e.flash > 0;
+    if (e.flash > 0) e.flash -= 1 / 60;
+    const frz = e.st.freeze && e.st.freeze.t > 0;
+    body.traverse(m => {
+      if (!m.isMesh || m.userData.em === undefined) return;
+      m.material.emissive.setHex(fl ? 0xffffff : frz ? 0x4ab0ff : (g.userData.enrage ? 0x801040 : m.userData.em));
+    });
+  },
+
+  /* ---------- 畫面 ---------- */
+  draw() {
+    if (!this.scene) return;
+    const p = this.p, k = this._camK || 1;
+    /* 鏡頭跟著主角,但不要跑出場地太多 */
+    const cx = Math.max(-this.W + 7, Math.min(this.W - 7, p.x)) * 0.85;
+    const cz = Math.max(-this.H + 3, Math.min(this.H - 3, p.z)) * 0.6;
+    const want = new THREE.Vector3(cx, this.CAM.y * k, cz + this.CAM.z * k);
+    this.camera.position.lerp(want, this._camInit ? 0.12 : 1);
+    this._camInit = true;
+    if (this.shake > 0) {
+      this.shake -= 1 / 60;
+      this.camera.position.x += (Math.random() - 0.5) * 0.25;
+      this.camera.position.z += (Math.random() - 0.5) * 0.25;
+    }
+    this.camera.lookAt(cx, 0, cz);
+    this.sun.position.set(p.x - 6, 18, p.z + 8);
+    this.sun.target.position.set(p.x, 0, p.z);
+    this.sun.target.updateMatrixWorld();
+    /* 主角 */
+    const hold = this.pHolder;
+    hold.position.set(p.x, 0, p.z);
+    this.pArrow.rotation.y = p.face;
+    const blink = p.iframe > 0 && Math.floor(this.time * 20) % 2 === 0;
+    this.pBody.visible = !blink;
+    const a = this.actor;
+    if (a && a.petModel) {
+      a._walking = p.moving || !!p.dash;
+      a.view = { x: Math.sin(p.face), y: -Math.cos(p.face) };
+      a.drawPetModel(this.time, 0, { x: 0, y: 0 });
+      a.petModel.rotation.y = p.face;
+    } else if (this.pTemp.visible) {
+      this.pTemp.position.y = 0.55 + Math.sin(this.time * 3) * 0.06;
+    } else if (this.pSprite) {
+      this.pSprite.position.y = (p.moving ? Math.abs(Math.sin(this.time * 9)) * 0.12 : 0);
+    }
+    if (this.motes) this.motes.rotation.y += 0.0008;
+    this.renderer.render(this.scene, this.camera);
+    ArcUI.project(this.camera, this.renderer.domElement);
+  }
+};

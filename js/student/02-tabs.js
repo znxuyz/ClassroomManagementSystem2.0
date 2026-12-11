@@ -27,6 +27,7 @@ Object.assign(StudentApp, {
       { key: 'blocks', name: '積木冒險' }
     ] },
     { key: 'homework', name: '作業' },
+    { key: 'arcade', name: '遊戲大廳' },
     /* 兌換也照挑戰的做法分成幾類。全部擠在一頁的時候,果實一排一排
        把家具推到很下面,孩子找不到自己想換的那一種。 */
     { key: 'store', name: '兌換', items: [
@@ -70,6 +71,8 @@ Object.assign(StudentApp, {
       return { live: list.length > 0,
                badge: list.filter(t => !(this.myBlockWork || {})[t.id]).length };
     }
+    /* 遊戲大廳:老師在這個班打開才看得到 */
+    if (key === 'arcade') return { live: this.arcadeOn ? this.arcadeOn() : false, badge: 0 };
     /* 有新版本、這台電腦還沒看過 → 「說明」亮一個 1 */
     if (key === 'help') return { live: true, badge: typeof AppInfo !== 'undefined' && AppInfo.hasNew() ? 1 : 0 };
     return { live: true, badge: 0 };
@@ -489,13 +492,14 @@ Object.assign(StudentApp, {
 
   /* ---------- 兌換分成三類 ---------- */
   SHOP_KIND(id) {
+    if (typeof ArcadeShop !== 'undefined' && ArcadeShop.isPass(id)) return 'arcade';   // 在遊戲大廳那一頁換
     if (RoomShop.isRoomThing(id)) return 'room';
     if (SkillEngine.isFruit(id)) return 'fruit';
     return 'normal';
   },
 
   shopCounts() {
-    const n = { room: 0, fruit: 0, normal: 0 };
+    const n = { room: 0, fruit: 0, normal: 0, arcade: 0 };
     (this.shopItems || []).filter(i => i.active).forEach(i => { n[this.SHOP_KIND(i.id)]++; });
     return n;
   },
@@ -507,6 +511,7 @@ Object.assign(StudentApp, {
      「未成立」,這裡就自然不再算他有。 */
   isAutoItem(itemId) {
     return RoomShop.isRoomThing(itemId) || SkillEngine.isFruit(itemId)
+        || (typeof ArcadeShop !== 'undefined' && ArcadeShop.isPass(itemId))
         || itemId === RENAME_CARD_ID;
   },
 
@@ -686,6 +691,7 @@ Object.assign(StudentApp, {
             ? '✦ 換到了!回房間按「擺設」就可以換風格'
             : '✦ 換到了!回房間按「擺設」就可以擺進去')
         : fruit ? '✦ 換到了!果實會自動送到守護獸身上,不用等老師'
+        : (typeof ArcadeShop !== 'undefined' && ArcadeShop.isPass(item.id)) ? '✦ 遊戲大廳開啟了!'
         : item.id === RENAME_CARD_ID ? '✦ 換到了!改名卡會自動送到,不用等老師'
         : useId ? '✦ 已送出兌換(帶著 🏷️ 議價)'
         : '✦ 已送出兌換,老師確認後就會扣點');

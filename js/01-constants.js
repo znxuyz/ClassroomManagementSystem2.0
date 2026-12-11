@@ -102,3 +102,7 @@ const PET_NAME_MAX = 8;
    但每個班的規矩不一樣(有的班出席 2 分、有的遲到也給 1 分鼓勵他來),
    所以改成老師自己設。0 分就是不發(按鈕會跟著收起來)。 */
 const ATTENDANCE_AWARD_DEFAULTS = { present: 1, late: 0 };
+
+/* 遊戲大廳:每個班自己開關,預設關閉(老師先在測試班試玩)。
+   price 是學生開啟要花的可用積分,0 = 免費。見 js/arcade/06-lobby.js */
+const ARCADE_DEFAULTS = { enabled: false, price: 100 };

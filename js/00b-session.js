@@ -120,7 +120,8 @@ const Session = {
       quizzes: [],
       skills: { ...SKILL_DEFAULTS },
       skillConsumed: {},
-      territoryWeekly: { ...TERRITORY_WEEKLY_DEFAULTS }
+      territoryWeekly: { ...TERRITORY_WEEKLY_DEFAULTS },
+      arcade: { ...ARCADE_DEFAULTS }
     };
     const { id } = await Cloud.createClass(
       state.user.uid, className, teacherName, blank
@@ -343,6 +344,7 @@ function applyBlobToState(blob) {
   state.skillConsumed = blob.skillConsumed || {};
   state.territoryWeekly = blob.territoryWeekly || { ...TERRITORY_WEEKLY_DEFAULTS };
   state.attendanceAward = { ...ATTENDANCE_AWARD_DEFAULTS, ...(blob.attendanceAward || {}) };
+  state.arcade = { ...ARCADE_DEFAULTS, ...(blob.arcade || {}) };
   state.blockTasks = blob.blockTasks || [];
   state.selectedStudentId = null;
   state.students.forEach(migrateStudent);

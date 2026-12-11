@@ -128,6 +128,7 @@ const StudentApp = {
     if (src.rules) this.classRules = src.rules;
     this.shopItems = src.shopItems || [];
     this.classSkills = src.skills || null;
+    this.arcadeCfg = src.arcade || null;
     this.readGroups(src);
     this.mergeMe();
   },
@@ -410,6 +411,7 @@ const StudentApp = {
           ${this.tab === 'homework' ? this.renderHomeworkTab() : ''}
           ${this.tab === 'war'  ? this.renderWarTab()  : ''}
           ${this.tab === 'blocks' ? this.renderBlocksTab() : ''}
+          ${this.tab === 'arcade' ? this.renderArcadeTab() : ''}
           ${this.tab === 'help' ? renderHelpFull('student', this.classRules) : ''}
         </div>
       </main>

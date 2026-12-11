@@ -541,6 +541,20 @@ const Cloud = {
              style: (layout && layout.style) || '', at: Date.now() });
   },
 
+  /* 遊戲大廳的局外資料(星塵、天賦、成就、最佳紀錄)。
+     文件 id 是 uid,只有本人寫得了;和班級積分完全分開。 */
+  async saveArcade(classId, uid, data) {
+    await this.db.collection('classes').doc(classId)
+      .collection('arcade').doc(uid)
+      .set(Object.assign({}, data, { uid, at: Date.now() }));
+  },
+
+  async loadArcade(classId, uid) {
+    const snap = await this.db.collection('classes').doc(classId)
+      .collection('arcade').doc(uid).get();
+    return snap.exists ? snap.data() : null;
+  },
+
   async getMyRoomLayout(classId, uid) {
     const snap = await this.db.collection('classes').doc(classId)
       .collection('rooms').doc(uid).get();
