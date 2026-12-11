@@ -597,6 +597,18 @@ const m9 = await f().evaluate(async () => {
 });
 ok('穿山甲守護神獸(自己綁的四足骨架)站著腳不動、走路時腳會擺', m9.model && m9.key === 'pangolin-guardian' && m9.fx && m9.quad &&
    m9.rest < 0.02 && m9.walk > 0.2, JSON.stringify(m9));
+const m10 = await f().evaluate(async () => {
+  // 山羌:Meshy 四足骨架,有 walk、run
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  PetRoom.setPetImage('assets/pets/deer-guardian.png');
+  for (let i = 0; i < 60 && !PetRoom.petModel; i++) await wait(100);
+  const out = { model: !!PetRoom.petModel, key: PetRoom._modelKey, fx: !!PetRoom.petFx,
+                acts: Object.keys(PetRoom.petActs || {}).sort().join(',') };
+  PetRoom.setPetImage(PetEngine.getImageSrc(StudentApp.student));
+  return out;
+});
+ok('山羌守護神獸是 3D 的(Meshy 四足骨架,有 walk、run、特效)', m10.model && m10.key === 'deer-guardian' && m10.fx &&
+   /walk/.test(m10.acts) && /run/.test(m10.acts), JSON.stringify(m10));
 const m5 = await f().evaluate(async () => {
   // 模型檔載不到:要退回 2D 立牌,不能整隻不見
   const keep = PetRoom.MODELS['cat-adult'];

@@ -1,7 +1,7 @@
 # 3D 守護獸:從 Meshy 到房間
 
 房間裡的守護獸,有 3D 模型的用模型(會走路、會轉身),沒有的照舊用 2D 立牌。
-目前有:`bear-guardian`(台灣黑熊・守護神獸)、`cat-guardian`(石虎・守護神獸,四足骨架)、`salmon-guardian`(櫻花鉤吻鮭・守護神獸,沒有骨架,程式擺尾)、`pheasant-guardian`(帝雉・守護神獸,Meshy 通用骨架,程式轉骨頭飛)。
+目前有:`bear-guardian`(台灣黑熊・守護神獸)、`cat-guardian`(石虎・守護神獸,四足骨架)、`salmon-guardian`(櫻花鉤吻鮭・守護神獸,沒有骨架,程式擺尾)、`pheasant-guardian`(帝雉・守護神獸,Meshy 通用骨架,程式轉骨頭飛)、`magpie-guardian`(台灣藍鵲,自己綁)、`pangolin-guardian`(穿山甲,簡化 + 自己綁)、`deer-guardian`(山羌,Meshy 四足骨架)。
 
 四腳動物但 Meshy 沒綁骨架:`rig-quad.mjs`(用法跟 rig-bird 一樣,欄位見檔案開頭),骨頭名字 legFR1/legFR2…tail1/tail2/head,
 房間用 `PetRoom.MODELS[key].quad`。穿山甲就是這樣做的。
