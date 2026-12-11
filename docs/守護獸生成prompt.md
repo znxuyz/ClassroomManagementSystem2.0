@@ -21,6 +21,13 @@
 | 守護神獸 | **進化後**的樣子:更大更威風,加上專屬的能量、光、符文 | 成獸那一階的結尾(`game mascot sticker style` 等) |
 
 靈卵的結尾有 `--no face eyes mouth smile creature limbs tail`,把五官和身體擋掉。
+
+**一隻角色 = 一個頭、一個身體。** Midjourney 畫不出指定數量的頭或腳(三頭犬畫不出三顆頭),3D 骨架也綁不了,所以:
+- 不要寫多顆頭(三頭犬、九頭蛇)、八隻腳(斯雷普尼爾)這種要「數」的特徵 → 改成一顆頭,用花紋、符文、配件表現。
+- 不要「兩隻當一隻」(胡金與穆寧、雙子、雙魚、芙蕾雅的兩隻貓)→ 改成一隻,用左右兩色、兩個符文表現「兩個」。
+- 身上長出第二顆頭(奇美拉背上的山羊頭、尾巴的蛇頭)也一樣 → 改成羊角、蛇紋尾巴。
+- 原本的地獄三頭犬換成**雅典娜的貓頭鷹** `owl`、九頭蛇換成**厄律曼托斯野豬** `boar`(都是希臘神話)。
+- 鯤鵬每一階分開寫:幼獸是鯤(鯨魚)、成獸長出鰭翅、守護神獸變成鵬(大鳥)。
 四階之間要看得出「一階比一階進化」,不要把前一格整段複製過來。
 
 ## 背景顏色
@@ -40,10 +47,10 @@
 
 - 台灣特有種:台灣黑熊、石虎、櫻花鉤吻鮭、帝雉、台灣藍鵲、穿山甲、山羌、台灣獼猴、台灣雲豹、台灣長鬃山羊、黑面琵鷺、台灣白海豚
 - 中國神話:麒麟、鳳凰、貔貅、九尾狐、白澤、獬豸、年獸、玄武、青龍、白虎、朱雀、鯤鵬
-- 希臘神話:天馬、地獄三頭犬、獅鷲、海馬駒、奇美拉、斯芬克斯、九頭蛇、金羊、涅墨亞獅、刻律涅亞金角鹿、斯廷法利斯銅鳥、赫拉的孔雀
+- 希臘神話:天馬、雅典娜的貓頭鷹、獅鷲、海馬駒、奇美拉、斯芬克斯、厄律曼托斯野豬、金羊、涅墨亞獅、刻律涅亞金角鹿、斯廷法利斯銅鳥、赫拉的孔雀
 - 歐美神話/傳說:獨角獸、西方龍、克拉肯、鹿角兔、尼斯水怪、卡邦克爾、大腳怪、雞蛇、精靈龍、塞爾凱、石像鬼、凱爾派
 - 克蘇魯神話:克蘇魯、修格斯、深潛者、米戈、古老者、夜魘、伊斯人、烏撒之貓、哈斯塔、拜亞基、廷達羅斯獵犬、祖格
-- 北歐神話:芬里爾、斯雷普尼爾、耶夢加得、拉塔托斯克、胡金與穆寧、索爾的山羊、尼德霍格、埃克休尼爾、古林博斯帝、芙蕾雅的貓、奧德姆拉、維德佛尼爾
+- 北歐神話:芬里爾、斯雷普尼爾、耶夢加得、拉塔托斯克、奧丁的渡鴉、索爾的山羊、尼德霍格、埃克休尼爾、古林博斯帝、芙蕾雅的貓、奧德姆拉、維德佛尼爾
 - 古生物:暴龍、三角龍、劍龍、無齒翼龍、甲龍、長毛象、劍齒虎、菊石、腕龍、迅猛龍、巨齒鯊、渡渡鳥
 - 元素精靈:火精靈、水精靈、風精靈、土精靈、雷精靈、冰精靈、光精靈、闇精靈、鋼精靈、星精靈、夢精靈、毒精靈
 - 星座守護獸:牡羊座、金牛座、雙子座、巨蟹座、獅子座、處女座、天秤座、天蠍座、射手座、摩羯座、水瓶座、雙魚座
@@ -669,19 +676,19 @@ shiny rounded egg, deep-ocean blue shell with wave pattern, cute kawaii decorati
 **幼獸** → `kunpeng-baby.png`
 
 ```
-tiny newborn baby Chinese kun-peng: baby is a small round deep-blue whale fish (kun), adult has fin-wings, guardian becomes a giant blue-gold roc bird (peng), soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
+tiny newborn baby Chinese kun, a small round deep-blue whale fish, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
 ```
 
 **成獸** → `kunpeng-adult.png`
 
 ```
-chibi young adult Chinese kun-peng: baby is a small round deep-blue whale fish (kun), adult has fin-wings, guardian becomes a giant blue-gold roc bird (peng), grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
+chibi young adult Chinese kun, a deep-blue whale fish starting to grow small bird-like fin-wings, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
 ```
 
 **守護神獸** → `kunpeng-guardian.png`
 
 ```
-chibi mythical evolved Chinese kun-peng: baby is a small round deep-blue whale fish (kun), adult has fin-wings, guardian becomes a giant blue-gold roc bird (peng), larger majestic legendary form, huge blue-gold roc wings, sea and sky splitting wind, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
+chibi mythical evolved Chinese peng, the kun whale transformed into a giant blue-gold roc bird with a whale-like tail fin, larger majestic legendary form, huge blue-gold roc wings, sea and sky splitting wind, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
 ```
 
 ---
@@ -714,30 +721,30 @@ chibi young adult Pegasus, white pony with feathered wings, sky-blue mane and ta
 chibi mythical evolved Pegasus, white pony with feathered wings, sky-blue mane and tail, golden hooves, larger majestic legendary form, Greek golden laurel crown, bronze chest plate, wind and starlight, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, plain solid deep navy blue background, no gradient, --ar 1:1 --niji 6
 ```
 
-### 地獄三頭犬 `cerberus` 
+### 雅典娜的貓頭鷹 `owl` 
 
-**靈卵** → `cerberus-egg.png`
-
-```
-shiny rounded egg, obsidian-black shell with three small purple flame marks, cute kawaii decorative egg, NO face NO eyes NO mouth NO expression, glossy shiny smooth surface with species-pattern markings, soft pastel gradient colors, rounded bottom, tiny sparkle highlight on top, clean white background, sticker art style, --no face eyes mouth smile creature limbs tail --ar 1:1 --niji 6
-```
-
-**幼獸** → `cerberus-baby.png`
+**靈卵** → `owl-egg.png`
 
 ```
-tiny newborn baby Cerberus as a friendly puppy with three heads (one happy, one sleepy, one curious), charcoal-grey fur, purple eyes, studded collar, not scary, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
+shiny rounded egg, cocoa-brown shell with cream spots and a small gold olive-branch pattern, cute kawaii decorative egg, NO face NO eyes NO mouth NO expression, glossy shiny smooth surface with species-pattern markings, soft pastel gradient colors, rounded bottom, tiny sparkle highlight on top, clean white background, sticker art style, --no face eyes mouth smile creature limbs tail --ar 1:1 --niji 6
 ```
 
-**成獸** → `cerberus-adult.png`
+**幼獸** → `owl-baby.png`
 
 ```
-chibi young adult Cerberus as a friendly puppy with three heads (one happy, one sleepy, one curious), charcoal-grey fur, purple eyes, studded collar, not scary, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
+tiny newborn baby Athena's little owl, one single owl, soft cocoa-brown feathers with cream spots, big round golden eyes, small ear tufts, tiny olive leaf on its head, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
 ```
 
-**守護神獸** → `cerberus-guardian.png`
+**成獸** → `owl-adult.png`
 
 ```
-chibi mythical evolved Cerberus as a friendly puppy with three heads (one happy, one sleepy, one curious), charcoal-grey fur, purple eyes, studded collar, not scary, larger majestic legendary form, small bronze Greek helmets on all three heads, violet spirit flames, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
+chibi young adult Athena's little owl, one single owl, soft cocoa-brown feathers with cream spots, big round golden eyes, small ear tufts, olive-leaf crown, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
+```
+
+**守護神獸** → `owl-guardian.png`
+
+```
+chibi mythical evolved Athena's little owl, one single owl, soft cocoa-brown feathers with cream spots, big round golden eyes, small ear tufts, small bronze Greek helmet with a crest, golden olive branch, glowing moon and wisdom runes, larger majestic legendary form, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
 ```
 
 ### 獅鷲 `griffin` 
@@ -803,19 +810,19 @@ shiny rounded egg, orange shell with three small colored star marks, cute kawaii
 **幼獸** → `chimera-baby.png`
 
 ```
-tiny newborn baby Chimera, cute lion cub body with orange mane, a tiny goat head on its back, a small purple snake as its tail, all three friendly, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
+tiny newborn baby Chimera, cute lion cub with an orange mane and only one head, small curled goat horns on its head, a purple scaly snake-patterned tail with an arrow-shaped tip, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
 ```
 
 **成獸** → `chimera-adult.png`
 
 ```
-chibi young adult Chimera, cute lion cub body with orange mane, a tiny goat head on its back, a small purple snake as its tail, all three friendly, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
+chibi young adult Chimera, cute lion cub with an orange mane and only one head, small curled goat horns on its head, a purple scaly snake-patterned tail with an arrow-shaped tip, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
 ```
 
 **守護神獸** → `chimera-guardian.png`
 
 ```
-chibi mythical evolved Chimera, cute lion cub body with orange mane, a tiny goat head on its back, a small purple snake as its tail, all three friendly, larger majestic legendary form, bronze Greek armor, three-colored flame aura (orange, white, purple), cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
+chibi mythical evolved Chimera, cute lion cub with an orange mane and only one head, small curled goat horns on its head, a purple scaly snake-patterned tail with an arrow-shaped tip, larger majestic legendary form, bronze Greek armor, three-colored flame aura (orange, white, purple), cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
 ```
 
 ### 斯芬克斯 `sphinx` 
@@ -844,30 +851,30 @@ chibi young adult Sphinx as a sandy lion-cat with eagle wings, blue-and-gold str
 chibi mythical evolved Sphinx as a sandy lion-cat with eagle wings, blue-and-gold striped headdress, calm clever eyes, larger majestic legendary form, golden headdress and collar, floating riddle runes, desert sun glow, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
 ```
 
-### 九頭蛇 `hydra` 
+### 厄律曼托斯野豬 `boar` 
 
-**靈卵** → `hydra-egg.png`
-
-```
-shiny rounded egg, violet shell with a ripple pattern, cute kawaii decorative egg, NO face NO eyes NO mouth NO expression, glossy shiny smooth surface with species-pattern markings, soft pastel gradient colors, rounded bottom, tiny sparkle highlight on top, clean white background, sticker art style, --no face eyes mouth smile creature limbs tail --ar 1:1 --niji 6
-```
-
-**幼獸** → `hydra-baby.png`
+**靈卵** → `boar-egg.png`
 
 ```
-tiny newborn baby Hydra as a cute round-bodied water serpent with 2 small heads, deep violet-blue scales, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
+shiny rounded egg, chestnut-brown shell with a white snowy mountain-peak pattern, cute kawaii decorative egg, NO face NO eyes NO mouth NO expression, glossy shiny smooth surface with species-pattern markings, soft pastel gradient colors, rounded bottom, tiny sparkle highlight on top, clean white background, sticker art style, --no face eyes mouth smile creature limbs tail --ar 1:1 --niji 6
 ```
 
-**成獸** → `hydra-adult.png`
+**幼獸** → `boar-baby.png`
 
 ```
-chibi young adult Hydra as a cute round-bodied water serpent with 3 small heads, deep violet-blue scales, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
+tiny newborn baby Erymanthian boar as a cute round little boar, one single head, chestnut-brown bristly fur, white snow-cap patch on its forehead and white socks, tiny tusk nubs, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
 ```
 
-**守護神獸** → `hydra-guardian.png`
+**成獸** → `boar-adult.png`
 
 ```
-chibi mythical evolved Hydra as a cute round-bodied water serpent with 5 small heads, deep violet-blue scales, larger majestic legendary form, bronze crowns on each head, swirling lake water, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
+chibi young adult Erymanthian boar as a cute round little boar, one single head, chestnut-brown bristly fur, white snow-cap patch on its forehead and white socks, small ivory tusks, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
+```
+
+**守護神獸** → `boar-guardian.png`
+
+```
+chibi mythical evolved Erymanthian boar as a cute round little boar, one single head, chestnut-brown bristly fur, white snow-cap patch on its forehead and white socks, big ivory tusks, bronze Greek armor plates, swirling snowflakes and mountain wind, larger majestic legendary form, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
 ```
 
 ### 金羊 `goldenram`  🟦深藍底
@@ -1673,19 +1680,19 @@ shiny rounded egg, dapple-grey shell with an eight-spoke rune wheel, cute kawaii
 **幼獸** → `sleipnir-baby.png`
 
 ```
-tiny newborn baby Sleipnir, Odin's pony with eight short legs, dapple-grey coat, braided white mane with gold beads, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
+tiny newborn baby Sleipnir, Odin's pony with four sturdy legs and fluffy feathered hooves, a gold eight-spoke rune mark on its flank, dapple-grey coat, braided white mane with gold beads, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
 ```
 
 **成獸** → `sleipnir-adult.png`
 
 ```
-chibi young adult Sleipnir, Odin's pony with eight short legs, dapple-grey coat, braided white mane with gold beads, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
+chibi young adult Sleipnir, Odin's pony with four sturdy legs and fluffy feathered hooves, a gold eight-spoke rune mark on its flank, dapple-grey coat, braided white mane with gold beads, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
 ```
 
 **守護神獸** → `sleipnir-guardian.png`
 
 ```
-chibi mythical evolved Sleipnir, Odin's pony with eight short legs, dapple-grey coat, braided white mane with gold beads, larger majestic legendary form, gold Viking barding, storm-cloud and lightning speed lines, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
+chibi mythical evolved Sleipnir, Odin's pony with four sturdy legs and fluffy feathered hooves, a gold eight-spoke rune mark on its flank, dapple-grey coat, braided white mane with gold beads, larger majestic legendary form, gold Viking barding, storm-cloud and lightning speed lines, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
 ```
 
 ### 耶夢加得 `jormungandr` 
@@ -1740,7 +1747,7 @@ chibi young adult Ratatoskr, energetic red squirrel, huge fluffy tail, a tiny ru
 chibi mythical evolved Ratatoskr, energetic red squirrel, huge fluffy tail, a tiny rune scroll satchel, mischievous grin, larger majestic legendary form, glowing golden world-tree branch emblem (not green), message runes flying around, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
 ```
 
-### 胡金與穆寧 `huginn` 
+### 奧丁的渡鴉 `huginn` 
 
 **靈卵** → `huginn-egg.png`
 
@@ -1751,19 +1758,19 @@ shiny rounded egg, glossy black shell with two gold rune marks, cute kawaii deco
 **幼獸** → `huginn-baby.png`
 
 ```
-tiny newborn baby Huginn and Muninn as two tiny chubby black ravens sitting side by side as one character, glossy blue-black feathers, one wears a gold thought rune, one a memory rune, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
+tiny newborn baby Huginn, Odin's raven, one single chubby black raven, glossy blue-black feathers, a gold thought rune on its forehead and a silver memory rune on its chest, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
 ```
 
 **成獸** → `huginn-adult.png`
 
 ```
-chibi young adult Huginn and Muninn as two tiny chubby black ravens sitting side by side as one character, glossy blue-black feathers, one wears a gold thought rune, one a memory rune, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
+chibi young adult Huginn, Odin's raven, one single chubby black raven, glossy blue-black feathers, a gold thought rune on its forehead and a silver memory rune on its chest, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
 ```
 
 **守護神獸** → `huginn-guardian.png`
 
 ```
-chibi mythical evolved Huginn and Muninn as two tiny chubby black ravens sitting side by side as one character, glossy blue-black feathers, one wears a gold thought rune, one a memory rune, larger majestic legendary form, gold Viking helmets, swirling rune circle and silver light, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
+chibi mythical evolved Huginn, Odin's raven, one single chubby black raven, glossy blue-black feathers, a gold thought rune on its forehead and a silver memory rune on its chest, larger majestic legendary form, gold Viking helmets, swirling rune circle and silver light, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
 ```
 
 ### 索爾的山羊 `tanngrisnir`  🟦深藍底
@@ -1881,19 +1888,19 @@ shiny rounded egg, fluffy cream shell with two paw prints, cute kawaii decorativ
 **幼獸** → `freyjacats-baby.png`
 
 ```
-tiny newborn baby Freyja's two fluffy forest cats as one character, one grey-blue and one cream, lynx-tufted ears, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
+tiny newborn baby Freyja's fluffy forest cat, one single cat, grey-blue fur with a cream face and chest, lynx-tufted ears, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
 ```
 
 **成獸** → `freyjacats-adult.png`
 
 ```
-chibi young adult Freyja's two fluffy forest cats as one character, one grey-blue and one cream, lynx-tufted ears, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
+chibi young adult Freyja's fluffy forest cat, one single cat, grey-blue fur with a cream face and chest, lynx-tufted ears, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
 ```
 
 **守護神獸** → `freyjacats-guardian.png`
 
 ```
-chibi mythical evolved Freyja's two fluffy forest cats as one character, one grey-blue and one cream, lynx-tufted ears, larger majestic legendary form, Freyja's golden chariot harness, amber and gold sparkles, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
+chibi mythical evolved Freyja's fluffy forest cat, one single cat, grey-blue fur with a cream face and chest, lynx-tufted ears, larger majestic legendary form, Freyja's golden chariot harness, amber and gold sparkles, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
 ```
 
 ### 奧德姆拉 `audhumla`  🟦深藍底
@@ -2647,19 +2654,19 @@ shiny rounded egg, navy shell with the Gemini constellation in gold dots, cute k
 **幼獸** → `gemini-baby.png`
 
 ```
-tiny newborn baby Gemini twin kittens hugging as one character, one silver-white and one gold, mirrored poses, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
+tiny newborn baby Gemini kitten, one single kitten whose fur is split down the middle, left half silver-white and right half gold, one silver eye and one gold eye, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
 ```
 
 **成獸** → `gemini-adult.png`
 
 ```
-chibi young adult Gemini twin kittens hugging as one character, one silver-white and one gold, mirrored poses, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
+chibi young adult Gemini kitten, one single kitten whose fur is split down the middle, left half silver-white and right half gold, one silver eye and one gold eye, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
 ```
 
 **守護神獸** → `gemini-guardian.png`
 
 ```
-chibi mythical evolved Gemini twin kittens hugging as one character, one silver-white and one gold, mirrored poses, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, larger majestic legendary form, twin star halos, zodiac constellation circle glowing behind, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
+chibi mythical evolved Gemini kitten, one single kitten whose fur is split down the middle, left half silver-white and right half gold, one silver eye and one gold eye, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, larger majestic legendary form, twin star halos, zodiac constellation circle glowing behind, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
 ```
 
 ### 巨蟹座 `cancer` 
@@ -2881,19 +2888,19 @@ shiny rounded egg, navy shell with the Pisces constellation in gold dots, cute k
 **幼獸** → `pisces-baby.png`
 
 ```
-tiny newborn baby Pisces two little koi-like fish, one coral-pink one sky-blue, linked by a ribbon of stars, as one character, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
+tiny newborn baby Pisces little koi-like fish, one single fish, coral-pink body fading into sky-blue fins, a ribbon of stars trailing from its tail, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, soft and fluffy, sitting, super cute chibi baby animal, oversized round head, tiny chubby body, stubby little limbs, huge sparkling round eyes, happy gentle smile, soft fluffy pastel-colored fur or feathers, simple cheerful pose, clean white background, kawaii sticker art style, --ar 1:1 --niji 6
 ```
 
 **成獸** → `pisces-adult.png`
 
 ```
-chibi young adult Pisces two little koi-like fish, one coral-pink one sky-blue, linked by a ribbon of stars, as one character, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
+chibi young adult Pisces little koi-like fish, one single fish, coral-pink body fading into sky-blue fins, a ribbon of stars trailing from its tail, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, grown taller and sleeker than the baby, standing proudly, cute chibi animal character design, big expressive shiny eyes, round friendly proportions, confident cheerful pose, vibrant clean flat colors with soft shading, clean white background, game mascot sticker style, --ar 1:1 --niji 6
 ```
 
 **守護神獸** → `pisces-guardian.png`
 
 ```
-chibi mythical evolved Pisces two little koi-like fish, one coral-pink one sky-blue, linked by a ribbon of stars, as one character, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, larger majestic legendary form, two swirling starry water rings, zodiac constellation circle glowing behind, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
+chibi mythical evolved Pisces little koi-like fish, one single fish, coral-pink body fading into sky-blue fins, a ribbon of stars trailing from its tail, dreamy starry-night palette of navy, violet and gold, tiny gold constellation stars dotted on its body, larger majestic legendary form, a swirling starry water ring, zodiac constellation circle glowing behind, cute chibi legendary guardian spirit, big sparkling eyes, adorable expression despite epic power, colorful magical aura glowing around body, rainbow energy particles and star sparkles swirling, dramatic light beams shooting outward, floating sacred symbols and elemental effects, pokemon legendary style but chibi and cute, clean white background, --ar 1:1 --niji 6
 ```
 
 ---
