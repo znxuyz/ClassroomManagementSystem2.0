@@ -119,7 +119,7 @@ Object.assign(StudentApp, {
 
 /* 大廳(已開啟)與進出遊戲 */
 const ArcLobby = {
-  view: 'home',          // home / talents / achievements
+  view: 'home',          // home / talents(成就搬到學生端左邊的「成就」頁)
   _loaded: null,
 
   key() {
@@ -171,13 +171,12 @@ const ArcLobby = {
 
   html() {
     const m = ArcMeta.data, info = this.petInfo();
-    const tabs = [['home', '冒險'], ['talents', '天賦樹'], ['achievements', '成就']];
+    const tabs = [['home', '冒險'], ['talents', '天賦樹']];
     const nav = `<div class="arc-lobby-tabs" role="tablist">${tabs.map(([k, n]) =>
       `<button role="tab" aria-selected="${this.view === k}" class="${this.view === k ? 'is-on' : ''}"
                onclick="ArcLobby.setView('${k}')">${n}</button>`).join('')}
       <span class="arc-lobby-dust" title="星塵:玩一局就會拿到,用來點天賦">✦ ${m.dust} 星塵</span></div>`;
     if (this.view === 'talents') return nav + this.talentsHtml();
-    if (this.view === 'achievements') return nav + this.achHtml();
     const school = this.school();
     return nav + `
       <section class="arc-lobby-hero">
@@ -249,20 +248,6 @@ const ArcLobby = {
           </div>`).join('')}
       </div>
       <p class="arc-lobby-note">你有 ✦ ${m.dust} 星塵。</p>
-    </section>`;
-  },
-
-  achHtml() {
-    const got = new Set(ArcMeta.data.achievements || []);
-    return `<section class="student-section">
-      <div class="student-section-title">成就 <small>${got.size} / ${ARC_ACHIEVEMENTS.length}</small></div>
-      <div class="arc-ach-grid">
-        ${ARC_ACHIEVEMENTS.map(a => `
-          <div class="arc-ach ${got.has(a.id) ? 'is-got' : ''}">
-            <span>${got.has(a.id) ? a.icon : '🔒'}</span><b>${escapeHtml(a.name)}</b>
-            <small>${escapeHtml(a.text)} · +${a.dust} 星塵</small>
-          </div>`).join('')}
-      </div>
     </section>`;
   },
 

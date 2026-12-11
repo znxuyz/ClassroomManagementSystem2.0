@@ -452,7 +452,7 @@ const ArcUI = {
       </div>
       <div class="arc-dust">✦ 獲得 <strong>${res.dust}</strong> 星塵${ArcGame.opt.guardian ? '<small>(守護神獸 ×1.2)</small>' : ''}</div>
       ${res.got.length ? `<div class="arc-ach-got">${res.got.map(a =>
-        `<div class="arc-ach is-new"><span>${a.icon}</span><b>${escapeHtml(a.name)}</b><small>+${a.dust} 星塵</small></div>`).join('')}</div>` : ''}
+        `<div class="arc-ach is-new"><span>${a.icon}</span><b>解鎖成就:${escapeHtml(a.name)}</b><small>+${a.dust} 星塵 · 到左邊的「成就」看全部</small></div>`).join('')}</div>` : ''}
       <div class="arc-panel-foot">
         <button class="arc-btn" onclick="ArcLobby.exit()">回遊戲大廳</button>
         <button class="arc-btn is-main" onclick="ArcLobby.again()">再來一局</button>

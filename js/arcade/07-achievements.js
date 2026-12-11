@@ -1,0 +1,78 @@
+/* ============================================
+   學生端 · 成就選單(遊戲大廳的 25 個成就)
+
+   成就**不放在遊戲裡面**:學生從左邊選單的「成就」進來看,
+   遊戲大廳只在結算時告訴他「解鎖了什麼」。
+   老師在這個班打開遊戲大廳才看得到這一頁(和遊戲大廳同一個開關)。
+
+   徽章圖:ARC_ACH_ART 列出已經放進 assets/arcade/ 的檔名(ach-<id>.png);
+   沒有圖的先用 emoji。圖到了把 id 加進來就會換上,不用改別的地方。
+============================================ */
+
+const ARC_ACH_ART = [];
+const ARC_ACH_TIER = { 1: '入門', 2: '進階', 3: '傳說' };
+
+Object.assign(StudentApp, {
+  renderAchieveTab() {
+    const s = this.student;
+    if (!s) return this.pageEmpty('🏆', '資料還在讀', '等一下就好。');
+    if (!ArcLobby.ready()) {
+      ArcLobby.load().then(() => { if (this.tab === 'achieve') this.render(); });
+      return this.pageEmpty('🏆', '正在讀取成就', '讀取你的冒險紀錄……');
+    }
+    const m = ArcMeta.data;
+    const got = new Set(m.achievements || []);
+    const all = ARC_ACHIEVEMENTS;
+    const earned = all.filter(a => got.has(a.id)).reduce((t, a) => t + a.dust, 0);
+    const pct = Math.round(got.size / all.length * 100);
+    const owned = this.arcadeOwned();
+
+    const badge = a => {
+      const art = ARC_ACH_ART.includes(a.id)
+        ? `<img src="assets/arcade/ach-${a.id}.png" alt="" loading="lazy">`
+        : `<span>${a.icon}</span>`;
+      return `<div class="ach-badge tier-${a.tier || 1}" aria-hidden="true">${art}</div>`;
+    };
+    const card = a => {
+      const have = got.has(a.id);
+      const pr = !have && a.prog ? a.prog(m) : null;
+      const bar = pr ? `
+        <div class="ach-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${pr[1]}" aria-valuenow="${Math.min(pr[0], pr[1])}">
+          <i style="width:${Math.min(100, Math.round(pr[0] / pr[1] * 100))}%"></i>
+        </div>
+        <small class="ach-prog-num">${Math.min(pr[0], pr[1])} / ${pr[1]}</small>` : '';
+      return `
+        <div class="ach-card ${have ? 'is-got' : ''}">
+          ${badge(a)}
+          <div class="ach-body">
+            <b>${escapeHtml(a.name)}</b>
+            <span class="ach-how">${escapeHtml(a.text)}</span>
+            ${bar}
+            <span class="ach-reward">${have ? '已解鎖 · ' : ''}✦ ${a.dust} 星塵</span>
+          </div>
+        </div>`;
+    };
+    const groups = [1, 2, 3].map(t => {
+      const list = all.filter(a => (a.tier || 1) === t);
+      const n = list.filter(a => got.has(a.id)).length;
+      return `
+        <section class="student-section">
+          <div class="student-section-title">${ARC_ACH_TIER[t]} <small>${n} / ${list.length}</small></div>
+          <div class="ach-grid">${list.map(card).join('')}</div>
+        </section>`;
+    }).join('');
+
+    return `
+      <section class="ach-hero">
+        <div class="ach-hero-num"><strong>${got.size}</strong><span>/ ${all.length}</span></div>
+        <div class="ach-hero-copy">
+          <h2>成就</h2>
+          <p>在「守護神獸 · 秘儀地城」裡達成條件就會解鎖,每一個都會送星塵。</p>
+          <div class="ach-prog is-big" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+          <p class="ach-hero-note">已從成就拿到 ✦ ${earned} 星塵${owned ? '' : ' · 先到「遊戲大廳」開啟秘儀地城,就能開始收集'}</p>
+          ${owned ? '' : `<button class="btn btn-accent" onclick="StudentApp.setTab('arcade')">去遊戲大廳</button>`}
+        </div>
+      </section>
+      ${groups}`;
+  }
+});

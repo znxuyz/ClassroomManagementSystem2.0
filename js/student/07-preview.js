@@ -182,6 +182,7 @@ const StudentPreview = {
     { id: 'blocks', name: '積木冒險', need: () => (state.blockTasks || [])
                                                    .some(t => t.status === 'open') },
     { id: 'arcade', name: '遊戲大廳', need: () => !!(state.arcade && state.arcade.enabled) },
+    { id: 'achieve', name: '成就', need: () => !!(state.arcade && state.arcade.enabled) },
     { id: 'help',   name: '說明' }
   ],
 

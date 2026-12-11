@@ -200,6 +200,7 @@ const ArcFx = {
     G.p.moveTarget = null;
     G.puff(from.x, from.z, 0xc9a2f0, 1.5);
     G.puff(G.p.x, G.p.z, 0xc9a2f0, 1.5);
+    G.emitCard('onDash', { x: from.x, z: from.z, ang: c.aim, dist: d });
     return from;
   },
   heal(G) { G.heal(10); },

@@ -28,6 +28,8 @@ Object.assign(StudentApp, {
     ] },
     { key: 'homework', name: '作業' },
     { key: 'arcade', name: '遊戲大廳' },
+    /* 遊戲大廳的成就另外一頁:孩子不用進遊戲就看得到自己收集了什麼 */
+    { key: 'achieve', name: '成就' },
     /* 兌換也照挑戰的做法分成幾類。全部擠在一頁的時候,果實一排一排
        把家具推到很下面,孩子找不到自己想換的那一種。 */
     { key: 'store', name: '兌換', items: [
@@ -72,7 +74,7 @@ Object.assign(StudentApp, {
                badge: list.filter(t => !(this.myBlockWork || {})[t.id]).length };
     }
     /* 遊戲大廳:老師在這個班打開才看得到 */
-    if (key === 'arcade') return { live: this.arcadeOn ? this.arcadeOn() : false, badge: 0 };
+    if (key === 'arcade' || key === 'achieve') return { live: this.arcadeOn ? this.arcadeOn() : false, badge: 0 };
     /* 有新版本、這台電腦還沒看過 → 「說明」亮一個 1 */
     if (key === 'help') return { live: true, badge: typeof AppInfo !== 'undefined' && AppInfo.hasNew() ? 1 : 0 };
     return { live: true, badge: 0 };

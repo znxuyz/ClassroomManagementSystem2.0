@@ -87,8 +87,8 @@ Object.assign(StudentApp, {
 
      挑戰那一顆的紅點不能省:收起來的時候,
      學生只剩這裡會知道老師出了新的東西。 */
-  DOCK_ORDER: ['challenge', 'homework', 'arcade', 'store', 'rank', 'help'],
-  DOCK_ICON: { challenge: '📝', homework: '📚', arcade: '🎮', store: '🎁', rank: '🏅',
+  DOCK_ORDER: ['challenge', 'homework', 'arcade', 'achieve', 'store', 'rank', 'help'],
+  DOCK_ICON: { challenge: '📝', homework: '📚', arcade: '🎮', achieve: '🏆', store: '🎁', rank: '🏅',
                help: '❓', quiz: '📄', war: '🐝', blocks: '🧩',
                shopRoom: '🪑', shopFruit: '🍎', shop: '🎀' },
   dockOpen: null,      // 展開的是哪一個下拉

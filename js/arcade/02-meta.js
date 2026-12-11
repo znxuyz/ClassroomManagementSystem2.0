@@ -117,7 +117,7 @@ const ArcMeta = {
     const got = [];
     ARC_ACHIEVEMENTS.forEach(a => {
       if (d.achievements.includes(a.id)) return;
-      if (a.check(run, d)) { d.achievements.push(a.id); d.dust += a.dust; got.push(a); }
+      if (a.check(run, d)) { d.achievements.push(a.id); d.dust += a.dust; d.dustTotal += a.dust; got.push(a); }
     });
     this.save();
     return { dust, got, newBest };

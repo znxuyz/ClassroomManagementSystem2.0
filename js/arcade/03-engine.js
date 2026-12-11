@@ -399,7 +399,9 @@ const ArcGame = {
      打出去的進棄牌堆,牌庫抽完就把棄牌堆洗回來;手上的牌不在任何一堆裡。 */
   drawCard() {
     if (!this.deck.length) this.refillDeck();
-    return this.deck.pop() || this.S.cards[0].id;
+    const o = { id: this.deck.pop() || this.S.cards[0].id };
+    if (this.relics && this.relics.length) this.emit('onDraw', o);
+    return o.id;
   },
 
   /* 棄牌堆洗進牌庫的「底部」—— 預知看到的那幾張(牌庫頂)才不會被打亂 */
@@ -490,6 +492,8 @@ const ArcGame = {
     this.hornUsed = false;
     this.rerolls = 0;
     this.firstCombo = false;
+    /* 提爾的斷臂繃帶等:每進一個房間給的護盾 */
+    if (this.stat('Room_Shield')) this.p.shield += this.stat('Room_Shield');
     this.emit('onRoom');
     ArcUI.banner(`第 ${this.floor} 層`, { mini: '小 Boss 層', boss: '大 Boss 層', gate: '守門者 · 兩階段' }[kind] || '');
     ArcUI.refresh();
@@ -627,24 +631,57 @@ const ArcGame = {
     const have = this.ownedRelic(id);
     if (have) {
       have.lv = Math.min(3, have.lv + 1);
+      this.run.maxLv = Math.max(this.run.maxLv || 0, have.lv);
       have.L = this.relicLevelData(def, have.lv);
+      this.relicStatMod(have);
     } else {
       const R = { def, lv: def.up ? 1 : 0, st: {}, mod: null };
       R.L = this.relicLevelData(def, R.lv);
       this.relics.push(R);
       const h = ArcRelicFx[id];
       if (h && h.init) h.init(this, R);
+      this.relicStatMod(R);
     }
     this.run.relics = this.relics.length;
     ArcUI.refresh();
   },
 
-  emit(hook, a, b, c) {
-    for (const R of this.relics) {
-      const h = ArcRelicFx[R.def.id];
-      if (h && h[hook]) h[hook](this, R, a, b, c);
-    }
+  /* 表三「屬性字典變數連動」:可升級遺物每一階附帶的屬性(ARC_RELIC_SMOD,依代碼) */
+  relicStatMod(R) {
+    const sm = typeof ARC_RELIC_SMOD !== 'undefined' && ARC_RELIC_SMOD[R.def.code];
+    if (!sm) return;
+    R.mod = R.mod || {};
+    R._sm = R._sm || {};
+    Object.keys(sm).forEach(k => {
+      const v = sm[k][Math.max(0, R.lv - 1)] || 0;
+      R.mod[k] = (R.mod[k] || 0) - (R._sm[k] || 0) + v;
+      R._sm[k] = v;
+    });
   },
+
+  emit(hook, a, b, c) {
+    const was = this._inRelic;
+    this._inRelic = true;
+    try {
+      for (const R of this.relics) {
+        const h = ArcRelicFx[R.def.id];
+        if (h && h[hook]) h[hook](this, R, a, b, c);
+      }
+    } finally { this._inRelic = was; }
+  },
+
+  /* 施法加成(遺物在 preCast 裡加):這一次施法 0.8 秒內的傷害/範圍/地形時間倍率。
+     給延遲落下的技能(冰雹、火柱)也吃得到 */
+  addBoost(o) {
+    const b = this.boost && this.time < this.boost.until ? this.boost : { dmg: 1, range: 1, dur: 1 };
+    ['dmg', 'range', 'dur'].forEach(k => { if (o[k]) b[k] *= o[k]; });
+    b.until = this.time + 0.8;
+    this.boost = b;
+  },
+  boostK(k) { return this.boost && this.time < this.boost.until ? this.boost[k] : 1; },
+
+  /* 遺物觸發的東西(子彈、地形、控場)不再觸發遺物,避免連鎖無限循環 */
+  emitCard(hook, a, b, c) { if (!this._inRelic) this.emit(hook, a, b, c); },
 
   shopStock() {
     const price = o => {
@@ -804,7 +841,10 @@ const ArcGame = {
     /* 女祭司:接下來 3 次技能的彈幕穿透 */
     this._pierceCast = this.p.pierceN > 0;
     if (this._pierceCast && --this.p.pierceN <= 0) { this.p.buffs = this.p.buffs.filter(b => b.id !== 'priestess'); ArcUI.refresh(); }
+    this._castCtx = ctx;
+    this.emit('preCast', ctx);
     this.castFx(rc.def.fx, ctx);
+    this._castCtx = null;
     this._pierceCast = false;
     this.emit('onCast', ctx);
     ArcUI.castName(rc.def, rc.kind);
@@ -952,6 +992,7 @@ const ArcGame = {
   /* ---------- 衝撞 / 瞬移 ---------- */
   dash(ang, dist, speed, o) {
     this.p.dash = Object.assign({ ang, left: dist, speed, hit: new Set() }, o || {});
+    this.emitCard('onDash', { x: this.p.x, z: this.p.z, ang, dist });
     this.p.face = ang;
     this.p.moveTarget = null;
   },
@@ -1033,7 +1074,11 @@ const ArcGame = {
   },
 
   /* 月亮:怪物命中率 -50% */
-  missRoll() { return this.p.buffs.some(b => b.miss) && this.rand() < 0.5; },
+  missRoll() {
+    const m = this.p.buffs.some(b => b.miss) && this.rand() < 0.5;
+    if (m) this.emit('onDodge');
+    return m;
+  },
 
   weak(e) { return e.st.weaken && e.st.weaken.t > 0 ? 1 - e.st.weaken.p : 1; },
   slowK(e) {
@@ -1318,6 +1363,7 @@ const ArcGame = {
   knock(e, ang, power) {
     if (e.boss) return;
     e.knock = { x: Math.sin(ang) * power * 6, z: Math.cos(ang) * power * 6 };
+    this.emitCard('onKnock', e, ang, power);
   },
 
   /* 異常狀態。控場時間吃 CC_Duration_Multiplier;Boss 免疫硬控,改成減速 */
@@ -1328,6 +1374,7 @@ const ArcGame = {
     const cur = e.st[kind];
     if (!cur || cur.t < t || (p || 0) > (cur.p || 0)) e.st[kind] = { t, p: p || 0 };
     if (kind === 'freeze') e.windup = false;
+    if (hard || kind === 'slow') this.emitCard('onCC', e, kind, t);
   },
 
   /* ---------- 傷害 ---------- */
@@ -1346,6 +1393,7 @@ const ArcGame = {
     }
     if (crit) v *= this.stat('Crit_Damage');
     if (e.st.vuln && e.st.vuln.t > 0) v *= 1 + e.st.vuln.p;
+    if (o.src == null || o.src === 'card') v *= this.boostK('dmg');
     /* 潮濕(占星水象):火、雷 +30% */
     if (e.st.wet && e.st.wet.t > 0 && (o.elem === 'fire' || o.elem === 'thunder')) v *= 1 + e.st.wet.p;
     for (const R of this.relics) {
@@ -1362,6 +1410,9 @@ const ArcGame = {
       this.p.energy = Math.min(this.stat('Energy_Max'), this.p.energy + ARC_ENERGY.hit);
     }
     this._lastHitSrc = info.src;
+    if (info.src === 'card') {
+      for (const zz of this.zones) if (!zz.relic && Math.hypot(e.x - zz.x, e.z - zz.z) < zz.r + e.r) zz.dmgSum += v;
+    }
     this.emit('onHit', e, info);
     if (e.boss) ArcUI.bossBar(e);
     if (e.hp <= 0) this.kill(e);
@@ -1434,12 +1485,13 @@ const ArcGame = {
     if (p.shield > 0) {
       const s = Math.min(p.shield, v);
       p.shield -= s; v -= s;
+      if (s > 0) this.emit('onShieldAbsorb', s);
       if (p.shield <= 0) this.emit('onShieldBreak');
     }
     p.hp -= v;
     p.iframe = 0.45;
     ArcUI.hurtFlash();
-    this.emit('onHurt', amt, o.from);
+    this.emit('onHurt', amt, o.from, o);
     if (p.hp <= 0) {
       this.emit('onLethal');
       if (p.hp <= 0) this.die();
@@ -1526,6 +1578,7 @@ const ArcGame = {
     this.scene.add(g);
     b.mesh = g;
     this.bullets.push(b);
+    if (b.src === 'card') this.emitCard('onShoot', b);
     return b;
   },
 
@@ -1644,6 +1697,7 @@ const ArcGame = {
   /* ---------- 範圍與地形 ---------- */
   aoe(x, z, r, dmg, o) {
     o = o || {};
+    if ((o.src || 'card') === 'card' && !this._inRelic) r *= this.boostK('range');
     const hit = [];
     this.enemies.slice().forEach(e => {
       if (e.spawn > 0) return;
@@ -1654,6 +1708,7 @@ const ArcGame = {
       }
     });
     if (o.color != null) this.shock(x, z, r, o.color);
+    if ((o.src || 'card') === 'card' && hit.length) this.emitCard('onAoe', hit, { x, z, r, card: o.card, elem: o.elem });
     return hit;
   },
 
@@ -1662,7 +1717,13 @@ const ArcGame = {
     const S = this.shared();
     const z = Object.assign({ tick: 0.5, tt: 0, life: 3, r: 2, color: 0xffffff }, o);
     z.life *= this.stat('Terrain_Duration_Multiplier');
+    if (!o.relic && !this._inRelic) { z.life *= this.boostK('dur'); z.r *= this.boostK('range'); }
     z.max = z.life;
+    /* 遺物自己生的地形不算「流派地形」,不會再觸發地形類遺物 */
+    z.relic = !!(o.relic || this._inRelic);
+    z.t0 = this.time;
+    z.r0 = z.r;
+    z.dmgSum = 0;
     const m = new THREE.Mesh(S.plane, new THREE.MeshBasicMaterial({ map: S.ringTex, color: z.color, transparent: true,
       opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
     m.rotation.x = -Math.PI / 2;
@@ -1672,6 +1733,7 @@ const ArcGame = {
     z.mesh = m;
     if (z.deco) z.deco(z);
     this.zones.push(z);
+    if (!z.relic) this.emit('onZone', z);
     return z;
   },
 
@@ -1693,6 +1755,7 @@ const ArcGame = {
       if (z.anim) z.anim(z, dt);
       if (z.life <= 0) {
         if (z.end) z.end(z);
+        if (!z.relic) this.emit('onZoneEnd', z);
         this.removeMesh(z);
         (z.extra || []).forEach(m => this.removeMesh(m));
         this.zones.splice(i, 1);
@@ -1710,21 +1773,22 @@ const ArcGame = {
 
   dropHeart(x, z) { this.pickup(x, z, 'heart', 8); },
 
-  pickup(x, z, kind, val) {
+  /* kind:gold / heart / energy,或遺物自訂的(o.color、靠 onPickup 處理) */
+  pickup(x, z, kind, val, o) {
     const S = this.shared();
     const g = new THREE.Group();
-    const color = kind === 'gold' ? 0xffd060 : 0xff6a8a;
+    const color = kind === 'gold' ? 0xffd060 : kind === 'heart' ? 0xff6a8a : (o && o.color) || 0x8fe8ff;
     const glow = new THREE.Sprite(this.glowMat(color, 0.8));
     glow.scale.setScalar(kind === 'gold' ? 0.6 : 0.9);
     g.add(glow);
     const mesh = kind === 'gold'
       ? new THREE.Mesh(S.cyl, this._goldMat || (this._goldMat = Object.assign(new THREE.MeshStandardMaterial({ color: 0xffc940, metalness: 0.7, roughness: 0.3, emissive: 0x553300 }), { userData: { shared: true } })))
-      : new THREE.Mesh(S.lowSphere, new THREE.MeshStandardMaterial({ color: 0xff6a8a, emissive: 0x802030 }));
+      : new THREE.Mesh(S.lowSphere, new THREE.MeshStandardMaterial({ color, emissive: kind === 'heart' ? 0x802030 : 0x204060 }));
     if (kind === 'gold') { mesh.scale.set(0.16, 0.04, 0.16); mesh.rotation.x = Math.PI / 2; }
     else mesh.scale.setScalar(0.2);
     g.add(mesh);
     const a = this.rand() * Math.PI * 2, s = 1 + this.rand() * 2.5;
-    const pk = { x, z, kind, val, vx: Math.sin(a) * s, vz: Math.cos(a) * s, y: 0.4, vy: 3, mesh: g, age: 0 };
+    const pk = { x, z, kind, val, data: o, vx: Math.sin(a) * s, vz: Math.cos(a) * s, y: 0.4, vy: 3, mesh: g, age: 0 };
     g.position.set(x, 0.4, z);
     this.scene.add(g);
     this.pickups.push(pk);
@@ -1751,7 +1815,9 @@ const ArcGame = {
       }
       if (d < 0.6 && k.age > 0.35) {
         if (k.kind === 'gold') { p.gold += k.val; this.emit('onGold'); }
-        else this.heal(k.val);
+        else if (k.kind === 'energy') { p.energy = Math.min(this.stat('Energy_Max'), p.energy + k.val); ArcUI.refresh(); }
+        else if (k.kind === 'heart') this.heal(k.val);
+        this.emit('onPickup', k.kind, k);
         this.removeMesh(k);
         this.pickups.splice(i, 1);
         continue;
