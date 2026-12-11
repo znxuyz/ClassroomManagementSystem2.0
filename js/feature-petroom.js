@@ -514,7 +514,11 @@ const PetRoom = {
     /* 台灣藍鵲:Meshy 沒綁骨架,骨架是 tools/pet3d/rig-bird.mjs 做的(骨頭有名字) */
     'magpie-guardian': { h: 1.0, fx: 'starGuardian', bird: { droop: -30, tilt: 35,
       wings: [['wingR1', 'wingR2'], ['wingL1', 'wingL2']],
-      legs: [['legR1', 'legR2'], ['legL1', 'legL2']] } }
+      legs: [['legR1', 'legR2'], ['legL1', 'legL2']] } },
+    /* 穿山甲:Meshy 沒綁骨架,骨架是 tools/pet3d/rig-quad.mjs 做的;走路由程式轉骨頭 */
+    'pangolin-guardian': { h: 0.7, fx: 'earthGuardian', quad: {
+      legs: [['legFR1', 'legFR2'], ['legFL1', 'legFL2'], ['legBR1', 'legBR2'], ['legBL1', 'legBL2']],
+      tail: ['tail1', 'tail2'], head: 'head' } }
   },
   GLTF_SRC: 'vendor/three/GLTFLoader.js',
 
@@ -597,6 +601,7 @@ const PetRoom = {
     this._petSpec = spec;
     if (spec.swim) this.addSwim(o);
     if (spec.bird) this.setupBird(o, spec.bird);
+    if (spec.quad) this.setupQuad(o, spec.quad);
     /* 特效:胸口的光黏在胸口那根骨頭上,走路會跟著晃 */
     if (spec.fx && typeof PetFx !== 'undefined' && PetFx.PRESETS[spec.fx]) {
       let anchor = null;
@@ -646,17 +651,23 @@ const PetRoom = {
      點牠跳的時候翅膀張開拍兩下。
      轉法:delta 是「在模型座標裡」轉多少,換算成骨頭自己的座標(Ai × delta × A × 原本的轉向),
      A 是爸爸骨頭在靜止姿勢時的轉向 —— 爸爸轉了,孩子的 delta 會跟著爸爸一起轉 */
-  setupBird(o, cfg) {
+  /* 用名字找骨頭,記下靜止時的轉向,給 setBone 用 */
+  boneCtl(o) {
     const T = THREE, B = {};
     o.traverse(b => { if (b.isBone) B[b.name] = b; });
     o.updateMatrixWorld(true);
     const inv = o.getWorldQuaternion(new T.Quaternion()).invert();
-    const ctl = name => {
+    return name => {
       const b = B[name];
       if (!b || !b.parent) return null;
       const A = inv.clone().multiply(b.parent.getWorldQuaternion(new T.Quaternion()));
       return { b, L: b.quaternion.clone(), A, Ai: A.clone().invert() };
     };
+  },
+  setBone(c, delta) { if (c) c.b.quaternion.copy(c.Ai).multiply(delta).multiply(c.A).multiply(c.L); },
+
+  setupBird(o, cfg) {
+    const T = THREE, ctl = this.boneCtl(o);
     const pairs = list => (list || []).map(p => p.map(ctl));
     this._bird = { wings: pairs(cfg.wings), legs: pairs(cfg.legs), fly: 0, ph: 0, flyH: cfg.flyH || 0.55,
                    droop: cfg.droop || 0, tilt: cfg.tilt || 0,
@@ -669,7 +680,7 @@ const PetRoom = {
     const [qa, qb, qc] = k.q, e = k.e;
     const Q = (x, y, z, out) => out.setFromEuler(e.set(x * D, y * D, z * D, 'XYZ'));
     const ZY = (z, y, out) => { Q(0, 0, z, qa); Q(0, y, 0, qb); return out.multiplyQuaternions(qa, qb); };
-    const set = (c, delta) => { if (c) c.b.quaternion.copy(c.Ai).multiply(delta).multiply(c.A).multiply(c.L); };
+    const set = (c, delta) => this.setBone(c, delta);
     const to = this._walking ? 1 : 0;
     k.fly += (to - k.fly) * Math.min(1, dt * (to ? 2.5 : 1.6));
     const fly = k.fly * k.fly * (3 - 2 * k.fly);
@@ -693,6 +704,30 @@ const PetRoom = {
       set(shin, Q(-45 * fly, 0, 0, qc));
     });
     return { y: fly * k.flyH + fly * Math.sin(k.ph) * 0.04, pitch: fly * 0.3 };
+  },
+
+  /* 四腳動物(自己綁的骨架,沒有動作檔):對角的兩隻腳一起往前(右前+左後、左前+右後),
+     往前擺的那一半抬腳彎膝蓋;尾巴和頭跟著輕輕晃。legs 順序:右前、左前、右後、左後 */
+  setupQuad(o, cfg) {
+    const T = THREE, ctl = this.boneCtl(o);
+    this._quad = { legs: (cfg.legs || []).map(p => p.map(ctl)), tail: (cfg.tail || []).map(ctl),
+                   head: cfg.head ? ctl(cfg.head) : null, w: 0, ph: 0,
+                   swing: cfg.swing || 26, bend: cfg.bend || 35,
+                   q: new T.Quaternion(), e: new T.Euler() };
+  },
+  driveQuad(sec, dt) {
+    const k = this._quad, D = Math.PI / 180;
+    const Q = (x, y, z) => k.q.setFromEuler(k.e.set(x * D, y * D, z * D, 'XYZ'));
+    k.w += ((this._walking ? 1 : 0) - k.w) * Math.min(1, dt * 6);
+    k.ph += dt * 9 * k.w;
+    k.legs.forEach(([up, lo], i) => {
+      const ph = k.ph + (i === 0 || i === 3 ? 0 : Math.PI);
+      this.setBone(up, Q(Math.sin(ph) * k.swing * k.w, 0, 0));
+      this.setBone(lo, Q(Math.max(0, -Math.cos(ph)) * k.bend * k.w, 0, 0));
+    });
+    k.tail.forEach((c, i) => this.setBone(c, Q(0, (Math.sin(sec * 2.2 - i * 0.8) * 8 + Math.sin(k.ph - i) * 10 * k.w) * (i + 1), 0)));
+    this.setBone(k.head, Q(Math.sin(k.ph * 2) * 3 * k.w + Math.sin(sec * 1.3) * 2, Math.sin(sec * 0.7) * 6, 0));
+    return { y: k.w * Math.abs(Math.sin(k.ph)) * 0.015 };
   },
 
   /* 綁了骨架的模型,Box3.setFromObject 量到的是「還沒套骨架」的大小 ——
@@ -738,6 +773,7 @@ const PetRoom = {
     this.petModel = null;
     this._swim = null;
     this._bird = null;
+    this._quad = null;
     this._petSpec = null;
     this.mixer = null;
     this.petActs = {};
@@ -752,7 +788,8 @@ const PetRoom = {
     const spec = this._petSpec || {};
     /* 魚浮在半空,慢慢上下飄 */
     const bird = this._bird ? this.driveBird(sec, dt) : null;
-    m.position.set(p.x, lift + (spec.float ? spec.float + Math.sin(sec * 1.6) * 0.04 : 0) + (bird ? bird.y : 0), -p.y);
+    const quad = this._quad ? this.driveQuad(sec, dt) : null;
+    m.position.set(p.x, lift + (spec.float ? spec.float + Math.sin(sec * 1.6) * 0.04 : 0) + (bird ? bird.y : 0) + (quad ? quad.y : 0), -p.y);
     m.rotation.order = 'YXZ';                 // 先前傾(x)再轉向(y)
     m.rotation.x = bird ? bird.pitch : 0;
     /* 面向:走路時看前進方向,停下來轉向學生 */

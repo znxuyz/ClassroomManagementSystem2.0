@@ -575,6 +575,28 @@ const m8 = await f().evaluate(async () => {
 });
 ok('台灣藍鵲守護神獸(自己綁的骨架)停著收翅、移動時飛起來', m8.model && m8.key === 'magpie-guardian' && m8.fx && m8.bird &&
    m8.restTip < -0.05 && m8.restY < 0.1 && m8.flyY > 0.3 && m8.flyFly > 0.5, JSON.stringify(m8));
+const m9 = await f().evaluate(async () => {
+  // 穿山甲:自己綁的四足骨架,走路時腳會擺
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  PetRoom.setPetImage('assets/pets/pangolin-guardian.png');
+  for (let i = 0; i < 60 && !PetRoom.petModel; i++) await wait(100);
+  const out = { model: !!PetRoom.petModel, key: PetRoom._modelKey, fx: !!PetRoom.petFx, quad: !!PetRoom._quad };
+  if (out.quad) {
+    const leg = () => PetRoom._quad.legs[0][0].b.quaternion.angleTo(PetRoom._quad.legs[0][0].L);
+    PetRoom.petTo = null;
+    await wait(500);
+    out.rest = +leg().toFixed(2);
+    PetRoom.petSpot = { x: 2, y: 0.2 };
+    PetRoom.petGo(-2, 0.2);
+    let max = 0;
+    for (let i = 0; i < 12; i++) { await wait(40); max = Math.max(max, leg()); }
+    out.walk = +max.toFixed(2);
+  }
+  PetRoom.setPetImage(PetEngine.getImageSrc(StudentApp.student));
+  return out;
+});
+ok('穿山甲守護神獸(自己綁的四足骨架)站著腳不動、走路時腳會擺', m9.model && m9.key === 'pangolin-guardian' && m9.fx && m9.quad &&
+   m9.rest < 0.02 && m9.walk > 0.2, JSON.stringify(m9));
 const m5 = await f().evaluate(async () => {
   // 模型檔載不到:要退回 2D 立牌,不能整隻不見
   const keep = PetRoom.MODELS['cat-adult'];

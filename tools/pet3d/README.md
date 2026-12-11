@@ -3,6 +3,12 @@
 房間裡的守護獸,有 3D 模型的用模型(會走路、會轉身),沒有的照舊用 2D 立牌。
 目前有:`bear-guardian`(台灣黑熊・守護神獸)、`cat-guardian`(石虎・守護神獸,四足骨架)、`salmon-guardian`(櫻花鉤吻鮭・守護神獸,沒有骨架,程式擺尾)、`pheasant-guardian`(帝雉・守護神獸,Meshy 通用骨架,程式轉骨頭飛)。
 
+四腳動物但 Meshy 沒綁骨架:`rig-quad.mjs`(用法跟 rig-bird 一樣,欄位見檔案開頭),骨頭名字 legFR1/legFR2…tail1/tail2/head,
+房間用 `PetRoom.MODELS[key].quad`。穿山甲就是這樣做的。
+
+面數太多(Meshy 有時給到幾百萬面、上百 MB,瀏覽器會當掉):先簡化到 1.5 萬面再綁:
+`node simplify.mjs model.glb simple.glb 15000`(meshoptimizer,貼圖座標會保留)。
+
 鳥但 Meshy 沒綁骨架(只有模型):自己綁。
 1. 印出頂點的正面、側面分布圖,量出肩膀、手肘、大腿、膝蓋、尾巴根、頭的位置,寫成 `rigs/<key>.json`(欄位見 rig-bird.mjs 開頭)。
 2. `node rig-bird.mjs model.glb rigs/<key>.json rigged.glb`
