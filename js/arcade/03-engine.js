@@ -1858,8 +1858,9 @@ const ArcGame = {
           b.vx = Math.sin(b.ang) * b.speed; b.vz = Math.cos(b.ang) * b.speed;
         }
       }
+      if (b.steer) b.steer(b, dt, this);
       b.x += b.vx * dt; b.z += b.vz * dt;
-      let dead = b.life <= 0 || (!b.ignoreWalls && this.blocked(b.x, b.z, 0.05));
+      let dead = b.life <= 0 || b.done || (!b.ignoreWalls && this.blocked(b.x, b.z, 0.05));
       if (!dead) {
         for (const e of this.enemies) {
           if (e.spawn > 0 || b.hit.has(e)) continue;
