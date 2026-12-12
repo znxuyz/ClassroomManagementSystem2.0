@@ -198,7 +198,6 @@
 .arc-home-go:hover:not([disabled]) { transform: translateY(-2px); background: #a8f0fa; box-shadow: 0 0 0 6px rgba(127, 224, 240, 0.28), 0 14px 34px rgba(0, 0, 0, 0.55); }
 .arc-home-go:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--arc-gold); }
 .arc-home-go[disabled] { background: rgba(255, 255, 255, 0.14); color: var(--arc-muted); cursor: not-allowed; letter-spacing: 0; font-size: 16px; }
-.arc-home .arc-lobby-series { margin: 0; font-size: 12px; color: var(--arc-ink); }
 .arc-home-mini { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 16px; }
 .arc-home-chip {
   min-height: var(--control-h-sm);
@@ -287,131 +286,347 @@
   background: rgba(6, 4, 12, 0.55);
   backdrop-filter: blur(2px);
 }
+/* 備戰視窗:一塊有金邊與四角飾紋的石板,不是網頁對話框 */
 .arc-home-prep {
-  width: min(720px, 100%);
-  height: min(620px, 100%);
+  position: relative;
+  width: min(880px, 100%);
+  height: min(640px, 100%);
   display: flex; flex-direction: column;
-  padding: var(--pad);
+  padding: var(--pad) var(--pad-lg) var(--pad);
   border-radius: var(--r-card);
-  background: var(--arc-panel);
-  border: 1px solid var(--arc-line);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(155, 140, 255, 0.18), transparent 60%),
+    linear-gradient(180deg, rgba(30, 24, 50, 0.97), rgba(14, 11, 24, 0.97));
+  border: 1px solid rgba(255, 208, 96, 0.45);
+  box-shadow: inset 0 0 0 4px rgba(14, 11, 24, 0.9), inset 0 0 0 5px rgba(255, 208, 96, 0.18),
+              0 24px 70px rgba(0, 0, 0, 0.7);
   animation: arc-pop var(--dur) var(--ease-out);
 }
-.arc-home-prep-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.arc-home-prep-head > strong { font-family: var(--font-display); font-size: 24px; }
-.arc-home-prep-head .arc-home-dust { margin-left: auto; font-weight: 800; font-size: 18px; color: var(--arc-gold); }
+.arc-home-prep::before, .arc-home-prep::after {
+  content: ''; position: absolute; top: -7px; width: 12px; height: 12px;
+  background: var(--arc-gold); transform: rotate(45deg); box-shadow: 0 0 10px var(--arc-gold);
+}
+.arc-home-prep::before { left: 28px; }
+.arc-home-prep::after { right: 28px; }
+.arc-home-prep-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.arc-home-banner {
+  font-family: var(--font-display); font-size: 26px; letter-spacing: 0.3em;
+  color: var(--arc-gold); text-shadow: 0 0 18px rgba(255, 208, 96, 0.45);
+}
+.arc-home-prep-head .arc-home-dust {
+  margin-left: auto; display: flex; align-items: baseline; gap: 6px;
+  padding: 6px 14px; border-radius: var(--r-pill);
+  background: rgba(255, 208, 96, 0.1); border: 1px solid rgba(255, 208, 96, 0.35);
+  font-weight: 800; font-size: 18px; color: var(--arc-gold);
+}
+.arc-home-prep-head .arc-home-dust small { font-size: 12px; font-weight: 400; color: var(--arc-muted); }
 .arc-home-x {
-  width: 36px; height: 36px;
+  width: 38px; height: 38px;
   border-radius: 50%;
   border: 1px solid var(--arc-line);
   background: transparent;
   color: var(--arc-ink);
   font: inherit; font-size: 16px;
   cursor: pointer;
-  transition: background var(--dur-fast);
+  transition: background var(--dur-fast), transform var(--dur-fast);
 }
-.arc-home-x:hover { background: rgba(255, 255, 255, 0.12); }
+.arc-home-x:hover { background: rgba(255, 255, 255, 0.12); transform: rotate(90deg); }
 .arc-home-x:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--arc-accent); }
-.arc-home-prep-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 14px; overflow-y: auto; }
-.arc-home-prep-body > * { flex-shrink: 0; }
-.arc-home-sub { margin: 0 0 12px; font-size: 13px; color: var(--arc-muted); }
-.arc-home-panel-foot { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: var(--arc-muted); }
-.arc-home-guide { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.7; }
-.arc-home-guide strong { color: var(--arc-gold); }
-.arc-home-guide .is-on { color: var(--arc-gold); }
 
-.arc-home-schools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.arc-home-school {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
-  grid-template-rows: auto 1fr;
-  column-gap: 10px;
-  row-gap: 2px;
-  align-items: center;
-  padding: 10px 12px;
-  border-radius: var(--r-tile);
-  border: 1px solid var(--arc-line);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--arc-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out);
-}
-.arc-home-school-icon { grid-row: 1 / 3; align-self: start; font-family: serif; font-size: 26px; text-align: center; color: var(--arc-gold); }
-.arc-home-school-blurb { grid-column: 2 / 4; align-self: start; font-size: 12px; line-height: 1.5; color: var(--arc-muted); }
-.arc-home-school-name { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.arc-home-school em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--arc-muted); }
-.arc-home-school:hover:not([disabled]) { background: rgba(60, 48, 96, 0.9); border-color: var(--arc-accent); transform: translateY(-1px); }
-.arc-home-school:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--arc-accent); }
-.arc-home-school.is-on { border-color: var(--arc-gold); background: rgba(255, 208, 96, 0.14); cursor: default; }
-.arc-home-school.is-on em { color: var(--arc-gold); }
-.arc-home-school[disabled] { cursor: default; }
-.arc-home-school.is-locked[disabled] { opacity: 0.5; }
-.arc-home-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+/* 分頁:底下一條線,選中的那一頁亮起來 */
+.arc-home-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--arc-line); }
 .arc-home-tabs button {
-  min-height: var(--control-h);
-  padding: 0 16px;
-  border: 1px solid var(--arc-line);
-  border-radius: var(--r-pill);
+  position: relative;
+  display: flex; align-items: center; gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
   background: transparent;
   color: var(--arc-muted);
-  font: inherit;
-  font-size: 14px;
+  font: inherit; font-size: 15px; font-weight: 700;
   cursor: pointer;
-  transition: background var(--dur-fast), color var(--dur-fast);
+  transition: color var(--dur-fast), background var(--dur-fast);
 }
-.arc-home-tabs button:hover { background: rgba(255, 255, 255, 0.1); color: var(--arc-ink); }
-.arc-home-tabs button.is-on { background: var(--arc-ink); border-color: var(--arc-ink); color: var(--arc-bg); }
-.arc-home-tabs button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--arc-accent); }
+.arc-home-tabs button::after {
+  content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px;
+  background: var(--arc-gold); box-shadow: 0 0 10px var(--arc-gold);
+  transform: scaleX(0); transition: transform var(--dur) var(--ease-out);
+}
+.arc-home-tabs button:hover { color: var(--arc-ink); background: rgba(255, 255, 255, 0.04); }
+.arc-home-tabs button.is-on { color: var(--arc-gold); }
+.arc-home-tabs button.is-on::after { transform: scaleX(1); }
+.arc-home-tabs button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--arc-accent); }
 
-.arc-home-list { display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
-.arc-home-list > * { flex-shrink: 0; }
-.arc-home-group { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--arc-muted); }
-.arc-home-group:first-child { margin-top: 0; }
-.arc-home-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 6px 8px 6px 10px;
-  border-radius: var(--r-tile);
-  background: rgba(255, 255, 255, 0.05);
+.arc-home-prep-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-top: 18px; overflow-y: auto; }
+.arc-home-prep-body > * { flex-shrink: 0; }
+.arc-home-sub { margin: 14px 0 0; font-size: 13px; text-align: center; color: var(--arc-muted); }
+
+/* 大顆的金色主按鈕(選流派、點亮天賦) */
+.arc-codex-go {
+  min-height: var(--control-h-lg);
+  padding: 0 26px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--arc-gold);
+  background: linear-gradient(180deg, rgba(255, 208, 96, 0.95), rgba(214, 160, 50, 0.95));
+  color: #2a1c06;
+  font: inherit; font-size: 16px; font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(255, 208, 96, 0.25);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast);
 }
-.arc-home-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.arc-home-row-text strong { font-size: 14px; }
-.arc-home-row-text strong small { font-size: 11px; font-weight: 400; color: var(--arc-muted); margin-left: 2px; }
-.arc-home-row-text span { font-size: 12px; line-height: 1.4; color: var(--arc-muted); }
-.arc-home-row.is-done { background: rgba(255, 208, 96, 0.1); }
+.arc-codex-go:hover:not([disabled]) { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(255, 208, 96, 0.4); }
+.arc-codex-go:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--arc-accent); }
+.arc-codex-go[disabled] { background: rgba(255, 255, 255, 0.06); border-color: var(--arc-line); color: var(--arc-muted); box-shadow: none; cursor: default; }
+
+/* ---------- 流派:法陣圖鑑 ---------- */
+.arc-codex {
+  --sigil: 260px;
+  display: flex; align-items: center; gap: 28px;
+}
+.arc-codex-sigil {
+  position: relative; flex: 0 0 var(--sigil); width: var(--sigil); height: var(--sigil);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(155, 140, 255, 0.25), rgba(155, 140, 255, 0.04) 62%, transparent 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 208, 96, 0.4), inset 0 0 0 34px rgba(255, 255, 255, 0.02), inset 0 0 0 35px rgba(255, 208, 96, 0.25);
+}
+.arc-codex-ring { position: absolute; inset: 0; animation: arc-spin 60s linear infinite; }
+.arc-codex-ring span {
+  position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: serif; font-size: 15px; color: var(--arc-gold); opacity: 0.8;
+}
+@keyframes arc-spin { to { transform: rotate(360deg); } }
+.arc-codex-core {
+  position: absolute; inset: 70px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 208, 96, 0.3), rgba(30, 24, 50, 0.9) 70%);
+  box-shadow: 0 0 40px rgba(255, 208, 96, 0.35), inset 0 0 0 2px rgba(255, 208, 96, 0.6);
+  font-family: serif; font-size: 64px; color: var(--arc-gold);
+  text-shadow: 0 0 20px rgba(255, 208, 96, 0.7);
+  animation: arc-breathe 3s ease-in-out infinite;
+}
+@keyframes arc-breathe { 50% { box-shadow: 0 0 60px rgba(255, 208, 96, 0.55), inset 0 0 0 2px rgba(255, 208, 96, 0.8); } }
+.arc-codex.is-locked .arc-codex-sigil { filter: grayscale(1) brightness(0.6); }
+.arc-codex-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.arc-codex-state {
+  padding: 2px 10px; border-radius: var(--r-pill);
+  border: 1px solid var(--arc-line); font-size: 12px; color: var(--arc-muted);
+}
+.arc-codex-info h3 { margin: 0; font-family: var(--font-display); font-size: 32px; color: var(--arc-ink); }
+.arc-codex-info p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--arc-ink); }
+.arc-codex-nums { display: flex; gap: 18px; font-size: 13px; color: var(--arc-muted); }
+.arc-codex-nums strong { font-family: var(--font-display); font-size: 22px; color: var(--arc-gold); margin-right: 2px; }
+.arc-codex-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.arc-codex-cats span {
+  display: flex; align-items: center; gap: 6px;
+  padding: 2px 10px; border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.05); font-size: 12px; color: var(--arc-ink);
+}
+.arc-codex-cats span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.arc-codex-arrow {
+  flex: 0 0 auto; width: 40px; height: 64px;
+  border: 1px solid var(--arc-line); border-radius: var(--r-tile);
+  background: rgba(255, 255, 255, 0.04); color: var(--arc-gold);
+  font: inherit; font-size: 30px; line-height: 1;
+  cursor: pointer; transition: background var(--dur-fast), transform var(--dur-fast);
+}
+.arc-codex-arrow:hover { background: rgba(255, 208, 96, 0.14); }
+.arc-codex-arrow.is-prev:hover { transform: translateX(-2px); }
+.arc-codex-arrow.is-next:hover { transform: translateX(2px); }
+.arc-codex-arrow:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--arc-accent); }
+.arc-codex-strip { display: flex; justify-content: center; gap: 12px; margin-top: 22px; }
+.arc-medal {
+  position: relative; width: 56px; height: 56px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 208, 96, 0.35);
+  background: radial-gradient(circle at 40% 35%, rgba(70, 58, 110, 1), rgba(20, 16, 34, 1));
+  color: var(--arc-gold); font-family: serif; font-size: 24px;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.arc-medal:hover { transform: translateY(-3px); border-color: var(--arc-gold); }
+.arc-medal:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--arc-accent); }
+.arc-medal.is-view { border-color: var(--arc-gold); box-shadow: 0 0 18px rgba(255, 208, 96, 0.55); transform: scale(1.12); }
+.arc-medal.is-locked span { filter: grayscale(1); opacity: 0.4; }
+.arc-medal.is-locked::after { content: '🔒'; position: absolute; right: -4px; bottom: -4px; font-size: 14px; }
+.arc-medal.is-on::before {
+  content: ''; position: absolute; left: 50%; bottom: -10px; width: 6px; height: 6px; margin-left: -3px;
+  border-radius: 50%; background: var(--arc-gold); box-shadow: 0 0 8px var(--arc-gold);
+}
+
+/* ---------- 基礎修練:五顆水晶 ---------- */
+.arc-altar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.arc-crystal {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: var(--pad-sm) 8px;
+  border-radius: var(--r-card);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+  border: 1px solid var(--arc-line);
+  text-align: center;
+  transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out);
+}
+.arc-crystal:hover { border-color: var(--c); transform: translateY(-3px); }
+.arc-crystal-orb {
+  position: relative; width: 96px; height: 96px; margin-bottom: 8px;
+  border-radius: 50%;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255, 255, 255, 0.08) 0);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c) 45%, transparent));
+}
+.arc-crystal-orb::before {
+  content: ''; position: absolute; inset: 6px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, rgba(60, 50, 96, 1), rgba(14, 11, 24, 1));
+}
+.arc-crystal-orb span, .arc-crystal-orb b { position: relative; }
+.arc-crystal-orb span { font-size: 30px; line-height: 1; }
+.arc-crystal-orb b { margin-top: 4px; font-size: 13px; color: var(--c); }
+.arc-crystal > strong { font-size: 16px; }
+.arc-crystal > small { font-size: 11px; color: var(--arc-muted); }
+.arc-crystal-now { margin: 6px 0 0; min-height: 2.8em; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--c); }
+.arc-crystal-step { margin: 0 0 8px; min-height: 2.8em; font-size: 11px; line-height: 1.4; color: var(--arc-muted); }
+.arc-crystal.is-full .arc-crystal-orb { animation: arc-breathe 3s ease-in-out infinite; }
 .arc-home-buy {
-  flex: 0 0 auto;
-  min-width: 64px;
+  min-width: 84px;
   min-height: var(--control-h-sm);
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid var(--arc-gold);
   border-radius: var(--r-pill);
   background: rgba(255, 208, 96, 0.12);
   color: var(--arc-gold);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
+  font: inherit; font-size: 14px; font-weight: 800;
   cursor: pointer;
   transition: background var(--dur-fast), color var(--dur-fast);
 }
 .arc-home-buy:hover:not([disabled]) { background: var(--arc-gold); color: var(--arc-bg); }
 .arc-home-buy:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--arc-accent); }
 .arc-home-buy[disabled] { border-color: var(--arc-line); background: transparent; color: var(--arc-muted); cursor: not-allowed; }
-.arc-home-row.is-done .arc-home-buy[disabled] { color: var(--arc-gold); cursor: default; }
+.arc-crystal.is-full .arc-home-buy[disabled] { color: var(--c); cursor: default; }
 
-/* 手機:備戰視窗佔滿,流派一排一個 */
+/* ---------- 天賦樹:根在下面,三條枝往上長 ---------- */
+.arc-tree-wrap { display: flex; gap: 22px; align-items: stretch; }
+.arc-tree {
+  position: relative; flex: 1 1 auto; min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), minmax(108px, 1fr));
+  margin-top: 22px;
+  justify-items: center; align-items: center;
+}
+.arc-tree-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.arc-tree-lines line { stroke: rgba(255, 255, 255, 0.14); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.arc-tree-lines line.is-lit { stroke: var(--arc-gold); filter: drop-shadow(0 0 4px var(--arc-gold)); }
+.arc-tree-path {
+  grid-row: 1; align-self: start; position: relative; top: -24px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.2em; color: var(--arc-muted);
+}
+.arc-node {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 0; border: 0; background: none;
+  color: var(--arc-ink); font: inherit;
+  cursor: pointer;
+}
+.arc-node-gem {
+  width: 58px; height: 58px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0 0 4px rgba(14, 11, 24, 0.8), inset 0 0 0 5px rgba(255, 255, 255, 0.08);
+  background: radial-gradient(circle at 40% 35%, rgba(60, 50, 96, 1), rgba(14, 11, 24, 1));
+  font-size: 22px;
+  transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.arc-node-name {
+  margin-top: 4px; padding: 1px 8px; border-radius: var(--r-pill);
+  background: rgba(14, 11, 24, 0.85);
+  font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.arc-node:hover .arc-node-gem { transform: scale(1.08); border-color: var(--arc-accent); }
+.arc-node:focus-visible { outline: none; }
+.arc-node:focus-visible .arc-node-gem { box-shadow: 0 0 0 3px var(--arc-accent); }
+.arc-node.is-have .arc-node-gem { border-color: var(--arc-gold); background: radial-gradient(circle, rgba(255, 208, 96, 0.5), rgba(90, 60, 20, 1)); box-shadow: 0 0 20px rgba(255, 208, 96, 0.55); }
+.arc-node.is-ready .arc-node-gem { border-color: var(--arc-accent); animation: arc-ready 1.6s ease-in-out infinite; }
+@keyframes arc-ready { 50% { box-shadow: 0 0 18px var(--arc-accent); } }
+.arc-node.is-locked { opacity: 0.45; }
+.arc-node.is-sel .arc-node-gem { outline: 2px solid var(--arc-ink); outline-offset: 4px; }
+.arc-tree-root {
+  grid-column: 1 / -1; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.arc-tree-root span {
+  width: 52px; height: 52px; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: 2px solid var(--arc-gold);
+  background: radial-gradient(circle, rgba(255, 208, 96, 0.45), rgba(30, 24, 50, 1));
+  color: var(--arc-gold); font-size: 22px; box-shadow: 0 0 20px rgba(255, 208, 96, 0.4);
+}
+.arc-tree-root small { font-size: 12px; color: var(--arc-muted); }
+.arc-tree-card {
+  flex: 0 0 240px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: var(--pad);
+  border-radius: var(--r-card);
+  border: 1px solid var(--arc-line);
+  background: rgba(255, 255, 255, 0.04);
+}
+.arc-tree-card-path { font-size: 12px; color: var(--arc-muted); letter-spacing: 0.1em; }
+.arc-tree-card h3 { margin: 0; font-family: var(--font-display); font-size: 26px; }
+.arc-tree-card p { margin: 0; font-size: 15px; line-height: 1.6; }
+.arc-tree-card .arc-tree-card-note { flex: 1 1 auto; font-size: 13px; color: var(--arc-muted); }
+.arc-tree-card.is-have { border-color: rgba(255, 208, 96, 0.5); }
+.arc-tree-card .arc-codex-go { align-self: stretch; }
+
+/* ---------- 玩法:一頁法典 ---------- */
+.arc-guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.arc-guide-item {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px;
+  border-radius: var(--r-tile);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--arc-line);
+}
+.arc-guide-rune {
+  flex: 0 0 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 208, 96, 0.5);
+  font-family: serif; font-size: 20px; color: var(--arc-gold);
+}
+.arc-guide-item strong { font-size: 15px; }
+.arc-guide-item p { margin: 4px 0 0; font-size: 13px; line-height: 1.7; color: var(--arc-muted); }
+.arc-guide-item p strong { font-size: 13px; color: var(--arc-gold); }
+.arc-guide-note { margin: 12px 0 0; font-size: 13px; color: var(--arc-gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-codex-ring, .arc-codex-core, .arc-node.is-ready .arc-node-gem, .arc-crystal.is-full .arc-crystal-orb { animation: none; }
+}
+
+/* 手機:備戰視窗佔滿;法陣疊在介紹上面,水晶兩排,天賦的說明卡移到樹下面 */
 @media (max-width: 760px) {
   .arc-home-floor { font-size: 32px; }
   .arc-home-head { top: calc(72px + env(safe-area-inset-top)); width: calc(100% - 32px); }
   .arc-home-go { min-width: 180px; }
   .arc-home-modal { padding: 0; }
   .arc-home-prep { width: 100%; height: 100%; border-radius: 0; padding: calc(var(--pad-sm) + env(safe-area-inset-top)) var(--pad-sm) var(--pad-sm); }
-  .arc-home-schools { grid-template-columns: 1fr; }
+  .arc-home-prep::before, .arc-home-prep::after { display: none; }
+  .arc-home-tabs button { padding: 0 10px; font-size: 13px; gap: 4px; }
+  .arc-home-tabs svg { display: none; }
+  .arc-codex {
+    --sigil: 200px;
+    flex-wrap: wrap; justify-content: center; gap: 14px;
+  }
+  .arc-codex-sigil { order: 1; }
+  .arc-codex-arrow.is-prev { order: 0; }
+  .arc-codex-arrow.is-next { order: 2; }
+  .arc-codex-core { inset: 52px; font-size: 48px; }
+  .arc-codex-info { order: 3; flex-basis: 100%; align-items: center; text-align: center; }
+  .arc-codex-info h3 { font-size: 26px; }
+  .arc-codex-strip { gap: 8px; flex-wrap: wrap; }
+  .arc-medal { width: 46px; height: 46px; font-size: 20px; }
+  .arc-altar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .arc-tree-wrap { flex-direction: column; }
+  .arc-tree { grid-template-rows: repeat(var(--rows), 96px); }
+  .arc-tree-card { flex-basis: auto; }
 }
 
 /* ───────── 2. 遊戲畫面 ───────── */

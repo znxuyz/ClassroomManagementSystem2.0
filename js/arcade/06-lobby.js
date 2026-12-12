@@ -199,7 +199,11 @@ const ArcLobby = {
   prep: null,          // 備戰視窗開著的話是哪一頁:school / train / talent / guide
   railOpen: false,     // 左上角的選單展開了沒
 
-  openPrep(k) { this.prep = k || this.prep || 'school'; StudentApp.render(); },
+  openPrep(k) {
+    if (!this.prep) { this.schoolView = null; this.talSel = null; }   // 每次打開都從「現在用的」看起
+    this.prep = k || this.prep || 'school';
+    StudentApp.render();
+  },
   closePrep() { this.prep = null; StudentApp.render(); },
 
   /* 不重畫,只換 class:重畫會把展開的選單又收起來 */
@@ -254,41 +258,51 @@ const ArcLobby = {
   },
 
   /* ---------- 備戰視窗:流派 / 基礎修練 / 天賦樹 / 玩法 ---------- */
+  /* 備戰視窗的四頁都做成遊戲畫面,不是一格一格的清單:
+     流派 = 一本會轉的法陣圖鑑、修練 = 五顆水晶、天賦 = 一棵真的樹 */
+  PREP_TABS: [
+    ['school', '流派', 'M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4zm0 13a3 3 0 0 1 3-3h9'],
+    ['train', '基礎修練', 'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z'],
+    ['talent', '天賦樹', 'M12 21v-7m0 0l-5-4m5 4l5-4M7 10V5m10 5V5m-5 9V7'],
+    ['guide', '玩法', 'M7 4h10v16H7zM10 8h4M10 12h4M10 16h2']
+  ],
+
   prepHtml(starter, sv) {
     const m = ArcMeta.data, k = this.prep;
-    const tabs = [['school', '流派'], ['train', '基礎修練'], ['talent', '天賦樹'], ['guide', '玩法']];
-    const body = k === 'train' ? `<div class="arc-home-list">${this.trainRows()}</div>
-        <p class="arc-home-panel-foot">修練可以一直升級,越來越貴;卡關時多打幾次存星塵就能變強。</p>`
-      : k === 'talent' ? `<div class="arc-home-list">${this.talentRows()}</div>
-        <p class="arc-home-panel-foot">天賦一格永久生效,要先點前一格。</p>`
-      : k === 'guide' ? this.guideHtml(sv)
-      : this.schoolTab(starter, sv);
+    const body = k === 'train' ? this.trainTab() : k === 'talent' ? this.talentTab()
+      : k === 'guide' ? this.guideHtml(sv) : this.schoolTab(starter, sv);
     return `<div class="arc-home-modal" onclick="if (event.target === this) ArcLobby.closePrep()">
       <section class="arc-home-prep" role="dialog" aria-modal="true" aria-label="備戰">
         <div class="arc-home-prep-head">
-          <strong>備戰</strong>
-          <span class="arc-home-dust" title="星塵:每一層結束都會拿到">✦ ${m.dust}</span>
+          <strong class="arc-home-banner">備戰</strong>
+          <span class="arc-home-dust" title="星塵:每一層結束都會拿到">✦ ${m.dust}<small>星塵</small></span>
           <button class="arc-home-x" onclick="ArcLobby.closePrep()" aria-label="關閉" title="關閉(Esc)">✕</button>
         </div>
-        <div class="arc-home-tabs" role="tablist">${tabs.map(([id, n]) =>
+        <div class="arc-home-tabs" role="tablist">${this.PREP_TABS.map(([id, n, d]) =>
           `<button role="tab" aria-selected="${k === id}" class="${k === id ? 'is-on' : ''}"
-                   onclick="ArcLobby.openPrep('${id}')">${n}</button>`).join('')}</div>
-        <div class="arc-home-prep-body">${body}</div>
+                   onclick="ArcLobby.openPrep('${id}')">
+             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${d}" fill="none"
+               stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>${n}</button>`).join('')}</div>
+        <div class="arc-home-prep-body is-${k}">${body}</div>
       </section>
     </div>`;
   },
 
   guideHtml(sv) {
     const m = ArcMeta.data, t = m.tower, info = this.petInfo();
-    return `<ul class="arc-home-guide">
-        <li>一座往下延伸的塔,每層 <strong>10 波</strong>,打完一波選一件遺物。</li>
-        <li>第 10 波是 Boss:第 3、8 層小 Boss,第 5 層大 Boss,每 10 層兩階段的守門者。</li>
-        <li>每一波開頭自動存檔,中途離開下次從那一波接著打。<strong>第 5 波是存檔點</strong>:力竭就從第 5 波重來(還沒到就從第 1 波)。</li>
-        <li>遺物與金幣只在這一層有效;通關時遺物換成星塵,用來點修練與天賦。</li>
-        <li>每通關 10 層得一張解鎖券,可以開一個新流派。</li>
-        ${sv && t.cp ? '<li class="is-on">這一層已經到過第 5 波存檔點。</li>' : ''}
-        ${info.guardian ? '<li class="is-on">✦ 你的守護獸已經是守護神獸:星塵 ×1.2</li>' : ''}
-      </ul>
+    const rules = [
+      ['ᚠ', '一座往下延伸的塔', '每層 <strong>10 波</strong>,打完一波從三件遺物裡挑一件。'],
+      ['ᛉ', 'Boss', '第 10 波是 Boss:第 3、8 層小 Boss,第 5 層大 Boss,每 10 層兩階段的守門者。'],
+      ['ᛋ', '存檔', '每一波開頭自動存檔,中途離開下次接著打。<strong>第 5 波是存檔點</strong>:力竭從第 5 波重來。'],
+      ['ᛟ', '星塵', '遺物與金幣只在這一層有效;通關時遺物換成星塵,拿來修練、點天賦。'],
+      ['ᛞ', '解鎖券', '每通關 10 層得一張,可以開一個新流派。']
+    ];
+    return `<div class="arc-guide">
+        ${rules.map(([g, h, p]) => `<div class="arc-guide-item"><span class="arc-guide-rune">${g}</span>
+          <div><strong>${h}</strong><p>${p}</p></div></div>`).join('')}
+      </div>
+      ${sv && t.cp ? '<p class="arc-guide-note">✦ 這一層已經到過第 5 波存檔點。</p>' : ''}
+      ${info.guardian ? '<p class="arc-guide-note">✦ 你的守護獸已經是守護神獸:星塵 ×1.2</p>' : ''}
       ${this.seriesHtml()}
       <div class="arc-home-mini">
         <button class="arc-home-chip" onclick="ArcLobby.setControl('${m.control === 'mouse' ? 'keyboard' : 'mouse'}')"
@@ -311,30 +325,61 @@ const ArcLobby = {
     return (ArcMeta.data.schools || []).slice();
   },
 
-  /* 備戰 → 流派 */
+  /* ---------- 備戰 → 流派:法陣圖鑑 ----------
+     中間一個大法陣(這一派的牌在外圈慢慢轉),右邊是這一派的介紹,
+     底下一排六顆徽章切換要看哪一派。看 ≠ 選:按下面那顆大按鈕才算數。 */
+  schoolView: null,
+
+  viewSchool(id) { this.schoolView = id; StudentApp.render(); },
+  stepSchool(d) {
+    const ids = ARC_SCHOOLS.map(s => s.id);
+    const i = ids.indexOf(this.schoolView || this.curSchool() || ids[0]);
+    this.viewSchool(ids[(i + d + ids.length) % ids.length]);
+  },
+
   schoolTab(starter, sv) {
     const owned = this.owned(), tk = ArcMeta.tickets(), cur = this.curSchool();
-    const sub = starter ? '選一個當起始流派(選了不能改);每通關 10 層得一張解鎖券,再開一派'
-      : sv ? '這一層打到一半,通關後下一層才能換'
-      : tk ? `🎟️ 你有 ${tk} 張解鎖券,點還沒開的流派就能開`
-      : `每一層開始前可以換。下一張解鎖券:通關第 ${ArcMeta.nextTicketFloor()} 層`;
-    return `<p class="arc-home-sub">${sub}</p>
-      <div class="arc-home-schools">
-        ${ARC_SCHOOLS.map(s => {
-          const have = owned.includes(s.id), on = s.id === cur;
-          const act = starter ? 'pickStarter' : have ? 'chooseSchool' : 'unlock';
-          const can = starter || (have ? !sv && !on : tk > 0);
-          const note = starter ? '選這個' : on ? '使用中' : have ? (sv ? '下一層可換' : '換這個')
-            : tk > 0 ? '用解鎖券開啟' : '🔒 還沒解鎖';
-          return `<button class="arc-home-school ${on ? 'is-on' : ''} ${have || starter ? '' : 'is-locked'}"
-                    ${can ? '' : 'disabled'} onclick="ArcLobby.${act}('${s.id}')">
-              <span class="arc-home-school-icon">${s.icon}</span>
-              <span class="arc-home-school-name">${escapeHtml(s.name)}</span>
-              <em>${note}</em>
-              <span class="arc-home-school-blurb">${escapeHtml(s.blurb)}</span>
-            </button>`;
+    const id = ARC_SCHOOLS.some(s => s.id === this.schoolView) ? this.schoolView : (cur || ARC_SCHOOLS[0].id);
+    const s = ARC_SCHOOLS.find(x => x.id === id), D = arcDeck(id);
+    const have = owned.includes(id), on = id === cur;
+    const btn = starter ? ['選為起始流派', true, `ArcLobby.pickStarter('${id}')`]
+      : on ? ['✦ 使用中', false, '']
+      : have ? (sv ? ['這一層打完才能換', false, ''] : ['使用這個流派', true, `ArcLobby.chooseSchool('${id}')`])
+      : tk > 0 ? ['🎟️ 用解鎖券開啟', true, `ArcLobby.unlock('${id}')`]
+      : [`🔒 通關第 ${ArcMeta.nextTicketFloor()} 層得到解鎖券`, false, ''];
+    const state = starter ? '可選為起始流派' : on ? '使用中' : have ? '已擁有' : '未解鎖';
+    const cards = D.cards, n = cards.length;
+    const ult = D.combos.filter(c => c.ult).length;
+    return `
+      <div class="arc-codex ${have || starter ? '' : 'is-locked'}">
+        <button class="arc-codex-arrow is-prev" onclick="ArcLobby.stepSchool(-1)" aria-label="上一個流派">‹</button>
+        <div class="arc-codex-sigil" aria-hidden="true">
+          <div class="arc-codex-ring">${cards.map((c, i) =>
+            `<span style="transform: rotate(${(i / n * 360).toFixed(1)}deg) translateY(calc(var(--sigil) / -2 + 18px))">${escapeHtml(c.glyph.replace('︎', ''))}</span>`).join('')}</div>
+          <div class="arc-codex-core">${s.icon}</div>
+        </div>
+        <div class="arc-codex-info">
+          <span class="arc-codex-state">${state}</span>
+          <h3>${escapeHtml(s.name)}</h3>
+          <p>${escapeHtml(s.blurb)}</p>
+          <div class="arc-codex-nums"><span><strong>${n}</strong> 張牌</span><span><strong>${D.combos.length}</strong> 種組合</span><span><strong>${ult}</strong> 個大招</span></div>
+          <div class="arc-codex-cats">${Object.values(D.cats).map(c =>
+            `<span style="--c:${ArcUI.catColor(c)}">${escapeHtml(c.name)}</span>`).join('')}</div>
+          <button class="arc-codex-go" ${btn[1] ? '' : 'disabled'} onclick="${btn[2]}">${btn[0]}</button>
+        </div>
+        <button class="arc-codex-arrow is-next" onclick="ArcLobby.stepSchool(1)" aria-label="下一個流派">›</button>
+      </div>
+      <div class="arc-codex-strip" role="tablist" aria-label="流派">
+        ${ARC_SCHOOLS.map(x => {
+          const h = owned.includes(x.id);
+          return `<button class="arc-medal ${x.id === id ? 'is-view' : ''} ${x.id === cur ? 'is-on' : ''} ${h || starter ? '' : 'is-locked'}"
+                    role="tab" aria-selected="${x.id === id}" aria-label="${escapeHtml(x.name)}" title="${escapeHtml(x.name)}"
+                    onclick="ArcLobby.viewSchool('${x.id}')"><span>${x.icon}</span></button>`;
         }).join('')}
-      </div>`;
+      </div>
+      <p class="arc-home-sub">${starter ? '先看看每一派,選一個當起始流派(選了不能改)。'
+        : sv ? '這一層打到一半,通關後下一層才能換流派。'
+        : tk ? `🎟️ 你有 ${tk} 張解鎖券。` : '每一層開始前可以換流派;同一層的 10 波都用同一派。'}</p>`;
   },
 
   chooseSchool(id) {
@@ -355,32 +400,77 @@ const ArcLobby = {
     if (ArcMeta.unlockSchool(id)) { toast(`🎟️ ${s.name} 解鎖了!下一層開始就能用`); StudentApp.render(); }
   },
 
-  row(o) {
-    return `<div class="arc-home-row ${o.done ? 'is-done' : ''}">
-      <div class="arc-home-row-text"><strong>${o.name}</strong><span>${escapeHtml(o.text)}</span></div>
-      <button class="arc-home-buy" ${o.can ? '' : 'disabled'} onclick="${o.on}">${o.btn}</button>
-    </div>`;
-  },
+  /* ---------- 備戰 → 基礎修練:五顆水晶 ----------
+     外圈是進度(練到第幾級),中間是圖示與等級,底下是「現在累積了多少」 */
+  TRAIN_COLOR: { hp: '--arc-hp', atk: '--arc-ult', shield: '--arc-shield', crit: '--arc-gold', energy: '--arc-energy' },
 
-  trainRows() {
+  trainTab() {
     const m = ArcMeta.data;
-    return ARC_TRAIN.map(t => {
+    return `<div class="arc-altar">${ARC_TRAIN.map(t => {
       const lv = ArcMeta.trainLv(t.id), cost = ArcMeta.trainCost(t.id), full = lv >= t.max;
-      return this.row({ name: `${t.icon} ${escapeHtml(t.name)} <small>Lv ${lv}/${t.max}</small>`,
-        text: '每一級 ' + t.text, done: full, can: !full && m.dust >= cost,
-        btn: full ? '練滿' : `✦ ${cost}`, on: `ArcLobby.buyTrain('${t.id}')` });
-    }).join('');
+      const now = lv ? t.text.replace(/[\d.]+/, x => +(x * lv).toFixed(2)) : '還沒修練';
+      return `<div class="arc-crystal ${full ? 'is-full' : ''}" style="--c: var(${this.TRAIN_COLOR[t.id] || '--arc-accent'}); --p: ${(lv / t.max * 100).toFixed(1)}">
+          <div class="arc-crystal-orb"><span>${t.icon}</span><b>Lv ${lv}</b></div>
+          <strong>${escapeHtml(t.name)}</strong>
+          <small>${lv} / ${t.max}</small>
+          <p class="arc-crystal-now">${escapeHtml(now)}</p>
+          <p class="arc-crystal-step">每級 ${escapeHtml(t.text)}</p>
+          <button class="arc-home-buy" ${!full && m.dust >= cost ? '' : 'disabled'} onclick="ArcLobby.buyTrain('${t.id}')">
+            ${full ? '已練滿' : `✦ ${cost}`}</button>
+        </div>`;
+    }).join('')}</div>
+    <p class="arc-home-sub">修練可以一直升級、越來越貴;卡關的時候多打幾次存星塵,就能變強。</p>`;
   },
 
-  talentRows() {
-    return Object.keys(ARC_TALENT_PATHS).map(path => `
-      <div class="arc-home-group">${ARC_TALENT_PATHS[path]}</div>
-      ${ARC_TALENTS.filter(t => t.path === path).map(t => {
-        const have = ArcMeta.hasTalent(t.id), can = ArcMeta.canBuyTalent(t);
-        const locked = t.need && !ArcMeta.hasTalent(t.need);
-        return this.row({ name: escapeHtml(t.name), text: t.text, done: have, can: !have && can,
-          btn: have ? '已點亮' : locked ? '先點上一格' : `✦ ${t.cost}`, on: `ArcLobby.buyTalent('${t.id}')` });
-      }).join('')}`).join('');
+  /* ---------- 備戰 → 天賦樹:一棵真的樹 ----------
+     根在下面,三條枝往上長(生命 / 力量 / 秘儀),點亮的枝會發光。
+     點一顆節點看詳細,右邊那塊才有「點亮」的按鈕 —— 不會一點就扣星塵。 */
+  TAL_ICON: { life: '❤️', might: '⚔️', arcane: '✨' },
+  talSel: null,
+
+  selTalent(id) { this.talSel = id; StudentApp.render(); },
+
+  talentTab() {
+    const m = ArcMeta.data, paths = Object.keys(ARC_TALENT_PATHS);
+    const cols = paths.map(p => ARC_TALENTS.filter(t => t.path === p));
+    const tiers = Math.max(...cols.map(c => c.length));
+    const st = t => ArcMeta.hasTalent(t.id) ? 'is-have'
+      : t.need && !ArcMeta.hasTalent(t.need) ? 'is-locked'
+      : m.dust >= t.cost ? 'is-ready' : 'is-open';
+    /* 連線:座標用 0~100 的百分比,和格子的中心對齊 */
+    const X = i => (i + 0.5) / paths.length * 100, Y = r => (r + 0.5) / (tiers + 1) * 100;
+    const lines = [];
+    cols.forEach((col, i) => col.forEach((t, k) => {
+      const y1 = Y(tiers - 1 - k), [x0, y0] = k ? [X(i), Y(tiers - k)] : [50, Y(tiers)];
+      lines.push(`<line x1="${x0}" y1="${y0}" x2="${X(i)}" y2="${y1}" class="${ArcMeta.hasTalent(t.id) ? 'is-lit' : ''}"/>`);
+    }));
+    const sel = ARC_TALENTS.find(t => t.id === this.talSel) || ARC_TALENTS.find(t => st(t) === 'is-ready')
+      || ARC_TALENTS.find(t => st(t) === 'is-open') || ARC_TALENTS[0];
+    const ss = st(sel), need = sel.need && ARC_TALENTS.find(t => t.id === sel.need);
+    const got = (m.talents || []).length;
+    return `<div class="arc-tree-wrap">
+      <div class="arc-tree" style="--cols: ${paths.length}; --rows: ${tiers + 1}">
+        <svg class="arc-tree-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>
+        ${paths.map((p, i) => `<span class="arc-tree-path" style="grid-column: ${i + 1}">${ARC_TALENT_PATHS[p]}</span>`).join('')}
+        ${cols.map((col, i) => col.map((t, k) => `
+          <button class="arc-node ${st(t)} ${t.id === sel.id ? 'is-sel' : ''}" style="grid-column: ${i + 1}; grid-row: ${tiers - k}"
+                  onclick="ArcLobby.selTalent('${t.id}')" aria-label="${escapeHtml(t.name)}">
+            <span class="arc-node-gem">${this.TAL_ICON[t.path] || '✦'}</span>
+            <span class="arc-node-name">${escapeHtml(t.name)}</span>
+          </button>`).join('')).join('')}
+        <div class="arc-tree-root" style="grid-row: ${tiers + 1}"><span>✦</span><small>${got} / ${ARC_TALENTS.length}</small></div>
+      </div>
+      <aside class="arc-tree-card ${ss}">
+        <span class="arc-tree-card-path">${this.TAL_ICON[sel.path] || ''} ${ARC_TALENT_PATHS[sel.path]}</span>
+        <h3>${escapeHtml(sel.name)}</h3>
+        <p>${escapeHtml(sel.text)}</p>
+        <p class="arc-tree-card-note">${ss === 'is-have' ? '已經點亮,永久生效。'
+          : ss === 'is-locked' ? `要先點亮「${escapeHtml(need ? need.name : '')}」。`
+          : ss === 'is-ready' ? '星塵夠了,可以點亮。' : `還差 ✦ ${sel.cost - m.dust}。`}</p>
+        <button class="arc-codex-go" ${ss === 'is-ready' ? '' : 'disabled'} onclick="ArcLobby.buyTalent('${sel.id}')">
+          ${ss === 'is-have' ? '✦ 已點亮' : `點亮 ✦ ${sel.cost}`}</button>
+      </aside>
+    </div>`;
   },
   buyTrain(id) { if (ArcMeta.buyTrain(id)) { toast('✦ 修練提升了'); StudentApp.render(); } },
 
