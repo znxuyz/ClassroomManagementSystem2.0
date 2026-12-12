@@ -143,7 +143,7 @@ const ArcFx = {
   },
   slash(G, c) {
     const R = 2.8, W = 1.7;
-    G.arcFx(G.p.x, G.p.z, c.aim, R, 0xfff0c0, W);
+    G.arcFx(G.p.x, G.p.z, c.aim, R, 0xffc060, W);
     G.enemies.slice().forEach(e => {
       if (e.spawn > 0) return;
       const dx = e.x - G.p.x, dz = e.z - G.p.z, d = Math.hypot(dx, dz);

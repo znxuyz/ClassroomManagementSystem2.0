@@ -136,7 +136,7 @@ const ArcVfxSkill = {};
       V.aura({ life: 0.32, every: 0.02, fn: (x, z) => {
         V.emit({ x: x + rand(-0.4, 0.4), y: 0.25, z: z + rand(-0.4, 0.4), vx: -Math.sin(c.aim) * 3 + rand(-1, 1), vy: rand(0.5, 1.5), vz: -Math.cos(c.aim) * 3 + rand(-1, 1),
           cell: 'smoke', color: 0x8a7458, size: 0.7, size1: 1.5, life: 0.6, alpha: 0.5, blend: 1, drag: 2 });
-        V.emit({ x, y: 0.6, z, vx: -Math.sin(c.aim) * 8, vz: -Math.cos(c.aim) * 8, cell: 'spark', stretch: true, color: 0xffffff, color1: 0xffd8a0, size: 0.8, life: 0.2 });
+        V.emit({ x, y: 0.6, z, vx: -Math.sin(c.aim) * 8, vz: -Math.cos(c.aim) * 8, cell: 'spark', stretch: true, color: 0xfff0d0, color1: 0xc8a070, size: 0.45, life: 0.18, alpha: 0.6 });
       } });
       G.later.push({ t: 0.33, fn: () => V.shock(G.p.x, G.p.z, 2, 0xffd8a0) });
     },
@@ -169,7 +169,7 @@ const ArcVfxSkill = {};
     },
     /* 戰神:兩道交錯的重斬,第二刀更亮 */
     slash(G, c) {
-      G.later.push({ t: 0.07, fn: () => V.slash({ x: G.p.x, z: G.p.z, ang: c.aim, r: 2.5, wide: 1.9, color: 0xffd890, hot: 0xffffff, thick: 0.3, flip: true, tilt: 0.25 }) });
+      G.later.push({ t: 0.07, fn: () => V.slash({ x: G.p.x, z: G.p.z, ang: c.aim, r: 2.5, wide: 1.9, color: 0xffb040, hot: 0xfff4d0, thick: 0.3, flip: true, tilt: 0.25 }) });
       V.light(G.p.x + Math.sin(c.aim) * 1.5, G.p.z + Math.cos(c.aim) * 1.5, 0xffe0b0, 3, 0.3);
     },
     /* 太陽:腳下一輪轉動的太陽,往外放光、往上冒火星 */

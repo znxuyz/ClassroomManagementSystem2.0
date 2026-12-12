@@ -683,23 +683,31 @@ const ArcVfx = {
   /* 斬擊:弧形的光刃從一端掃到另一端,刃口最亮、尾巴漸細 */
   slashMat(color, hot) {
     return new THREE.ShaderMaterial({
-      uniforms: { uP: { value: 0 }, uF: { value: 1 }, uC: { value: new THREE.Color(color) }, uH: { value: new THREE.Color(hot == null ? 0xffffff : hot) } },
+      uniforms: { uP: { value: 0 }, uF: { value: 1 }, uSoft: { value: 0 }, uC: { value: new THREE.Color(color) }, uH: { value: new THREE.Color(hot == null ? 0xffffff : hot) } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
       fragmentShader: `
-        uniform float uP; uniform float uF; uniform vec3 uC; uniform vec3 uH;
+        uniform float uP; uniform float uF; uniform float uSoft; uniform vec3 uC; uniform vec3 uH;
         varying vec2 vUv;
         void main(){
           float d = uP - vUv.x;
           if (d < 0.0) discard;
           float tail = exp(-d * 1.8);
-          float w = mix(0.08, 1.0, tail);
+          float w = mix(0.1, 1.0, tail);
           float r = vUv.y;
-          float body = smoothstep(1.0 - w, 1.0 - w + 0.35 * w, r) * smoothstep(1.0, 0.9, r);
-          float edge = smoothstep(0.80, 0.94, r) * smoothstep(1.0, 0.95, r);
-          float streak = 0.88 + 0.12 * sin(vUv.x * 40.0 + r * 9.0);
-          float a = body * tail * uF * streak;
-          vec3 col = mix(uC, uH, clamp(edge * 1.2 + tail * 0.25, 0.0, 1.0));
-          gl_FragColor = vec4(col * a * 1.6, a);
+          float a;
+          vec3 col;
+          if (uSoft > 0.5) {
+            /* 外層的光暈:整片柔柔的顏色 */
+            float body = smoothstep(1.0 - w, 1.0 - w * 0.4, r) * smoothstep(1.0, 0.7, r);
+            a = body * tail * uF * 0.55;
+            col = uC;
+          } else {
+            float body = smoothstep(1.0 - w * 0.7, 1.0 - w * 0.2, r) * smoothstep(1.0, 0.93, r);
+            float streak = 0.85 + 0.15 * sin(vUv.x * 40.0 + r * 9.0);
+            a = body * tail * uF * streak;
+            col = mix(uC, uH, clamp(smoothstep(0.9, 1.0, r) * tail, 0.0, 1.0));
+          }
+          gl_FragColor = vec4(col * 1.5, clamp(a, 0.0, 1.0));
         }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
     });
@@ -722,6 +730,10 @@ const ArcVfx = {
     const wide = o.wide || 1.6, r = o.r || 2.5;
     const mat = this.slashMat(o.color == null ? 0xffd890 : o.color, o.hot);
     const m = new THREE.Mesh(this.arcGeo(r, o.thick || 0.42, wide), mat);
+    const gmat = this.slashMat(o.color == null ? 0xffd890 : o.color, o.hot);
+    gmat.uniforms.uSoft.value = 1;
+    const gm = new THREE.Mesh(this.arcGeo(r * 1.08, Math.min(0.9, (o.thick || 0.42) * 1.7), wide), gmat);
+    m.add(gm);
     const g = new THREE.Group();
     g.add(m);
     g.position.set(o.x, o.y == null ? 0.7 : o.y, o.z);
@@ -733,8 +745,8 @@ const ArcVfx = {
     let lastU = 0;
     this.add(g, life, (k, dt, it) => {
       const el = it.max - it.life;
-      mat.uniforms.uP.value = Math.min(1.6, el / dur);
-      mat.uniforms.uF.value = el < dur ? 1 : Math.max(0, 1 - (el - dur) / (life - dur));
+      mat.uniforms.uP.value = gmat.uniforms.uP.value = Math.min(1.6, el / dur);
+      mat.uniforms.uF.value = gmat.uniforms.uF.value = el < dur ? 1 : Math.max(0, 1 - (el - dur) / (life - dur));
       g.scale.setScalar(1 + 0.12 * k);
       /* 刃口一路撒火花 */
       const u = Math.min(1, el / dur);
@@ -807,10 +819,10 @@ const ArcVfx = {
         uniform vec3 uC; uniform float uT; uniform float uF; uniform float uHit;
         varying vec3 vN; varying vec3 vV; varying vec3 vP;
         void main(){
-          float fr = pow(1.0 - abs(dot(vN, vV)), 2.2);
+          float fr = pow(1.0 - abs(dot(vN, vV)), 3.0);
           float hex = 0.5 + 0.5 * sin(vP.x * 14.0 + uT * 2.0) * sin(vP.y * 14.0 - uT * 1.5) * sin(vP.z * 14.0);
           float band = smoothstep(0.08, 0.0, abs(fract(vP.y * 0.8 - uT * 0.6) - 0.5) - 0.42);
-          float a = (fr * 0.9 + hex * 0.08 + band * 0.25 + uHit * 0.6) * uF;
+          float a = (fr * 0.55 + hex * 0.05 + band * 0.15 + uHit * 0.6) * uF;
           gl_FragColor = vec4(mix(uC, vec3(1.0), fr * 0.5) * a, a);
         }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
@@ -985,8 +997,8 @@ const ArcVfx = {
       const cd = first && deck.cards.find(c => c.id === first);
       if (cd && deck.cats[cd.cat]) color = deck.cats[cd.cat].color;
     }
-    const r = ult ? 3.4 : combo ? 1.9 : 1.25;
-    this.circle(G.p.x, G.p.z, { r, color, life: ult ? 1.6 : 0.75, reveal: ult ? 0.35 : 0.16, spin: ult ? 1.4 : 2.4, school: sch, follow: !ult, op: ult ? 1 : 0.85 });
+    const r = ult ? 2.3 : combo ? 1.9 : 1.25;
+    this.circle(G.p.x, G.p.z, { r, color, life: ult ? 1.1 : 0.75, reveal: ult ? 0.35 : 0.16, spin: ult ? 1.4 : 2.4, school: sch, follow: !ult, op: ult ? 1 : 0.85 });
     const glyph = def.glyph || (combo && deck ? (ctx.cards || []).map(id => (deck.cards.find(c => c.id === id) || {}).glyph || '').join('') : '');
     if (glyph && glyph.length <= 6) this.glyph(G.p.x, 2.0, G.p.z, glyph.replace('\uFE0E', ''), color, { size: ult ? 1.8 : 1.1, life: ult ? 1.1 : 0.7, rise: 0.9 });
     this.burst(G.p.x, 0.2, G.p.z, { n: ult ? 30 : 10, cell: 'twinkle', color: 0xffffff, color1: color, speed: ult ? 5 : 2.5, up: 2, size: 0.3, life: 0.6, drag: 2 });
@@ -1017,8 +1029,8 @@ const ArcVfx = {
   puff(x, z, color, size) {
     const elem = this.elemOf(color), F = ARC_VFX_ELEM[elem];
     const k = Math.max(0.5, Math.min(3, size || 1));
-    this.emit({ x, y: 0.7, z, cell: 'glow', color, size: 2 * k, size1: 3.2 * k, life: 0.35, alpha: 0.85 });
-    this.emit({ x, y: 0.7, z, cell: 'flare', color: F.hot, size: 1.5 * k, size1: 0.3, life: 0.25 });
+    this.emit({ x, y: 0.7, z, cell: 'glow', color, size: 2 * k, size1: 3.2 * k, life: 0.35, alpha: 0.6 });
+    if (k >= 1) this.emit({ x, y: 0.7, z, cell: 'flare', color: F.hot, size: 1.5 * k, size1: 0.3, life: 0.25, alpha: 0.8 });
     this.burst(x, 0.7, z, { n: 8 * k, cell: F.bit === 'coin' ? 'twinkle' : F.bit, stretch: F.bit === 'spark', color: F.hot, color1: color, speed: 4 * k, size: 0.35 * Math.sqrt(k), size1: 0.08, life: 0.45, drag: 3, grav: elem === 'holy' ? 2 : -3 });
     if (F.smoke) this.burst(x, 0.5, z, { n: 3 * k, cell: 'smoke', color: F.smoke, speed: 0.8, up: 1.5, size: 1 * k, size1: 1.8 * k, life: 0.8, alpha: 0.45, blend: 1, grav: 0.6 });
   },

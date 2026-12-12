@@ -43,6 +43,12 @@
 - 美術 prompt 表:`docs/遊戲大廳/美術prompt表.md`(全遊戲 458 張:卡牌 119、大招 29、遺物 230、流派徽章 6、成就徽章 30 …;每張圖一整段,直接複製;改卡牌、遺物、怪物時要一起改這份。圖都還沒接,做好後放 `assets/arcade/`,找不到圖要退回程式畫的)。
 - 學生模擬裡有「老師試玩(預覽限定)」,只存本機不寫雲端。
 
+### 技能特效(ArcVfx,2026-12-12)
+- `js/arcade/04e-vfx.js` 是特效引擎,**全部程式畫,沒有用圖**:4×4 粒子圖集(火花、餘燼、冰晶、煙、金幣、葉子、愛心…,canvas 畫的)+ GPU 點精靈(最多 3000 顆,加亮/一般兩組)、流派法陣(`circleTex(school)`:盧恩字、羅馬數字、八卦、黃道、干支、煉金符號,會一筆一筆畫出來)、弧形斬擊 shader、光柱、閃電、護盾泡泡、4 盞共用點光源(開場就放進場景,不要中途加燈,會讓整個場景重編 shader)。
+- 引擎的 `puff / shock / zone / bolt / spikeFx / arcFx`、子彈、命中、死亡都改走 ArcVfx,所以六派一起變好看;`cast()` 每一招都叫 `ArcVfx.castMark`(腳下法陣 + 牌字,大招再加光柱)。
+- 專屬特效:`ArcVfxSkill[fx](G, ctx, made)`,在 `castFx` 做完牌效果之後叫,`made` 是這一招新生的子彈/地形/預告圈/分身。只加長相(`b.vfxTrail`、`b.vfxEnd`、`z.vfxTick`),不碰判定。盧恩在 `04f-vfx-rune.js`,其他五派照同樣的方式各加一個檔。
+- 太慢(連 2 秒每格 > 28ms)自動 `q = 0.5`:粒子減半、關光源。
+
 ## 1.1.5 3D 守護獸(2026-12-09)
 
 - 房間裡**有 3D 模型的守護獸用模型**,其餘照舊 2D 立牌。目前有 `bear-guardian`(Meshy 雙足骨架版 4db264eb…,站姿手放下)、`cat-guardian`(石虎守護神獸,老師叫牠雲豹;Meshy 四足骨架 9783e63f…,只有 walk/run 沒有待機動作,用 `--soft-head` 打包)、`salmon-guardian`(櫻花鉤吻鮭守護神獸,Meshy c7015831…,**沒有骨架**:`pack.mjs model.glb - - out.glb`,房間裡用頂點著色器擺尾 `addSwim()`,頭要在模型 +z;`float` 浮空高度、`face` 停下時斜對學生)、`pheasant-guardian`(帝雉守護神獸,Meshy 1988f563…,**Meshy 通用自動骨架 SmartRig**:骨頭只有編號、沒有動作,`MODELS[key].bird` 寫哪幾根是翅膀/腳,`setupBird`/`driveBird` 每幀轉骨頭:停著收翅、移動時起飛拍翅、腳往後收、身體前傾;翅膀角度依骨頭方向自動算:飛時翅面轉平 85°、收時往後往下貼身)、`magpie-guardian`(台灣藍鵲守護神獸,Meshy 3ea42437…,**Meshy 沒綁成功,骨架是我們自己做的**:`tools/pet3d/rig-bird.mjs` + `rigs/magpie-guardian.json`(骨頭位置用手量),骨頭有名字 wingR1…;打包要 `--soft-head`(翅尖比頭骨高,不然會被算成頭))、`pangolin-guardian`(穿山甲守護神獸,Meshy bdba9bca…,原檔 218 萬面 98MB,**先用 meshoptimizer 簡化到 1.5 萬面**再用 `rig-quad.mjs` + `rigs/pangolin-guardian.json` 自己綁四足骨架,`MODELS[key].quad` + `setupQuad`/`driveQuad` 程式走路:對角腳一起擺、往前擺時彎膝)、`deer-guardian`(山羌守護神獸,Meshy 四足骨架 d5c1e82d…,有 walk/run,跟石虎一樣用 `--soft-head` 打包)、`macaque-guardian`(台灣獼猴守護神獸,Meshy 雙足骨架 65966704…,有 walk/run,跟黑熊一樣用預設硬頭打包)。有模型的守護獸**載好之前不顯示 2D 圖**(`_modelWait`),載失敗才 `petRevealSprite()` 退回 2D。
