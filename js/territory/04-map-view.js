@@ -27,6 +27,10 @@ let _lastOwners = null;
 
 let _lostByMe = null;
 
+/* 最近一次繪製時,「我這一組」剛拿下幾格、被搶走幾格。
+   學生端畫完地圖後拿去決定要不要跳出佔領橫幅。每次繪製都會重設。 */
+let _mapCapture = null;
+
 function _takenSince(map, myGroup) {
   const taken = new Set();
   const lost = new Set();
@@ -129,16 +133,17 @@ function renderHexMap(config, map, opts) {
   /* 剛易主的格子。放在這裡算(每次繪製一次),
      所以老師端與學生端各自都會在自己那一次重繪時看到動畫。 */
   const justTaken = o.noAnim ? new Set() : _takenSince(map, o.groupIdx);
+  /* 自己的地被搶走和自己搶下別人的地,聽起來要不一樣 ——
+     同一個聲音的話,學生會以為被搶走是好事。
+     算出來的數字也留給學生端的「佔領橫幅」用(見 warCaptureBanner)。 */
+  let gained = 0, lost = 0;
+  justTaken.forEach(k => {
+    if (o.groupIdx == null) { gained++; return; }
+    if (map[k].owner === o.groupIdx) gained++;
+    else if (_lostByMe && _lostByMe.has(k)) lost++;
+  });
+  _mapCapture = o.groupIdx == null ? null : { gained, lost };
   if (justTaken.size > 0 && typeof SFX !== 'undefined') {
-    /* 自己的地被搶走和自己搶下別人的地,聽起來要不一樣 ——
-       同一個聲音的話,學生會以為被搶走是好事。 */
-    const mine = o.groupIdx;
-    let gained = 0, lost = 0;
-    justTaken.forEach(k => {
-      if (mine == null) { gained++; return; }
-      if (map[k].owner === mine) gained++;
-      else if (_lostByMe && _lostByMe.has(k)) lost++;
-    });
     if (lost > 0) SFX.play('lost');
     if (gained > 0) SFX.playCaptures(gained);
   }
@@ -167,7 +172,46 @@ function renderHexMap(config, map, opts) {
     ? pos[nk]
     : Hex.toPixel(Hex.parse(nk).q, Hex.parse(nk).r, size);
 
+  /* ============================================
+     地圖的「畫質」
+     ────────────────────────────────────────────
+     以前整張地圖是一格一格平塗的色塊:像一張填了顏色的表格,
+     看不出哪裡是島、哪裡是海,領地也只是「換了顏色的格子」。
+     現在照桌遊地圖的做法,分成幾層由下往上疊:
+
+       海與浪紋 → 海岸的白浪與土色崖邊 → 陸地(接點擊)
+       → 領地(往下多畫一層深色,看起來像高出地面一塊)
+       → 森林、山丘、小花 → 領地邊框 → 可攻擊的格子(這幾格也接點擊)
+       → 雲(未開放) → 交戰、城堡 → 組別旗
+
+     每一層都是整片合成少數幾個 path,不是每格各自一份 ——
+     上千格的地圖每秒重繪一次,元素一多就卡。
+  ============================================ */
+
+  /* 一格六角形的 path。size 稍微放大一點點,相鄰的格子之間才不會露出細縫。 */
+  const hexD = (k, s) => {
+    const c = pos[k];
+    let d = '';
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 180 * (60 * i - 90);
+      d += (i ? 'L' : 'M') + (c.x + s * Math.cos(a)).toFixed(1) + ' '
+         + (c.y + s * Math.sin(a)).toFixed(1);
+    }
+    return d + 'Z';
+  };
+  /* 同一個顏色調深或調淺。f < 0 變深,f > 0 變淺。
+     各組的顏色是老師端統一訂的,所以陰影與邊框都從它算出來,不另外寫死。 */
+  const shade = (hex, f) => {
+    const n = parseInt(String(hex).slice(1), 16);
+    const ch = [n >> 16, (n >> 8) & 255, n & 255].map(v =>
+      Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))));
+    return '#' + ch.map(v => v.toString(16).padStart(2, '0')).join('');
+  };
+  const island = cells.map(k => hexD(k, size + 0.6)).join('');
+
   /* ---------- 1. 格子本體(這一層才接點擊) ---------- */
+  const grass = [A.land, A.landAlt, A.landHi];
+  const targetHexes = [];
   const polys = cells.map(k => {
     const cell = map[k];
     const p = pos[k];
@@ -178,25 +222,28 @@ function renderHexMap(config, map, opts) {
     const h = hashOf(k);
 
     if (!open) {
-      /* 未開放 = 褪色的陸地,上面再蓋一層薄霧(見下面的霧層)。
-         以前這裡畫深灰色塊加斜線,整片看起來像「世界破了一個洞」,
-         看不出那裡其實也是可以打的地。 */
+      /* 未開放 = 褪色的陸地,上面再蓋一層雲(見下面的雲層)。 */
       return `<g class="hex locked ${selected.has(k) ? 'picked' : ''}"
         ${editing ? `onclick="territoryPick('${k}')"` : ''}>
         <polygon points="${pts}" fill="${A.landLock}" stroke="${A.grid}" stroke-width="1" />
-        ${selected.has(k) ? `<polygon points="${pts}" class="pick-ring" />` : ''}
       </g>`;
     }
 
-    const fill = owned
-      ? `url(#tgGrad${cell.owner % GROUP_COLORS.length})`
-      : (h % 3 === 0 ? A.landAlt : A.land);
-    // 偶爾來一座小山丘。地表有一點起伏才不像色塊
-    const hill = (!owned && h % 7 === 0)
-      ? `<path d="M${(p.x - size * 0.2).toFixed(1)} ${(p.y + size * 0.16).toFixed(1)}
-                  l${(size * 0.2).toFixed(1)} ${(-size * 0.3).toFixed(1)}
-                  l${(size * 0.2).toFixed(1)} ${(size * 0.3).toFixed(1)} z"
-              fill="${A.hill}" />` : '';
+    /* 已佔領的格子在這一層先塗上組別色,上面的領地層會再蓋一次立體的版本。
+       這一層留著顏色是為了:領地層萬一沒畫出來,地圖照樣看得懂。 */
+    const fill = owned ? gc(cell.owner) : grass[h % 3];
+
+    /* 可以打的格子:地面照樣畫在這一層,但「可以點的那一格」移到領地與邊框的上面。
+       否則別組的領地會整片蓋住它,金色的呼吸框與 hover 都看不到。 */
+    if (canAttack && !editing) {
+      targetHexes.push(`<g class="hex attackable ${cell.battle ? 'in-battle' : ''}
+          ${justTaken.has(k) ? 'just-taken' : ''}"
+        ${owned ? `data-owner="${cell.owner}"` : ''} data-attackable="1"
+        ${o.onClick ? `onclick="${o.onClick}('${k}')"` : ''}>
+        <polygon class="tg-target" points="${Hex.corners(p.x, p.y, size - 3)}" />
+      </g>`);
+      return `<polygon points="${pts}" fill="${fill}" stroke="${A.grid}" stroke-width="1" />`;
+    }
 
     return `<g class="hex ${canAttack && !editing ? 'attackable' : ''} ${cell.isBase ? 'base' : ''}
                  ${cell.battle ? 'in-battle' : ''} ${selected.has(k) ? 'picked' : ''}
@@ -207,46 +254,76 @@ function renderHexMap(config, map, opts) {
                 : (canAttack && o.onClick ? `onclick="${o.onClick}('${k}')"` : '')}>
       <polygon points="${pts}" fill="${fill}"
                stroke="${owned ? 'rgba(255,255,255,.16)' : A.grid}" stroke-width="1" />
-      ${hill}
-      ${selected.has(k) ? `<polygon points="${pts}" class="pick-ring" />` : ''}
     </g>`;
   }).join('');
 
-  /* ---------- 2. 霧:未開放區域 ----------
+  /* ---------- 2. 領地:高出地面一塊 ----------
+     同一組的格子合成一塊,先往下錯開幾像素畫一層深色(側面),
+     再畫本體,最上面一層由亮到暗的漸層(光從上面來)。
+     看起來就像一塊一塊擺在島上的板子,而不是塗了顏色的格子。 */
+  const byGroup = {};
+  cells.forEach(k => {
+    const o2 = map[k].owner;
+    if (o2 !== null && openOf[k]) (byGroup[o2] = byGroup[o2] || []).push(k);
+  });
+  const terrain = Object.keys(byGroup).map(gs => {
+    const g = Number(gs), c = gc(g);
+    const d = byGroup[g].map(k => hexD(k, size + 0.4)).join('');
+    const inner = byGroup[g].map(k => hexD(k, size * 0.86)).join('');
+    return `<path d="${d}" fill="${shade(c, -0.35)}" transform="translate(0 6)" />
+      <path d="${d}" fill="${c}" />
+      <path d="${d}" fill="url(#tgTerrLight)" />
+      <path d="${inner}" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="1.2" />`;
+  }).join('');
+
+  /* ---------- 3. 地形小圖示:森林、山丘、小花 ----------
+     同一格永遠是同一種地形(用格子的編號算,不用亂數,否則每秒重繪會跳)。
+     別組的領地上照樣看得到,只是淡一點 —— 地形是島本來就有的,不會因為誰佔了就消失。
+     基地與交戰中的格子不放,那兩種格子上面另外有東西要看。 */
+  const decor = cells.map(k => {
+    const cell = map[k];
+    if (!openOf[k] || cell.isBase || cell.battle) return '';
+    const h = hashOf(k), p = pos[k];
+    const t = h % 9 === 0 ? 'Tree' : h % 7 === 0 ? 'Hill' : h % 5 === 0 ? 'Flowers' : '';
+    if (!t) return '';
+    const id = '#tg' + t + (cell.owner !== null ? 'T' : '');
+    const at = (dx, dy) => `<use href="${id}" x="${(p.x + dx).toFixed(1)}" y="${(p.y + dy).toFixed(1)}" />`;
+    if (t === 'Tree') return at(-9, -2) + at(5, -6) + at(1, 7);
+    if (t === 'Hill') return at(0, 5);
+    return at(0, 0);
+  }).join('');
+
+  /* ---------- 4. 雲:未開放區域 ----------
+     以前是一層半透明的深色霧,整片看起來髒髒的,而且分不出「還沒開」和「沒東西」。
+     改成白色的雲:一眼就知道是「還看不見、等一下會散開」的地方。
      一整片合成「一個 path」再模糊一次,不要每格各自模糊 ——
      上千格的地圖那樣會卡到不能用。 */
   const lockedKeys = cells.filter(k => !openOf[k]);
   let fogLayer = '';
   if (lockedKeys.length > 0) {
-    const veil = lockedKeys.map(k => {
-      const c = Hex.corners(pos[k].x, pos[k].y, size * 1.12).split(' ');
-      return 'M' + c.join('L') + 'Z';
+    const veil = lockedKeys.map(k => hexD(k, size * 1.15)).join('');
+    const soft = heavy ? 'filter="url(#tgSoft)"' : '';
+    // 老師在編輯開放區域時要看得到底下選了哪幾格,雲就放薄一點
+    const thick = editing ? '.55' : (heavy ? '.93' : '.86');
+    // 大地圖的雲朵放稀一點:一整片都是同一朵雲反而看起來像壁紙
+    const every = heavy ? 3 : 9;
+    const puffs = lockedKeys.map(k => {
+      const h = hashOf(k), p = pos[k];
+      return h % every === 0
+        ? `<use href="#tgCloud" x="${(p.x + (h % 7 - 3)).toFixed(1)}" y="${(p.y + (h % 5 - 2)).toFixed(1)}" />`
+        : '';
     }).join('');
-
-    // 邊界畫虛線,一看就知道是「還沒開放」,不是「這裡沒東西」
-    const edges = [];
-    lockedKeys.forEach(k => {
-      const { q, r } = Hex.parse(k);
-      const corners = cornersOf(k);
-      Hex.neighbors(q, r).forEach(nk => {
-        if (map[nk] && !openOf[nk]) return;          // 鄰居也是未開放,內部邊不畫
-        const [i1, i2] = sharedEdge(corners, centerOf(nk));
-        edges.push(`M${corners[i1][0].toFixed(1)} ${corners[i1][1].toFixed(1)}`
-                 + `L${corners[i2][0].toFixed(1)} ${corners[i2][1].toFixed(1)}`);
-      });
-    });
-
     fogLayer = `
       <g class="tg-fog" pointer-events="none">
-        <path d="${veil}" fill="${A.fog}" ${heavy ? 'filter="url(#tgSoft)"' : ''} />
-        ${edges.length ? `<path d="${edges.join('')}" fill="none" stroke="${A.fogLine}"
-          stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" />` : ''}
+        <path d="${veil}" fill="${A.cloudShade}" opacity=".35" transform="translate(0 10)" ${soft} />
+        <path d="${veil}" fill="${A.cloud}" opacity="${thick}" ${soft} />
+        ${editing ? '' : puffs}
       </g>`;
   }
 
-  /* ---------- 3. 領地輪廓 ----------
+  /* ---------- 5. 領地輪廓 ----------
      只畫「和鄰居不同主人」的那幾條邊,整塊領地就有一圈輪廓。
-     以前每一格都描白邊,看起來像一張塗了顏色的試算表。 */
+     外圈用組別色調深,裡面一條米白線 —— 在淺色的草地上和深色的海邊都看得清楚。 */
   const edgesByGroup = {};
   cells.forEach(k => {
     const cell = map[k];
@@ -263,17 +340,17 @@ function renderHexMap(config, map, opts) {
   });
   const outlines = Object.keys(edgesByGroup).map(g => {
     const d = edgesByGroup[g].join('');
-    return `<path d="${d}" fill="none" stroke="${gc(Number(g))}"
-                  stroke-width="${(A.outline * 2.2).toFixed(1)}"
-                  stroke-linecap="round" opacity=".35" />
+    return `<path d="${d}" fill="none" stroke="${shade(gc(Number(g)), -0.45)}"
+                  stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
             <path d="${d}" fill="none" stroke="#fff" stroke-width="${A.outline}"
-                  stroke-linecap="round" opacity=".9" />`;
+                  stroke-linecap="round" stroke-linejoin="round" opacity=".92" />`;
   }).join('');
 
-  /* ---------- 4. 組別旗幟 ----------
+  /* ---------- 6. 組別旗 ----------
      地圖上只有顏色的話,老師得自己記「紫色是第幾組」。
-     旗面寬度跟著字長算,重心不算基地那一格,太小的領地不插旗
-     —— 否則旗子會蓋住基地徽章。 */
+     旗面寬度跟著字長算,重心不算基地那一格,太小的領地不插旗。
+     旗子是橫的而且不短,所以不能只看「重心離基地多遠」—— 要比的是旗面實際蓋到的範圍。
+     城堡往上有一根旗桿,所以基地上方要多留一點空。壓到就整面移到城堡上方或下方。 */
   const flags = Object.keys(edgesByGroup).map(gs => {
     const g = Number(gs);
     const own = cells.filter(k => map[k].owner === g);
@@ -282,67 +359,60 @@ function renderHexMap(config, map, opts) {
     let cx = body.reduce((t, k) => t + pos[k].x, 0) / body.length;
     let cy = body.reduce((t, k) => t + pos[k].y, 0) / body.length;
     const label = `第 ${g + 1} 組 · ${own.length} 格`;
-    const fs = size * 0.46;
-    const w = label.length * fs * 0.72 + fs * 1.6;
-    const hh = fs * 1.75;
-    /* 旗子是橫的而且不短,所以不能只看「重心離基地多遠」——
-       重心在右邊,旗面的左端照樣會壓到基地的徽章。
-       要比的是旗面實際蓋到的範圍。壓到就往下挪一格,兩個都看得見。 */
+    const fs = 12;
+    const w = label.length * fs * 0.78 + 24;
+    const hh = 24, rr = hh / 2;
     const baseKey = own.find(k => map[k].isBase);
     if (baseKey) {
       const bx = pos[baseKey].x, by = pos[baseKey].y;
-      const overlapX = Math.abs(cx - bx) < w / 2 + size * 0.55;
-      const overlapY = Math.abs(cy - by) < hh / 2 + size * 0.55;
-      if (overlapX && overlapY) cy += (by >= cy ? -1 : 1) * size * 1.5;
+      const UP = 48, DOWN = 24;                  // 城堡連旗桿往上、往下各佔多少
+      const overlapX = Math.abs(cx - bx) < w / 2 + size * 0.75;
+      const overlapY = cy - hh / 2 < by + DOWN && cy + hh / 2 > by - UP;
+      if (overlapX && overlapY) cy = cy >= by ? by + DOWN + rr + 4 : by - UP - rr - 4;
     }
+    const pill = dy => `M${(-w / 2 + rr).toFixed(1)} ${(-rr + dy).toFixed(1)}`
+      + `h${(w - hh).toFixed(1)}a${rr} ${rr} 0 0 1 0 ${hh}`
+      + `h${(-(w - hh)).toFixed(1)}a${rr} ${rr} 0 0 1 0 ${-hh}z`;
     return `
       <g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})">
-        <path d="M${(-w / 2).toFixed(1)} ${(-hh / 2).toFixed(1)} h${w.toFixed(1)}
-                 l${(-hh * 0.4).toFixed(1)} ${(hh / 2).toFixed(1)}
-                 l${(hh * 0.4).toFixed(1)} ${(hh / 2).toFixed(1)} h${(-w).toFixed(1)} z"
-              fill="${gc(g)}" stroke="#fff" stroke-width="1.6" opacity=".96" />
-        <text x="${(-hh * 0.18).toFixed(1)}" y="${(fs * 0.36).toFixed(1)}" text-anchor="middle"
-              font-size="${fs.toFixed(1)}" font-weight="900" fill="#fff">${label}</text>
+        <path d="${pill(3)}" fill="rgba(0,0,0,.28)" />
+        <path d="${pill(0)}" fill="${shade(gc(g), -0.25)}" stroke="#fffaf0" stroke-width="2" />
+        <text y="4.5" text-anchor="middle" font-size="${fs}" font-weight="900" fill="#fff">${label}</text>
       </g>`;
   }).join('');
 
-  /* ---------- 5. 基地徽章 / 交戰 ---------- */
+  /* ---------- 7. 城堡 / 交戰 / 剛拿下 ---------- */
   const marks = cells.map(k => {
     const cell = map[k];
     const p = pos[k];
     let out = '';
 
     if (cell.isBase && cell.owner !== null) {
-      // 以前是一個小小的 ★,在大地圖上幾乎看不見
+      /* 基地是一座小城堡,插著自己組的旗子。
+         底下那塊圓台用組別色 —— 縮小看整張地圖時,城堡細節看不清,顏色還認得出來。 */
       const c = gc(cell.owner);
-      const s1 = size * 0.11, s2 = size * 0.22, s3 = size * 0.24, s4 = size * 0.19,
-            s5 = size * 0.07, s6 = size * 0.23, s7 = size * 0.14;
       out += `
         <g class="tg-base">
-          <circle cx="${p.x}" cy="${p.y}" r="${(size * 0.6).toFixed(1)}" fill="#fff" opacity=".92" />
-          <circle cx="${p.x}" cy="${p.y}" r="${(size * 0.52).toFixed(1)}" fill="${c}" />
-          <path d="M${p.x} ${(p.y - size * 0.34).toFixed(1)}
-                   l${s1.toFixed(1)} ${s2.toFixed(1)} l${s3.toFixed(1)} .03
-                   l-${s4.toFixed(1)} ${(size * 0.15).toFixed(1)}
-                   l${s5.toFixed(1)} ${s6.toFixed(1)} l-${s6.toFixed(1)} -${s7.toFixed(1)}
-                   l-${s6.toFixed(1)} ${s7.toFixed(1)} l${s5.toFixed(1)} -${s6.toFixed(1)}
-                   l-${s4.toFixed(1)} -${(size * 0.15).toFixed(1)} l${s3.toFixed(1)} -.03 z"
-                fill="#fff" />
+          <circle cx="${p.x}" cy="${(p.y + 4).toFixed(1)}" r="${(size * 0.62).toFixed(1)}"
+                  fill="${shade(c, -0.2)}" stroke="#fffaf0" stroke-width="2" />
+          <g transform="translate(${p.x} ${(p.y + 2).toFixed(1)}) scale(1.3)">
+            <ellipse cx="0" cy="10" rx="15" ry="4" fill="rgba(0,0,0,.25)" />
+            <use href="#tgKeep" />
+            <path d="M8 -6V-30" stroke="#4a3a2a" stroke-width="1.8" />
+            <path d="M8.5 -30h16l-4.5 5.5 4.5 5.5h-16z" fill="${c}" stroke="#fffaf0" stroke-width="1.4" />
+          </g>
         </g>`;
     }
 
     if (cell.battle) {
-      /* 交戰中。以前是一個 ⚔ 字 —— 而那個字型裡沒有,實際畫出來是方框,
-         外加一條看不懂的細長條。
-         改成「各組佔比的分環 + 領先者還差幾分」:
-         環上每一段的長度就是那一組的佔比,中間的數字是還差多少就拿下。
-         既是裝飾也是資訊,一眼看得出這一格快被誰吃掉。 */
+      /* 交戰中:橘色外框 + 各組佔比的分環 + 還差幾分 + 右上角一個交叉的劍。
+         劍是畫出來的,不是 ⚔ 這個字 —— 那個字在字型裡沒有,會變成方框。 */
       const ranked = Object.entries(cell.battle.points)
         .map(([g, v]) => ({ g: Number(g), v })).sort((a, b) => b.v - a.v);
       const total = ranked.reduce((t, e) => t + Math.max(0, e.v), 0) || 1;
       const lead = ranked[0] || { g: 0, v: 0 };
       const need = Math.max(0, (config.threshold || 5) - lead.v);
-      const R = size * 0.72, C = 2 * Math.PI * R;
+      const R = size * 0.62, C = 2 * Math.PI * R;
       let off = 0;
       const arcs = ranked.filter(e => e.v > 0).map(e => {
         const len = C * (e.v / total);
@@ -356,21 +426,26 @@ function renderHexMap(config, map, opts) {
       }).join('');
       out += `
         <g class="tg-battle">
-          <circle cx="${p.x}" cy="${p.y}" r="${(R * 1.35).toFixed(1)}" fill="url(#tgPulse)" />
-          <circle cx="${p.x}" cy="${p.y}" r="${R.toFixed(1)}" fill="rgba(0,0,0,.35)"
-                  stroke="rgba(255,255,255,.3)" stroke-width="1" />
+          <path d="${hexD(k, size - 2)}" fill="rgba(255,150,60,.25)" stroke="#ff9a3c"
+                stroke-width="3" stroke-linejoin="round" />
+          <circle cx="${p.x}" cy="${p.y}" r="${(R + 3).toFixed(1)}" fill="#fff" opacity=".9" />
+          <circle cx="${p.x}" cy="${p.y}" r="${(R - 2.5).toFixed(1)}" fill="#3b2f2a" />
           ${arcs}
-          <text x="${p.x}" y="${(p.y + size * 0.2).toFixed(1)}" text-anchor="middle"
-                font-size="${(size * 0.62).toFixed(0)}" font-weight="900" fill="#fff"
-                style="paint-order:stroke" stroke="rgba(0,0,0,.45)" stroke-width="3">${need}</text>
+          <text x="${p.x}" y="${(p.y + 5.5).toFixed(1)}" text-anchor="middle"
+                font-size="16" font-weight="900" fill="#fff">${need}</text>
+          <use href="#tgSwords" x="${(p.x + 12).toFixed(1)}" y="${(p.y - 13).toFixed(1)}" />
         </g>`;
     }
     if (justTaken.has(k) && cell.owner !== null) {
-      /* 擴散出去的光環。用 SVG 動畫而不是 CSS,
-         因為 CSS 的 transform 在 SVG 裡以使用者座標為準,
+      /* 擴散出去的光環,加上整格閃一下白光。
+         格子本身的閃光(.just-taken)現在會被上面的領地蓋住,所以閃光也畫在這一層。
+         用 SVG 動畫而不是 CSS,因為 CSS 的 transform 在 SVG 裡以使用者座標為準,
          換算起來很容易在縮放後跑掉。 */
       out += `
         <g class="tg-taken" pointer-events="none">
+          <path d="${hexD(k, size)}" fill="#fff" opacity="0">
+            <animate attributeName="opacity" values="0;.6;0" dur="0.6s" fill="freeze" />
+          </path>
           <circle cx="${p.x}" cy="${p.y}" r="${(size * 0.3).toFixed(1)}" fill="none"
                   stroke="${gc(cell.owner)}" stroke-width="4">
             <animate attributeName="r" from="${(size * 0.3).toFixed(1)}"
@@ -378,14 +453,15 @@ function renderHexMap(config, map, opts) {
             <animate attributeName="stroke-width" from="5" to="0" dur="0.75s" fill="freeze" />
             <animate attributeName="opacity" from=".95" to="0" dur="0.75s" fill="freeze" />
           </circle>
-          <circle cx="${p.x}" cy="${p.y}" r="${(size * 0.9).toFixed(1)}"
-                  fill="#fff" opacity="0">
-            <animate attributeName="opacity" values="0;.55;0" dur="0.5s" fill="freeze" />
-          </circle>
         </g>`;
     }
     return out;
   }).join('');
+
+  /* 老師編輯開放區域時,選中的格子要浮在雲和領地上面才看得到 */
+  const pickRings = editing ? [...selected].filter(k => pos[k])
+    .map(k => `<polygon points="${Hex.corners(pos[k].x, pos[k].y, size)}" class="pick-ring" />`)
+    .join('') : '';
 
   /* 大地圖放進可捲動的容器,並提供縮放。
      關鍵是用「地圖的原始尺寸」當 100%,不要硬塞進固定寬度 ——
@@ -423,34 +499,78 @@ function renderHexMap(config, map, opts) {
              preserveAspectRatio="xMidYMid meet">
           <defs>
             <radialGradient id="tgSea" cx="50%" cy="45%" r="75%">
-              <stop offset="0%" stop-color="${A.sea}" />
+              <stop offset="0%" stop-color="${A.seaLight}" />
               <stop offset="100%" stop-color="${A.seaDeep}" />
             </radialGradient>
-            ${GROUP_COLORS.map((c, i) => `
-              <linearGradient id="tgGrad${i}" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="${c}" stop-opacity="1" />
-                <stop offset="100%" stop-color="${c}" stop-opacity=".72" />
-              </linearGradient>`).join('')}
-            <filter id="tgSoft"><feGaussianBlur stdDeviation="${(size * 0.5).toFixed(1)}" /></filter>
-            <radialGradient id="tgPulse" cx="50%" cy="50%" r="50%">
-              <stop offset="40%" stop-color="#fff" stop-opacity="0" />
-              <stop offset="75%" stop-color="#fff" stop-opacity=".22" />
-              <stop offset="100%" stop-color="#fff" stop-opacity="0" />
+            <pattern id="tgWave" width="60" height="34" patternUnits="userSpaceOnUse">
+              <path d="M6 12q6-5 12 0t12 0M36 28q6-5 12 0t12 0" fill="none" stroke="#fff"
+                    stroke-opacity=".14" stroke-width="1.6" stroke-linecap="round" />
+            </pattern>
+            <radialGradient id="tgSun" cx="30%" cy="22%" r="85%">
+              <stop offset="0%" stop-color="#fff" stop-opacity=".22" />
+              <stop offset="55%" stop-color="#fff" stop-opacity="0" />
+              <stop offset="100%" stop-color="#000" stop-opacity=".12" />
             </radialGradient>
+            <linearGradient id="tgTerrLight" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff" stop-opacity=".22" />
+              <stop offset="100%" stop-color="#000" stop-opacity=".06" />
+            </linearGradient>
+            <filter id="tgSoft"><feGaussianBlur stdDeviation="6" /></filter>
+            <g id="tgTree"><ellipse cx="0" cy="7" rx="5" ry="1.8" fill="rgba(0,0,0,.18)" />
+              <rect x="-1" y="2" width="2" height="5" fill="#6b4f33" />
+              <path d="M0 -9L6 3H-6Z" fill="#4f8a43" /><path d="M0 -9L6 3H0Z" fill="#3f7536" /></g>
+            <g id="tgTreeT" opacity=".55"><path d="M0 -9L6 3H-6Z" fill="rgba(0,0,0,.25)" />
+              <path d="M0 -9L-6 3H-2Z" fill="rgba(255,255,255,.25)" /></g>
+            <g id="tgHill"><path d="M-14 0Q-6 -14 2 0Z" fill="#9fbf62" /><path d="M-4 0Q5 -18 14 0Z" fill="#8fb257" />
+              <path d="M5 -9Q8 -11 10 -6" fill="none" stroke="#fff" stroke-opacity=".5"
+                    stroke-width="1.5" stroke-linecap="round" /></g>
+            <g id="tgHillT" opacity=".5"><path d="M-14 0Q-6 -14 2 0Z" fill="rgba(0,0,0,.2)" />
+              <path d="M-4 0Q5 -18 14 0Z" fill="rgba(0,0,0,.14)" /></g>
+            <g id="tgFlowers"><circle cx="-6" cy="2" r="1.8" fill="#fff6d0" /><circle cx="4" cy="-4" r="1.8" fill="#f6b6c4" />
+              <circle cx="7" cy="5" r="1.8" fill="#fff6d0" /><circle cx="-2" cy="-7" r="1.5" fill="#f9d76b" /></g>
+            <g id="tgFlowersT" opacity=".4"><circle cx="-6" cy="2" r="1.8" fill="#fff" />
+              <circle cx="4" cy="-4" r="1.8" fill="#fff" /><circle cx="7" cy="5" r="1.8" fill="#fff" /></g>
+            <g id="tgCloud"><ellipse cx="0" cy="6" rx="20" ry="5" fill="#9fb3bd" opacity=".35" />
+              <circle cx="-9" cy="0" r="8" fill="#fff" /><circle cx="2" cy="-4" r="10" fill="#fff" />
+              <circle cx="12" cy="1" r="7" fill="#fff" /><rect x="-17" y="0" width="36" height="7" rx="3.5" fill="#fff" /></g>
+            <g id="tgSwords"><circle r="9" fill="#ff9a3c" stroke="#fff" stroke-width="1.6" />
+              <path d="M-4.5 -4.5L4 4M4.5 -4.5L-4 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+              <path d="M1.5 5.5l3.5-3.5M-1.5 5.5l-3.5-3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" /></g>
+            <g id="tgKeep"><rect x="-13" y="-6" width="26" height="16" rx="2" fill="#e9e1cf" stroke="#6f604a" stroke-width="1.4" />
+              <rect x="-8" y="-16" width="12" height="12" fill="#f3ecdc" stroke="#6f604a" stroke-width="1.4" />
+              <path d="M-13 -6h4v-3h3v3h4v-3h3v3h4v-3h3v3h3" fill="none" stroke="#6f604a" stroke-width="1.2" />
+              <path d="M-3 10v-7a3 3 0 016 0v7z" fill="#6f604a" /><rect x="-5" y="-12" width="3" height="4" fill="#6f604a" /></g>
           </defs>
 
           <!-- 海。地圖外面不是「背景」,是海 -->
           <rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="url(#tgSea)" />
+          <rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="url(#tgWave)" />
 
-          <!-- 格子在最下層,而且只有這一層接點擊;
-               上面的裝飾一律 pointer-events:none,否則基地徽章與交戰環
+          <!-- 海岸:淺水、白浪,再往下錯開兩層土色 —— 島就有了厚度 -->
+          <g pointer-events="none">
+            <path d="${island}" fill="none" stroke="${A.coast}" stroke-opacity=".45"
+                  stroke-width="30" stroke-linejoin="round" />
+            <path d="${island}" fill="none" stroke="${A.foam}" stroke-opacity=".6"
+                  stroke-width="10" stroke-linejoin="round" />
+            <path d="${island}" fill="${A.cliff}" transform="translate(0 9)" />
+            <path d="${island}" fill="${A.cliffTop}" transform="translate(0 4)" />
+          </g>
+
+          <!-- 格子在這一層,而且只有這一層接點擊;
+               上面的裝飾一律 pointer-events:none,否則城堡、交戰環
                會把攻擊的點擊吃掉。 -->
           ${polys}
 
-          ${fogLayer}
+          <g pointer-events="none">${terrain}</g>
+          <g pointer-events="none">${decor}</g>
+          <path d="${island}" fill="url(#tgSun)" pointer-events="none" />
           <g pointer-events="none">${outlines}</g>
-          <g pointer-events="none">${flags}</g>
+          <!-- 可以打的格子浮在領地上面,這幾格要接點擊 -->
+          ${targetHexes.join('')}
+          ${fogLayer}
           <g pointer-events="none">${marks}</g>
+          <g pointer-events="none">${flags}</g>
+          ${pickRings ? `<g pointer-events="none">${pickRings}</g>` : ''}
         </svg>
       </div>
     </div>`;

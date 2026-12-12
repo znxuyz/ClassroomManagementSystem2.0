@@ -73,6 +73,10 @@ const ICON_PATHS = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/>',
   cross: '<path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/>',
 
+  /* 回到我的領地(蜂巢戰紀):準星。本來是字型裡的「⌖」,有的平板上會變成方框 */
+  locate: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6"/>'
+        + '<path d="M12 2.5v3"/><path d="M12 18.5v3"/><path d="M2.5 12h3"/><path d="M18.5 12h3"/>',
+
   /* 系統設定:推桿。齒輪縮到 18px 會糊成一團,推桿在小尺寸清楚得多 */
   settings: '<path d="M4 7h7"/><path d="M15 7h5"/><circle cx="13" cy="7" r="2"/>'
           + '<path d="M4 17h5"/><path d="M13 17h7"/><circle cx="11" cy="17" r="2"/>'
