@@ -193,6 +193,18 @@ if (process.env.SHOT) {
   await f().evaluate(() => StudentApp.closeBadgeWall());
 }
 
+/* ---------- 徽章圖:登記了就用圖,沒登記用 emoji ---------- */
+const art = await page.evaluate(() => {
+  const b = Badges.byId('hatch');
+  const before = Badges.faceHtml(b);
+  BADGE_ART.push('hatch');
+  const after = Badges.faceHtml(b);
+  BADGE_ART.length = 0;
+  return { before, after, secret: Badges.faceHtml(Badges.byId('pat50'), true) };
+});
+ok('徽章圖登記了就換成圖,沒登記照樣用 emoji',
+   art.before.includes('🐣') && art.after.includes('assets/badges/badge-hatch.png') && !art.secret.includes('🫶'));
+
 /* ---------- 4. 老師端的徽章總覽 ---------- */
 const tv = await page.evaluate(async () => {
   navGoItem('data', 'overview', 'badges');
