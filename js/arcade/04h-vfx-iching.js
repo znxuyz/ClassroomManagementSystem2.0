@@ -537,6 +537,146 @@
         });
       } });
       ground(taijiTex('#f4eedc', '#121218'), G.p.x, G.p.z, { r: 0.9, r0: 0.3, life: 5, spin: 3.2, follow: true, alpha: 0.35, fade: 0.1 });
+    },
+
+    /* ═══ v2.9.6 重卦 ═══ */
+    /* 火天大有:一團朱墨的火從天上墜下,落地暈開一大灘紅墨 */
+    icDayou(G, c, m) {
+      m.fx.slice(0, 1).forEach(f => {
+        const p = f.mesh.position;
+        V.emit({ x: p.x, y: 7, z: p.z, vy: -7 / 0.3, cell: 'flare', color: 0xfff0c0, size: 2.4, life: 0.3 });
+        for (let i = 1; i <= 6; i++) V.emit({ x: p.x, y: 7 + i * 0.5, z: p.z, vy: -7 / 0.3, cell: 'flame', rot: 0, color: 0xffe0a0, color1: FIRE, size: 1.6 - i * 0.18, life: 0.3 + i * 0.02 });
+        V.later(0.3, () => {
+          bloom(p.x, p.z, 3, { ink: 0x3a0a00, wash: 0xffb080, life: 1.4, verm: true });
+          V.burst(p.x, 0.4, p.z, { n: 30, cell: 'flame', rot: 0, color: 0xfff0b0, color1: FIRE, speed: 7, up: 1.5, size: 1, size1: 0.1, life: 0.7, grav: 2 });
+          V.light(p.x, p.z, FIRE, 5, 0.6);
+        });
+      });
+    },
+    /* 地水師:一道土牆浮出來,三筆水墨鞭從牆後抽出去 */
+    icShi(G, c, m) {
+      m.decoys.forEach(d => {
+        bloom(d.x, d.z, 1.2, { ink: 0x1a1608, wash: 0xd8c8a0, life: 4, alpha: 0.6 });
+        V.sprite(mountainTex(), d.x, 0.8, d.z, { w: 2.4, h: 1.5, life: 4, update: (k, dt, s, it) => {
+          s.position.set(d.x, -0.2 + Math.min(1, k * 16) * 0.9, d.z);
+          it.mat.opacity = 0.9 * Math.min(1, (1 - k) * 8);
+        } });
+      });
+      m.bullets.forEach(b => {
+        stroke(G.p.x, G.p.z, b.ang, 7, { w: 0.6, color: WATER, add: true, life: 0.6, dur: 0.28 });
+        b.vfxTrail = b => inkDot(b.x, 0.6, b.z, 0.5, { color: 0x0a2040, alpha: 0.5, life: 0.5 });
+      });
+    },
+    /* 雷火豐:雷光裹著人衝出去,身後一筆燒紅的墨 */
+    icFeng(G, c, m) {
+      stroke(m.from.x, m.from.z, c.aim, 4.5, { w: 1.2, life: 2.4, dur: 0.22 });
+      stroke(m.from.x, m.from.z, c.aim, 4.5, { w: 0.7, color: FIRE, add: true, life: 2.4, dur: 0.22 });
+      V.aura({ life: 0.25, every: 0.02, fn: (x, z) => {
+        if (Math.random() < 0.5) V.zap(x + rand(-0.8, 0.8), 0.3, z + rand(-0.8, 0.8), x, 1.1, z, THUNDER, { life: 0.12, quiet: true });
+      } });
+      m.zones.forEach(z => {
+        z.vfxTick = (z, dt) => {
+          if (Math.random() < dt * 14) {
+            const d = rand(0, 4.5);
+            V.emit({ x: z.x + Math.sin(c.aim) * d + rand(-0.4, 0.4), y: 0.15, z: z.z + Math.cos(c.aim) * d + rand(-0.4, 0.4), vy: rand(1.2, 2.2), cell: 'flame', rot: 0, color: 0xffe0a0, color1: FIRE, size: 0.6, size1: 0.1, life: 0.5 });
+          }
+        };
+      });
+    },
+    /* 水風井:身邊一圈水墨旋渦,水滴與竹葉繞著轉 */
+    icJing(G) {
+      ground(sealTex('011010'), G.p.x, G.p.z, { r: 0.9, r0: 0.4, life: 4, follow: true, alpha: 0.3, spin: 2, fade: 0.1 });
+      V.aura({ life: 4, every: 0.025, fn: (x, z) => {
+        const a = G.time * 8 + rand(0, 0.6), r = 1.8;
+        V.emit({ x: x + Math.sin(a) * r, y: rand(0.2, 1.2), z: z + Math.cos(a) * r, vx: Math.cos(a) * 5, vz: -Math.sin(a) * 5,
+          cell: Math.random() < 0.6 ? 'drop' : 'leaf', color: 0xe8f6ff, color1: WATER, size: 0.45, life: 0.35, spin: 6 });
+        if (Math.random() < 0.3) inkDot(x + Math.sin(a + 3) * r, 0.4, z + Math.cos(a + 3) * r, 0.4, { color: 0x0a2040, alpha: 0.3, life: 0.4 });
+      } });
+    },
+    /* 山天大畜:金色的天光壓著一座小山落下,山影把那塊地鎮住 */
+    icDaxu(G, c, m) {
+      m.zones.forEach(z => {
+        V.pillar(z.x, z.z, { r: 1.4, h: 7, color: GOLD, life: 0.5 });
+        bloom(z.x, z.z, z.r, { ink: 0x1a1608, wash: 0xd8c8a0, life: z.life, alpha: 0.55 });
+        V.sprite(mountainTex(), z.x, 1, z.z - 0.4, { w: z.r * 2, h: z.r * 1.2, life: z.life, update: (k, dt, s, it) => {
+          s.position.y = 3 - 2.4 * Math.min(1, k * z.life / 0.25);
+          it.mat.opacity = 0.85 * Math.min(1, (1 - k) * z.life / 0.4);
+        } });
+        z.vfxTick = (z, dt) => {
+          z._rp = (z._rp || 0) - dt;
+          if (z._rp <= 0) { z._rp = 0.5; V.decal(z.x, z.z, { tex: 'ring', r: 0.3, r0: z.r, color: GOLD, life: 0.6, alpha: 0.6, ease: 'lin' }); }
+        };
+      });
+    },
+    /* 澤風大過:墨綠的毒旋風往前走,捲著水泡與落葉 */
+    icDaguo(G, c, m) {
+      m.zones.forEach(z => {
+        z.vfxTick = (z, dt) => {
+          for (let i = 0; i < 2; i++) {
+            const h = rand(0, 3), a = G.time * 10 + h * 1.5 + rand(0, 0.5), r = 0.3 + h * 0.4;
+            V.emit({ x: z.x + Math.sin(a) * r, y: h, z: z.z + Math.cos(a) * r, vx: Math.cos(a) * 5, vz: -Math.sin(a) * 5, vy: 1,
+              cell: Math.random() < 0.5 ? 'bubble' : 'leaf', color: 0xeaffc0, color1: POISON, size: 0.45, life: 0.35, spin: 6 });
+          }
+          if (Math.random() < dt * 5) inkDot(z.x, 0.3, z.z, 0.8, { color: 0x0e2a10, alpha: 0.4, life: 0.8 });
+        };
+      });
+    },
+    /* 無極生太極‧兩儀陣(大招):腳下鋪開一個大太極加八卦,黑白兩股氣一直往陣心轉 */
+    icLiangyi(G, c, m) {
+      m.zones.forEach(z => {
+        const L = z.life;
+        V.decal(z.x, z.z, { tex: 'disc', r: z.r * 1.2, r0: z.r, color: PAPER, alpha: 0.25, life: L, hold: true });
+        ground(taijiTex('#f4eedc', '#121218'), z.x, z.z, { r: z.r * 0.85, r0: 0.5, life: L, spin: 0.8, alpha: 0.6, grow: 0.08 });
+        ground(baguaTex(), z.x, z.z, { r: z.r * 1.1, r0: z.r * 1.5, life: L, spin: -0.5, color: GOLD, add: true, alpha: 0.7 });
+        barsOut(z.x, z.z, 12, GOLD, { speed: 7, size: 0.9, life: 0.7 });
+        z.vfxTick = (z, dt) => {
+          if (Math.random() < dt * 12) {
+            const a = rand(0, 6.28), d = z.r * rand(0.6, 1), white = Math.random() < 0.5;
+            V.emit({ x: z.x + Math.sin(a) * d, y: 0.4, z: z.z + Math.cos(a) * d, vx: Math.cos(a) * 3, vz: -Math.sin(a) * 3, vy: 0.4,
+              cell: white ? 'yang' : 'yin', color: white ? 0xffffff : INK, color1: white ? PAPER : INK, size: 0.5, life: 0.6, blend: white ? 0 : 1, rot: rand(-1, 1) });
+          }
+        };
+        V.light(z.x, z.z, 0xfff6e0, 3, 0.8);
+      });
+    },
+    /* 重艮‧泰山壓頂(大招):一座巨大的水墨山從天上壓下來,落地墨浪四濺 */
+    icTaishan(G, c, m) {
+      m.fx.slice(0, 1).forEach(f => {
+        const p = f.mesh.position;
+        seal(p.x, p.z, '001001', { size: 1.4, y: 4 });
+        V.sprite(mountainTex(), p.x, 8, p.z, { w: 9, h: 5.6, life: 1.4, update: (k, dt, s, it) => {
+          const t = k * 1.4;
+          s.position.y = t < 0.5 ? 8 - 7.6 * Math.pow(t / 0.5, 2) : 0.4 + 2.4;
+          it.mat.opacity = Math.min(1, k * 6) * (t > 1 ? (1.4 - t) / 0.4 : 1);
+        } });
+        V.later(0.5, () => {
+          bloom(p.x, p.z, 4.4, { ink: 0x1a1608, wash: 0xd8c8a0, life: 1.8, verm: true });
+          V.decal(p.x, p.z, { tex: 'crack', r: 4.6, r0: 3.6, color: GOLD, life: 2, hold: true });
+          V.burst(p.x, 0.3, p.z, { n: 30, cell: 'splash', color: INK, speed: 9, up: 1.5, size: 0.5, life: 0.7, grav: -12, blend: 1 });
+          V.burst(p.x, 0.4, p.z, { n: 16, cell: 'smoke', color: 0xd8c8a0, speed: 4, size: 1.4, size1: 2.6, life: 1.2, alpha: 0.35, flat: true });
+          V.light(p.x, p.z, GOLD, 5, 0.7);
+        });
+      });
+    },
+    /* 重巽‧風雨大作(大招):整片天壓著墨雲,斜斜的雨絲一直下,身邊一圈捲風 */
+    icFengyu(G, c, m) {
+      const big = m.zones.find(z => z.r > 5);
+      if (big) {
+        V.decal(G.p.x, G.p.z, { tex: 'disc', r: 16, r0: 10, color: 0x0a1a30, normal: true, alpha: 0.35, life: big.life, hold: true });
+        big.vfxTick = (z, dt) => {
+          const n = Math.round(dt * 110);
+          for (let i = 0; i < n; i++) {
+            const x = G.p.x + rand(-12, 12), zz = G.p.z + rand(-8, 8);
+            V.emit({ x, y: rand(3, 5), z: zz, vx: 3, vy: -12, vz: 0, cell: 'spark', stretch: true, color: 0xe8f6ff, color1: WATER, size: 0.35, life: 0.35 });
+          }
+          if (Math.random() < dt * 3) V.emit({ x: G.p.x + rand(-10, 10), y: 4.8, z: G.p.z + rand(-6, 6), vx: 1, cell: 'cloud', color: 0x4a5068, color1: 0x2a2e40, size: 2.4, size1: 3, life: 2, alpha: 0.4, blend: 1, fadeIn: 0.2 });
+        };
+      }
+      V.aura({ life: 5, every: 0.03, fn: (x, z) => {
+        const a = G.time * 9 + rand(0, 0.5), r = 1.8;
+        V.emit({ x: x + Math.sin(a) * r, y: rand(0.2, 1.4), z: z + Math.cos(a) * r, vx: Math.cos(a) * 5, vz: -Math.sin(a) * 5,
+          cell: 'wisp', color: 0xf0fff6, color1: WIND, size: 0.5, life: 0.35, spin: 6 });
+      } });
     }
   });
 })();

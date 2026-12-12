@@ -6,7 +6,7 @@
 
      · ARC_STATS      玩家 16 項基礎屬性(表一)
      · ARC_SCHOOLS    四個流派;第一版只有盧恩符文做完,其他顯示「製作中」
-     · ARC_RUNES      盧恩 22 張單牌 + 14 個組合(表二)
+     · ARC_RUNES      盧恩 22 張單牌 + 18 個組合(11 個組合技、7 個大招)
      · ARC_ENEMIES    一般敵人 / 精英 / 小 Boss / 大 Boss / 十層雙階段 Boss
      · ARC_RELICS     遺物(表三的子集:有程式效果的才進掉落池)
      · ARC_ACHIEVEMENTS / ARC_TALENTS  局外成長
@@ -120,7 +120,9 @@ const ARC_RUNES = [
 
 /* ---------- 盧恩:組合技與大招 ----------
    cards:要選哪幾張(順序不拘);三張的是大招,要 50 能量並觸發子彈時間。
-   表上兩個缺牌的組合已補:曜日護盾 = ᛉ+ᛋ,戰神狂暴怒火 = ᚢ+ᛉ+ᛏ。 */
+   表上兩個缺牌的組合已補:曜日護盾 = ᛉ+ᛋ,戰神狂暴怒火 = ᚢ+ᛉ+ᛏ。
+   六派平衡(v2.9.6):每一派都是 11 個組合技、7 個大招。盧恩補了巨人的枷鎖、
+   歡愉的饋贈、破曉輪迴三個組合技(都是同一類的兩張)。 */
 const ARC_RUNE_COMBOS = [
   { id: 'goldRain',   name: '金幣雨',           cards: ['fehu', 'jera'],            fx: 'goldRain',
     text: '3 秒金幣雨,每枚 10 點,另得 6 金幣' },
@@ -148,6 +150,12 @@ const ARC_RUNE_COMBOS = [
     text: '4 秒移速 +40%,每 0.5 秒推開周圍怪物' },
   { id: 'stormSym',   name: '連鎖風暴交響曲',   cards: ['ansuz', 'raidho', 'mannaz'], fx: 'stormSym', ult: true,
     text: '三道閃電各 45 點,連鎖彈跳 6 次' },
+  { id: 'giantChain', name: '巨人的枷鎖',       cards: ['thurisaz', 'nauthiz'],     fx: 'giantChain',
+    text: '一排地刺 18 點,被刺中的怪攻擊力減半 4 秒' },
+  { id: 'joyGift',    name: '歡愉的饋贈',       cards: ['gebo', 'wunjo'],           fx: 'joyGift',
+    text: '把前方 7 格內的怪全部勾到身前,10 點並發呆 2 秒' },
+  { id: 'dawnCycle',  name: '破曉輪迴',         cards: ['eihwaz', 'dagaz'],         fx: 'dawnCycle',
+    text: '消耗 5% 生命:立刻補 2 張牌、解除異常、得 15 護盾' },
   { id: 'whiteHorse', name: '白馬躍遷',         cards: ['ehwaz', 'berkano'],        fx: 'whiteHorse',
     text: '瞬移、回 15 血,落地暈眩周圍 1 秒' },
   { id: 'nirvana',    name: '世界樹之涅槃',     cards: ['eihwaz', 'berkano', 'dagaz'], fx: 'nirvana', ult: true,

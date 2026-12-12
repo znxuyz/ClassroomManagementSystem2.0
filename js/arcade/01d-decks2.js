@@ -8,7 +8,7 @@
        名字換成神話:建木、纏龍藤、金烏、燭龍、不周山、息壤、干將、莫邪、北冥、甘霖。
      · 十二地支 = 十二生肖的「召喚」。
      · 分類照五行(木火土金水),顏色也是五行色。
-     · 組合:天干五合(2 張)、地支六合(2 張)、三合局(3 張大招)。
+     · 組合:天干五合(2 張)、地支六合(2 張)、三合局與三奇(3 張大招)。
      · 流派特性「五行相生」:這一次施法的五行,剛好是上一次「生」出來的
        (木→火→土→金→水→木),傷害 +25%。
 
@@ -16,7 +16,8 @@
      · 三原質(硫、汞、鹽)+ 七金屬(鉛錫鐵銅水銀銀金)+ 十二道工序
        (黑化、白化、黃化、紅化各三道)= 22 張。
      · 組合:相鄰金屬嬗變(2 張)、同一階段任 2 道工序(2 張)、
-       同一階段 3 道工序(大招)、硫汞鹽 = 賢者之石(大招)、金 + 投射 = 點石成金。
+       同一階段 3 道工序(大招)、硫汞鹽 = 賢者之石(大招)、金 + 投射 = 點石成金、
+       鉛 + 金 + 投射 = 大業、硫 + 汞 + 結合 = 化學婚禮(大招)。
 ============================================ */
 
 /* ═════════ 天干地支 ═════════ */
@@ -112,7 +113,14 @@ const ARC_GANZHI_COMBOS = [
   { id: 'gzSanFire',  name: '寅午戌・三合火局 · 金烏焚天', cards: ['tiger', 'horse', 'dog'],  fx: 'gcSan', el: 'fire',  ult: true,
     text: '十隻金烏從天而降,每隻砸中 40 點火傷' },
   { id: 'gzSanMetal', name: '巳酉丑・三合金局 · 干將莫邪劍陣', cards: ['snake', 'rooster', 'ox'], fx: 'gcSan', el: 'metal', ult: true,
-    text: '12 把劍繞身 6 秒各 18 點,並朝四方齊射一輪' }
+    text: '12 把劍繞身 6 秒各 18 點,並朝四方齊射一輪' },
+  /* 三奇(大招,v2.9.6 補齊 7 個):三張天干。el 是收尾那一招的五行(五行相生看這個) */
+  { id: 'gzQiHeaven', name: '甲戊庚・天上三奇 · 開天闢地', cards: ['jia', 'wu', 'geng'], fx: 'gcQi', el: 'metal', ult: true,
+    text: '建木一排木刺 40 點 → 不周山砸落 60 點、暈眩 1.5 秒 → 干將劍氣橫掃前方 60 點' },
+  { id: 'gzQiEarth',  name: '乙丙丁・地下三奇 · 燭照九幽', cards: ['yi', 'bing', 'ding'], fx: 'gcQi', el: 'fire', ult: true,
+    text: '燭龍照亮全場 4 秒:每 0.5 秒 8 點火傷、藤蔓減速 60%;5 隻金烏追蹤各 30 點' },
+  { id: 'gzQiHuman',  name: '壬癸辛・人中三奇 · 鯤鵬化劍', cards: ['ren', 'gui', 'xin'], fx: 'gcQi', el: 'water', ult: true,
+    text: '北冥巨浪推開全場 40 點並弄濕;回 20 血、得 20 護盾;6 把莫邪飛劍追擊各 22 點' }
 ];
 
 /* ═════════ 煉金術 ═════════ */
@@ -213,13 +221,18 @@ const ARC_ALCHEMY_COMBOS = [
   { id: 'alCitrin3',  name: '黃化大成 · 黃金日輪', need: { cat: 'citrin', n: 3 },  fx: 'acStage3', st: 'citrin', ult: true,
     text: '日輪繞身 6 秒,8 道光刃各 20 點,打倒的怪掉金幣' },
   { id: 'alRubedo3',  name: '紅化大成 · 不死鳥',   need: { cat: 'rubedo', n: 3 },  fx: 'acStage3', st: 'rubedo', ult: true,
-    text: '不死鳥衝過全場 60 點火傷;5 秒內第一次致命傷改成回 30 血' }
+    text: '不死鳥衝過全場 60 點火傷;5 秒內第一次致命傷改成回 30 血' },
+  /* v2.9.6 補齊 7 個大招 */
+  { id: 'alOpus',     name: '大業 · 鉛化黃金',     cards: ['lead', 'gold', 'project'],     fx: 'acOpus', ult: true,
+    text: '全場灌鉛減速 60% 3 秒;1 秒後金光灑落全場 90 點,打倒的怪各掉 3 枚金幣' },
+  { id: 'alWedding',  name: '化學婚禮 · 雌雄同體', cards: ['sulfur', 'azoth', 'conjoin'], fx: 'acWedding', ult: true,
+    text: '日王與月后繞身 6 秒,輪流朝最近的怪射出日炎、月霜(減速),每 0.4 秒一發 20 點;回 20 血' }
 ];
 
 ARC_DECKS.ganzhi = { cats: ARC_GANZHI_CATS, cards: ARC_GANZHI, combos: ARC_GANZHI_COMBOS, title: '干支組合表',
-  hint: '天干五合、地支六合是 2 張的組合技;三合局 3 張是大招。照「木→火→土→金→水」的順序施法,五行相生傷害 +25%。' };
+  hint: '天干五合、地支六合是 2 張的組合技;三合局(三張地支)和三奇(三張天干)是大招。照「木→火→土→金→水」的順序施法,五行相生傷害 +25%。' };
 ARC_DECKS.alchemy = { cats: ARC_ALCHEMY_CATS, cards: ARC_ALCHEMY, combos: ARC_ALCHEMY_COMBOS, title: '煉金配方表',
-  hint: '相鄰的兩種金屬可以嬗變;同一階段任 2 道工序是反應,3 道是大成;硫 + 汞 + 鹽是賢者之石。' };
+  hint: '相鄰的兩種金屬可以嬗變;同一階段任 2 道工序是反應,3 道是大成;硫 + 汞 + 鹽是賢者之石,鉛 + 金 + 投射是大業,硫 + 汞 + 結合是化學婚禮。' };
 
 ARC_SCHOOLS.push(
   { id: 'ganzhi', name: '天干地支', icon: '甲', ready: true,

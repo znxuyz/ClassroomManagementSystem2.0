@@ -497,6 +497,75 @@
       } });
       for (let i = 0; i < 6; i++) V.later(i * 0.5, () => V.pillar(G.p.x + sx * 7, G.p.z + sz * 7, { r: 0.6, h: 7, color: 0xffe08a, life: 0.5 }));
       V.light(G.p.x + sx * 6, G.p.z + sz * 6, 0xffe08a, 5, 3);
+    },
+
+    /* ═══ v2.9.6 補的組合與大招 ═══ */
+    /* 金火相會:金星與火星在頭上相會,一串粉紅與火紅的心形火箭追出去 */
+    acVenusMars(G, c) {
+      planet('pVenus', G.p.x - 0.6, 2.6, G.p.z, { size: 0.8, life: 0.9 });
+      planet('pMars', G.p.x + 0.6, 2.6, G.p.z, { size: 0.8, life: 0.9 });
+      /* 火箭是一枚一枚排隊射出的,這段時間裡新冒出來的都換上愛心拖尾 */
+      const heart = b => V.emit({ x: b.x, y: 0.8, z: b.z, cell: Math.random() < 0.6 ? 'heart' : 'flame', rot: 0, color: 0xffe0f0, color1: b.color, size: 0.4, size1: 0.05, life: 0.3 });
+      V.aura({ life: 0.6, every: 0.02, fn: () => {
+        G.bullets.forEach(b => { if (b.card === 'aVenusMars' && !b.vfxTrail) b.vfxTrail = heart; });
+      } });
+    },
+    /* 木土大合相:木星與土星疊在頭上,身體變大,六顆隕石沿著土星環轉 */
+    acGreatConj(G) {
+      planet('pJupiter', G.p.x, 3.8, G.p.z, { size: 2.2, life: 5, move: (k, s) => s.position.set(G.p.x - 0.5, 3.8 + Math.sin(k * 8) * 0.08, G.p.z + 0.3) });
+      planet('pSaturn', G.p.x, 3.8, G.p.z, { size: 1.6, life: 5, move: (k, s) => s.position.set(G.p.x + 0.9, 3.4, G.p.z + 0.4) });
+      V.dome(G.p.x, G.p.z, { r: 1.6, color: 0xffc080, life: 5, op: 0.5, follow: true });
+      orbitLine(G.p.x, G.p.z, 2, { life: 5, follow: true, color: 0xf0dcaa, alpha: 0.7 });
+      const rocks = G.orbit.filter(o => o.group === 'greatConj').slice(-6);
+      V.aura({ life: 5, every: 0.04, fn: () => rocks.forEach(o => {
+        if (o.life <= 0) return;
+        V.emit({ x: o.x, y: 0.8, z: o.z, cell: 'shard', color: 0xfff0c8, color1: 0xc0a060, size: 0.4, size1: 0.05, life: 0.35, rot: 0 });
+      }) });
+      V.shock(G.p.x, G.p.z, 2.4, 0xffc080);
+    },
+    /* 水星入雙子:原地亮起雙子座,兩個分身各自站在星空裡,冰晶炸開 */
+    acMercGemini(G, c, m) {
+      if (ArcVfxSkill.pMercury) ArcVfxSkill.pMercury(G, c, m);
+      constellation(m.from.x, m.from.z, 'gemini', { size: 2, life: 1.2, color: CYAN });
+      m.decoys.forEach(d => sky(d.x, d.z, 0.9, { life: 3, track: () => d, alpha: 0.7 }));
+      V.burst(m.from.x, 0.6, m.from.z, { n: 20, cell: 'shard', color: 0xffffff, color1: CYAN, speed: 5, up: 1.5, size: 0.4, life: 0.6, grav: -8, spin: 6 });
+    },
+    /* 冥王入天蠍:頭上亮起天蠍座,三道紫黑死光像蠍尾一樣刺出去 */
+    acPlutoScorp(G, c, m) {
+      constellation(G.p.x, G.p.z, 'scorpio', { size: 2.4, life: 1.1, color: VIOLET });
+      if (ArcVfxSkill.pPluto) ArcVfxSkill.pPluto(G, c, m);
+      m.bullets.forEach(b => V.streak(G.p.x, G.p.z, b.ang, 12, VIOLET, { w: 0.5, life: 0.4 }));
+    },
+    /* 烈日王座‧太陽歸位(大招):太陽落在頭上,獅子座與牡羊座一左一右亮起,全場燒紅,腳下一圈火海 */
+    acSunThrone(G, c, m) {
+      planet('pSun', G.p.x, 4, G.p.z, { size: 3, life: 1.6, move: (k, s) => s.position.set(G.p.x, 4 + k * 0.4, G.p.z) });
+      constellation(G.p.x - 2, G.p.z, 'leo', { size: 2.4, life: 1.4, color: FIRE });
+      constellation(G.p.x + 2, G.p.z, 'aries', { size: 2, life: 1.4, color: FIRE });
+      V.flash(G.p.x, 3, G.p.z, 0xffd080, 16, 0.5, 'flare');
+      G.enemies.forEach(e => { if (e.spawn <= 0) meteor(e.x, e.z, 0.3, FIRE, 0.7); });
+      m.zones.forEach(z => {
+        sky(G.p.x, G.p.z, z.r, { life: z.life, alpha: 0.45, follow: true });
+        z.vfxTick = (z, dt) => {
+          if (Math.random() < dt * 22) {
+            const a = rand(0, 6.28), d = Math.sqrt(Math.random()) * z.r;
+            V.emit({ x: z.x + Math.sin(a) * d, y: 0.15, z: z.z + Math.cos(a) * d, vy: rand(1.5, 2.6), cell: 'flame', rot: 0, color: 0xfff0b0, color1: FIRE, size: rand(0.6, 1), size1: 0.1, life: 0.55 });
+          }
+        };
+      });
+      V.light(G.p.x, G.p.z, 0xffa040, 6, 1.2);
+    },
+    /* 滿月潮汐‧月神降臨(大招):一輪滿月升起,潮水往外推三圈,銀色月刃在敵人之間彈跳 */
+    acMoonTide(G) {
+      planet('pMoon', G.p.x, 4.2, G.p.z, { size: 2.6, life: 2.2, move: (k, s) => s.position.set(G.p.x, 3.6 + k * 0.8, G.p.z) });
+      constellation(G.p.x - 1.8, G.p.z, 'cancer', { size: 1.8, life: 1.3, color: WATER });
+      constellation(G.p.x + 1.8, G.p.z, 'taurus', { size: 1.8, life: 1.3, color: EARTH });
+      sky(G.p.x, G.p.z, 12, { life: 1.8, alpha: 0.45, open: 0.5 });
+      waterWave(G, 12, 'cancer', true);
+      V.aura({ life: 1.4, every: 0.06, fn: () => {
+        const e = G.enemies[Math.floor(Math.random() * G.enemies.length)];
+        if (e) V.burst(e.x, 1, e.z, { n: 4, cell: 'moon', color: 0xffffff, color1: SILVER, speed: 2.5, size: 0.5, life: 0.5, spin: 8 });
+      } });
+      V.light(G.p.x, G.p.z, 0xc8d0ff, 5, 1.2);
     }
   });
 })();

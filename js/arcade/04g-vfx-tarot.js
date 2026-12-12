@@ -385,6 +385,66 @@
         V.burst(G.p.x, 1, G.p.z, { n: 20, cell: 'card', color: 0xffffff, color1: PURPLE, speed: 9, up: 1, size: 0.6, life: 1.2, spin: 10, blend: 1, drag: 1 });
         V.light(G.p.x, G.p.z, 0xffe0b0, 4, 1);
       } });
+    },
+    /* 天真的啟示:愚者與女祭司兩張牌一前一後翻開,人化成星光往前一閃 */
+    tcRevelation(G, c, m) {
+      card(m.from.x - 0.5, m.from.z, '0', { color: GOLD, size: 0.9 });
+      card(G.p.x + 0.5, G.p.z, 'II', { color: 0xc8d8ff, size: 0.9 });
+      V.streak(m.from.x, m.from.z, c.aim, Math.hypot(G.p.x - m.from.x, G.p.z - m.from.z) + 0.5, 0xc8d8ff, { w: 0.7, life: 0.45 });
+      V.burst(G.p.x, 0.8, G.p.z, { n: 16, cell: 'star', color: 0xffffff, color1: 0xc8d8ff, speed: 4, up: 1, size: 0.35, life: 0.6, drag: 2 });
+    },
+    /* 三位一體‧聖王加冕(大招):皇后、皇帝、教皇三張牌圍成三角,頭上落下金冠光柱 */
+    tcCrown(G) {
+      ['III', 'IV', 'V'].forEach((g, i) => {
+        const a = i / 3 * Math.PI * 2;
+        card(G.p.x + Math.sin(a) * 1.6, G.p.z + Math.cos(a) * 1.6, g, { color: GOLD, size: 1.1, life: 1.1 });
+      });
+      V.pillar(G.p.x, G.p.z, { r: 1.4, h: 11, color: 0xffe070, life: 1 });
+      V.circle(G.p.x, G.p.z, { r: 5, color: GOLD, life: 1.4, reveal: 0.3, spin: 0.6 });
+      V.flash(G.p.x, 2, G.p.z, 0xfff0c0, 10, 0.4, 'flare');
+      V.burst(G.p.x, 3, G.p.z, { n: 30, cell: 'star', color: 0xffffff, color1: GOLD, speed: 8, size: 0.5, life: 1, drag: 1.5 });
+      V.light(G.p.x, G.p.z, 0xffe0a0, 5, 1);
+    },
+    /* 愛的誓約:粉色心形扇面,誓約之秤在頭上一晃 */
+    tcVow(G, c) {
+      card(G.p.x, G.p.z, 'VI', { color: PINK, size: 0.9 });
+      V.slash({ x: G.p.x, z: G.p.z, ang: c.aim, r: 4.2, wide: 2, color: PINK, hot: 0xffffff, thick: 0.45, dur: 0.16, life: 0.6, y: 0.6 });
+      const p = { x: G.p.x + Math.sin(c.aim) * 2.4, z: G.p.z + Math.cos(c.aim) * 2.4 };
+      V.burst(p.x, 0.8, p.z, { n: 18, cell: 'heart', color: 0xffe0f0, color1: PINK, speed: 4, up: 2, size: 0.4, life: 0.9, grav: -3, blend: 1 });
+    },
+    /* 命運逆轉‧王者之輪(大招):一圈牌倒著轉,主角化成影子,紅色獅焰往外一爆 */
+    tcReverse(G) {
+      cardRing(G.p.x, G.p.z, 10, 2.4, { life: 1.2, turns: -2, close: true, track: () => G.p });
+      V.burst(G.p.x, 1, G.p.z, { n: 16, cell: 'smoke', color: 0x5040a0, speed: 1.5, up: 1, size: 0.9, size1: 1.8, life: 1, alpha: 0.4, blend: 1 });
+      V.decal(G.p.x, G.p.z, { tex: 'ring', r: 3.4, r0: 0.5, color: GOLD, life: 0.5 });
+      V.aura({ life: 6, every: 0.05, fn: (x, z) => {
+        const a = rand(0, 6.28);
+        V.emit({ x: x + Math.sin(a) * 0.5, y: rand(0.1, 0.6), z: z + Math.cos(a) * 0.5, vy: rand(1.5, 2.5), cell: 'flame', rot: 0, color: 0xffd0a0, color1: RED, size: 0.6, size1: 0.05, life: 0.45 });
+      } });
+    },
+    /* 倒懸之鐮:倒吊的牌在頭上,1 秒後一圈紫色鐮刀環掃 */
+    tcGallows(G) {
+      card(G.p.x, G.p.z, 'XII', { color: PURPLE, size: 1, life: 1, rise: -0.3 });
+      V.circle(G.p.x, G.p.z, { r: 1.2, color: PURPLE, life: 1, follow: true, spin: -2 });
+      V.soon({ t: 1, fn: () => {
+        card(G.p.x, G.p.z, 'XIII', { color: 0xb0a0ff, size: 1, life: 0.7 });
+        V.slash({ x: G.p.x, z: G.p.z, ang: 0, r: 3.5, wide: Math.PI * 2, color: 0xb0a0ff, hot: 0xffffff, thick: 0.6, dur: 0.22, life: 0.7, y: 0.6 });
+        V.burst(G.p.x, 0.8, G.p.z, { n: 24, cell: 'wisp', color: 0xe0d8ff, color1: 0x6040a0, speed: 6, size: 0.6, life: 0.7, drag: 2 });
+      } });
+    },
+    /* 末日審判‧月蝕(大招):月亮蓋住天空、時間凍結,號角一響每隻怪頭上落下審判之光 */
+    tcDoom(G) {
+      V.sprite(V.tex('disc'), G.p.x, 5, G.p.z, { color: 0x101020, w: 3, h: 3, life: 1.6, update: (k, dt, s, it) => { s.position.set(G.p.x, 5, G.p.z); it.mat.opacity = Math.min(1, k * 6) * (k > 0.9 ? (1 - k) * 10 : 1); } });
+      V.sprite(V.tex('flare'), G.p.x, 5, G.p.z, { add: true, color: 0x8090d0, w: 5, h: 5, life: 1.6, update: (k, dt, s, it) => { s.position.set(G.p.x, 4.99, G.p.z - 0.01); it.mat.rotation -= dt; it.mat.opacity = Math.min(1, k * 6) * (k > 0.9 ? (1 - k) * 10 : 1); } });
+      ['XVIII', 'XX', 'XXI'].forEach((g, i) => card(G.p.x + (i - 1) * 1.1, G.p.z, g, { color: i === 1 ? GOLD : 0x8090d0, size: 0.9, life: 1.5, rise: 0.2 }));
+      V.soon({ t: 1.5, fn: () => {
+        V.flash(G.p.x, 2, G.p.z, 0xfff2a0, 12, 0.4, 'flare');
+        G.enemies.forEach(e => {
+          V.pillar(e.x, e.z, { r: 0.7, h: 9, color: 0xfff2a0, life: 0.7 });
+          V.burst(e.x, 0.8, e.z, { n: 8, cell: 'card', color: 0xffffff, color1: GOLD, speed: 3, up: 2, size: 0.4, life: 0.8, spin: 8, blend: 1, grav: -6 });
+        });
+        V.light(G.p.x, G.p.z, 0xfff0c0, 5, 0.8);
+      } });
     }
   });
 })();
