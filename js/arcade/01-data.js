@@ -316,7 +316,15 @@ const ARC_ACHIEVEMENTS = [
   { id: 'runs10',  tier: 1, icon: '🎟️', name: '地城常客',   text: '累計玩 10 局',              dust: 50,  check: (r, m) => (m.runs || 0) >= 10,
     prog: m => [m.runs || 0, 10] },
   { id: 'dust1k',  tier: 3, icon: '✨', name: '星塵收藏家', text: '累計獲得 1000 星塵',        dust: 100, check: (r, m) => (m.dustTotal || 0) >= 1000,
-    prog: m => [m.dustTotal || 0, 1000] }
+    prog: m => [m.dustTotal || 0, 1000] },
+  /* 第三批:天干地支、煉金術(30 個成就版) */
+  { id: 'ganzhi1', tier: 2, icon: '甲', name: '干支通曉',   text: '用天干地支抵達第 10 層',    dust: 60,  check: r => r.school === 'ganzhi' && r.floor >= 10 },
+  { id: 'alchemy1',tier: 2, icon: '⚗️', name: '煉金學徒',   text: '用煉金術抵達第 10 層',      dust: 60,  check: r => r.school === 'alchemy' && r.floor >= 10 },
+  { id: 'wuxing',  tier: 2, icon: '☯', name: '五行流轉',   text: '一局觸發 30 次五行相生',    dust: 80,  check: r => (r.flow || 0) >= 30 },
+  { id: 'stone3',  tier: 3, icon: '🔴', name: '賢者之石',   text: '一局煉成 3 次賢者之石',     dust: 120, check: r => (r.stones || 0) >= 3 },
+  { id: 'allSix',  tier: 3, icon: '🌌', name: '六道歸一',   text: '六個流派都抵達過第 10 層',  dust: 300,
+    check: (r, m) => ['rune1', 'tarot1', 'iching1', 'astro1', 'ganzhi1', 'alchemy1'].every(id => (m.achievements || []).includes(id)),
+    prog: m => [['rune1', 'tarot1', 'iching1', 'astro1', 'ganzhi1', 'alchemy1'].filter(id => (m.achievements || []).includes(id)).length, 6] }
 ];
 
 /* ---------- 天賦樹(局外成長) ----------

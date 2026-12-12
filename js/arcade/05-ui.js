@@ -266,7 +266,7 @@ const ArcUI = {
     return `
       <span class="arc-relic-big r${def.up ? o.lv : def.rarity}">${def.icon}</span>
       <span class="arc-relic-name">${escapeHtml(def.name)} ${lvTag}</span>
-      <span class="arc-relic-meta">${def.pool === 'gen' ? '通用' : '盧恩專用'} · ${def.up ? '可升級' : '固定'} · ${rar}</span>
+      <span class="arc-relic-meta">${def.pool === 'gen' ? '通用' : ((ARC_SCHOOLS.find(x => x.id === def.pool) || {}).name || '') + '專用'} · ${def.up ? '可升級' : '固定'} · ${rar}</span>
       <span class="arc-relic-text">${escapeHtml(G.relicText(def, o.lv))}</span>
       ${extra || ''}`;
   },

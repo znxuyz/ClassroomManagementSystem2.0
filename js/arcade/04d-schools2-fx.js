@@ -19,8 +19,12 @@ function gzFlow(G, c) {
   const cat = c.kind === 'combo' ? c.def.el : c.def.cat;
   const prev = G._gzLast;
   G._gzLast = cat;
-  if (!cat || !prev || ARC_WUXING_NEXT[prev] !== cat) return false;
-  G.addBoost({ dmg: 1.25 });
+  c.wx = cat; c.prevWx = prev;
+  if (!cat || !prev || ARC_WUXING_NEXT[prev] !== cat) { G._gzChain = 0; return false; }
+  c.flow = true;
+  G._gzChain = (G._gzChain || 0) + 1;
+  if (G.run) G.run.flow = (G.run.flow || 0) + 1;
+  G.addBoost({ dmg: G.ownedRelic('gzWheel') ? 1.4 : 1.25 });
   G.ringMark(G.p.x, G.p.z, 1.3, ARC_GANZHI_CATS[cat].color, 0.6);
   G.puff(G.p.x, G.p.z, ARC_GANZHI_CATS[cat].color, 1.4);
   return true;
@@ -492,6 +496,7 @@ Object.assign(ArcFx, {
 
   /* ═════════ 大招 ═════════ */
   acStone(G) {
+    if (G.run) G.run.stones = (G.run.stones || 0) + 1;
     G.heal(Math.round(G.stat('Max_HP') * 0.3));
     G.addShield(30);
     G.ringMark(G.p.x, G.p.z, 2, 0xffd860, 0.8);
@@ -526,4 +531,314 @@ Object.assign(ArcFx, {
     }
     G.shake = 0.35;
   }
+});
+
+/* ═════════ 兩派專用遺物 ═════════ */
+const GZ_STEMS = ['jia', 'yi', 'bing', 'ding', 'wu', 'ji', 'geng', 'xin', 'ren', 'gui'];
+const GZ_KE = { wood: 'earth', earth: 'water', water: 'fire', fire: 'metal', metal: 'wood' };   // 剋
+const GZ_SAN = ['gzSanWater', 'gzSanWood', 'gzSanFire', 'gzSanMetal'];
+const GZ_HE5 = ['gzHeEarth', 'gzHeMetal', 'gzHeWater', 'gzHeWood', 'gzHeFire'];
+const GZ_HE6 = ['gzRatOx', 'gzTigerPig', 'gzRabbitDog', 'gzDragonRooster', 'gzSnakeMonkey', 'gzHorseGoat'];
+const AL_TRANS = ['alPewter', 'alSteel', 'alBronze', 'alAmalgam', 'alLunar', 'alElectrum', 'alMidas'];
+/* 某張牌或組合(id)的五行 */
+function gzWx(id) {
+  const c = ARC_GANZHI.find(x => x.id === id);
+  if (c) return c.cat;
+  const k = ARC_GANZHI_COMBOS.find(x => x.id === id);
+  return k ? k.el : null;
+}
+const gzIsStem = id => GZ_STEMS.indexOf(id) >= 0;
+const gzIsBranch = id => !gzIsStem(id) && ARC_GANZHI.some(x => x.id === id);
+/* 煉金術:這張牌(或同階段組合)屬於哪一類 */
+function alCatOf(id) {
+  const c = ARC_ALCHEMY.find(x => x.id === id);
+  if (c) return c.cat;
+  const k = ARC_ALCHEMY_COMBOS.find(x => x.id === id);
+  return k && k.st ? k.st : null;
+}
+const alSingleCat = c => c.kind === 'single' ? c.def.cat : (c.def.st || null);
+
+Object.assign(ArcRelicFx, {
+  /* ═══ 天干地支・固定 ═══ */
+  gzWheel: {},                                   // 效果寫在 gzFlow 裡
+  gzKeRing: {
+    onCast(G, R, c) {
+      if (!c.wx || !c.prevWx || GZ_KE[c.wx] !== c.prevWx) return;
+      const t = arcNear(G, G.p.x, G.p.z, 9);
+      if (!t) return;
+      G.bolt(G.p.x, G.p.z, t.x, t.z, GZ_C[c.wx]);
+      G.damage(t, 18, { elem: 'true', src: 'relic' });
+    }
+  },
+  gzSeed: {
+    onCast(G, R, c) {
+      if (c.wx !== 'wood') return;
+      G.zone({ x: G.p.x, z: G.p.z, r: 1.6, life: 2, tick: 0.3, relic: true, color: GZ_C.wood,
+        onEnemy: e => G.status(e, 'slow', 0.5, 0.4) });
+    }
+  },
+  gzCrowFeather: {
+    onHit(G, R, e, i) {
+      if (i.src === 'relic' || gzWx(i.card) !== 'fire' || G.rand() >= 0.2) return;
+      arcDot(G, e, 4, 3, 1, { elem: 'fire', card: null });
+    }
+  },
+  gzSoilJar: { onCast(G, R, c) { if (c.kind === 'single' && c.wx === 'earth') G.addShield(4); } },
+  gzHilt: {
+    onCast(G, R, c) {
+      if (c.wx !== 'metal') return;
+      const t = arcNear(G, G.p.x, G.p.z, 10);
+      arcRelicShot(G, { ang: t ? arcAngTo(G, t) : c.aim, dmg: 12, elem: 'phys', color: GZ_C.metal, speed: 17, pierce: 2, glyph: '劍' });
+    }
+  },
+  gzKunScale: {
+    onHit(G, R, e, i) { if (i.src !== 'relic' && gzWx(i.card) === 'water' && e.hp > 0) G.status(e, 'wet', 3, 0.3); }
+  },
+  gzBell: {
+    onCast(G, R, c) { if (c.kind === 'single' && gzIsBranch(c.def.id) && G.rand() < 0.15) G.later.push({ t: 0.05, fn: () => G.drawNow(1) }); }
+  },
+  gzBrush: {
+    preCast(G, R, c) {
+      if (c.kind === 'single' && gzIsBranch(c.def.id) && R.st.until > G.time) { R.st.until = 0; G.addBoost({ dmg: 1.25 }); }
+    },
+    onCast(G, R, c) { if (c.kind === 'single' && gzIsStem(c.def.id)) R.st.until = G.time + 3; }
+  },
+  gzRedCord: { onCast(G, R, c) { if (GZ_HE6.indexOf(c.def.id) >= 0) G.heal(8); } },
+  gzLock: { onCast(G, R, c) { if (GZ_HE5.indexOf(c.def.id) >= 0) G.addShield(15); } },
+  gzLuopan: {
+    onCast(G, R, c) {
+      if (GZ_SAN.indexOf(c.def.id) < 0) return;
+      G.p.energy = Math.min(G.stat('Energy_Max'), G.p.energy + 20);
+      ArcUI.refresh();
+    }
+  },
+  gzRatPurse: { onPickup(G, R, kind) { if (kind === 'gold' && G.rand() < 0.15) { G.p.gold += 1; ArcUI.refresh(); } } },
+  gzYoke: {
+    onKnock(G, R, e) { if (G.p.dash && (e._yoke || -9) < G.time - 0.5) { e._yoke = G.time; G.status(e, 'stun', 0.6); } }
+  },
+  gzTiger: { dmgMod(G, R, v) { return G.p.hp < G.stat('Max_HP') * 0.4 ? v * 1.2 : v; } },
+  gzPestle: {
+    onRoom(G, R) { if (R.st.floor !== G.floor) { R.st.floor = G.floor; R.st.used = false; } },
+    onHurt(G, R) {
+      if (R.st.used || G.p.hp <= 0 || G.p.hp >= G.stat('Max_HP') * 0.5) return;
+      R.st.used = true;
+      G.heal(15);
+    }
+  },
+  gzCollar: {
+    onKill(G, R, e) {
+      if (G.rand() >= 0.12) return;
+      const t = G.nearest(e.x, e.z, 8, x => x !== e);
+      if (t) arcRelicShot(G, { x: e.x, z: e.z, ang: arcAngTo(G, t, e), dmg: 16, elem: 'dark', color: 0x9a7ad8, homing: true, glyph: '犬', size: 0.8 });
+    }
+  },
+  gzCrest: {
+    onRoom(G) {
+      G.later.push({ t: 1.2, fn: () => {
+        arcFoes(G).forEach(e => G.status(e, 'stun', 0.8));
+        G.shock(G.p.x, G.p.z, 6, 0xffe080);
+      } });
+    }
+  },
+  gzPiggy: {
+    onPickup(G, R, kind) {
+      if (kind !== 'gold') return;
+      R.st.n = (R.st.n || 0) + 1;
+      if (R.st.n >= 20) { R.st.n = 0; G.addShield(10); }
+    }
+  },
+  gzCandle: {
+    tick(G, R, dt) {
+      if ((R.st.t = (R.st.t == null ? 10 : R.st.t) - dt) > 0) return;
+      const t = arcNear(G, G.p.x, G.p.z, 10);
+      if (!t) { R.st.t = 1; return; }
+      R.st.t = 10;
+      const a = arcAngTo(G, t);
+      G.lineMark(G.p.x, G.p.z, a, 9, 0.9, GZ_C.fire, 0.4);
+      arcInLine(G, G.p.x, G.p.z, a, 9, 0.9).forEach(e => G.damage(e, 30, { elem: 'fire', src: 'relic' }));
+    }
+  },
+
+  /* ═══ 天干地支・可升級 ═══ */
+  gzSpringBud: {
+    onHit(G, R, e, i) { if (i.src !== 'relic' && gzWx(i.card) === 'wood' && G.rand() < R.L.p) G.heal(1); }
+  },
+  gzVermilion: {
+    onHit(G, R, e, i) {
+      if (i.src === 'relic' || gzWx(i.card) !== 'fire' || (e._verm || -9) > G.time - 1) return;
+      e._verm = G.time;
+      arcDot(G, e, R.L.dmg, 3, 1, { elem: 'fire', card: null });
+    }
+  },
+  gzYellowSeal: { onCast(G, R, c) { if (c.wx === 'earth') G.addShield(R.L.sh); } },
+  gzWhiteFang: {
+    onHit(G, R, e, i) {
+      if (i.src === 'relic' || gzWx(i.card) !== 'metal' || G.rand() >= R.L.p) return;
+      G.later.push({ t: 0.15, fn: () => { if (e.hp > 0) { G.arcFx(e.x, e.z, 0, 0.9, GZ_C.metal); G.damage(e, R.L.dmg, { elem: 'phys', src: 'relic' }); } } });
+    }
+  },
+  gzTortoise: {
+    onCast(G, R, c) { if (c.wx === 'water') R.st.until = G.time + 3; },
+    hurtMod(G, R, v) { return R.st.until > G.time ? v * (1 - R.L.k) : v; }
+  },
+  gzJiazi: {
+    onCast(G, R, c) {
+      if (!c.flow || (G._gzChain || 0) < R.L.need) return;
+      G._gzChain = 0;
+      G.aoe(G.p.x, G.p.z, 3.2, R.L.dmg, { elem: 'true', src: 'relic', color: 0xfff0c0 });
+      Object.values(GZ_C).forEach((col, k) => G.later.push({ t: k * 0.06, fn: () => G.shock(G.p.x, G.p.z, 1 + k * 0.5, col) }));
+    }
+  },
+  gzZodiac: {
+    onCast(G, R, c) {
+      if (c.kind !== 'single' || !gzIsBranch(c.def.id)) return;
+      R.st.n = (R.st.n || 0) + 1;
+      if (R.st.n < R.L.need) return;
+      R.st.n = 0;
+      const pick = G.pick(ARC_GANZHI.filter(x => !gzIsStem(x.id)));
+      const t = arcNear(G, G.p.x, G.p.z, 10);
+      arcRelicShot(G, { ang: t ? arcAngTo(G, t) : c.aim, dmg: R.L.dmg, elem: 'phys', color: GZ_C[pick.cat], homing: true, glyph: pick.glyph, size: 0.9 });
+    }
+  },
+  gzStemCrown: {
+    preCast(G, R) { if (R.st.ready) { R.st.ready = false; G.addBoost({ dmg: 1 + R.L.k }); } },
+    onCast(G, R, c) {
+      if (c.kind !== 'single' || !gzIsStem(c.def.id)) return;
+      R.st.n = (R.st.n || 0) + 1;
+      if (R.st.n >= R.L.need) { R.st.n = 0; R.st.ready = true; }
+    }
+  },
+  gzTaisui: { dmgMod(G, R, v, e) { return e && (e.elite || e.boss) ? v * (1 + R.L.k) : v; } },
+  gzJupiterStaff: {
+    onCast(G, R, c) { if (c.flow) { G.p.energy = Math.min(G.stat('Energy_Max'), G.p.energy + R.L.en); ArcUI.refresh(); } }
+  },
+
+  /* ═══ 煉金術・固定 ═══ */
+  arCrucible: { dmgMod(G, R, v, e, o) { return o && o.src !== 'relic' && alCatOf(o.card) === 'nigredo' ? v * 1.2 : v; } },
+  arAlembic: { onCast(G, R, c) { if (alSingleCat(c) === 'albedo') G.heal(4); } },
+  arAthanor: { onCast(G, R, c) { if (c.kind === 'combo' && c.def.ult) G.buff('athanor', 5, { mod: { Armor: 4 }, icon: '🔥' }); } },
+  arOuroboros: {
+    onCast(G, R) {
+      R.st.n = (R.st.n || 0) + 1;
+      if (R.st.n >= 15) { R.st.n = 0; G.heal(15); }
+    }
+  },
+  arTablet: { dmgMod(G, R, v, e, o) { return o && AL_TRANS.indexOf(o.card) >= 0 ? v * 1.25 : v; } },
+  arMercFlask: {
+    onHit(G, R, e, i) {
+      if (i.src === 'relic' || ['azoth', 'quick', 'alAmalgam', 'alLunar'].indexOf(i.card) < 0 || G.rand() >= 0.2) return;
+      const t = G.nearest(e.x, e.z, 5, x => x !== e);
+      if (!t) return;
+      G.bolt(e.x, e.z, t.x, t.z, 0xd8e0ff);
+      G.damage(t, 10, { elem: 'thunder', src: 'relic' });
+    }
+  },
+  arMatch: {
+    onHit(G, R, e, i) {
+      if (i.src === 'relic' || i.elem !== 'fire' || G.rand() >= 0.15) return;
+      G.aoe(e.x, e.z, 1.2, 10, { elem: 'fire', src: 'relic', color: 0xffd040 });
+    }
+  },
+  arSaltRing: {
+    onShieldBreak(G) {
+      G.zone({ x: G.p.x, z: G.p.z, r: 2.2, life: 3, tick: 0.3, relic: true, color: 0xf0f0ff, follow: true,
+        onEnemy: e => G.status(e, 'slow', 0.5, 0.5) });
+    }
+  },
+  arLeadBoots: { hurtMod(G, R, v) { return Math.max(1, v - 1); } },
+  arTinCrown: { onRoom(G) { G.addShield(10); } },
+  arIronSand: {
+    onHit(G, R, e, i) {
+      if (i.src === 'relic' || i.elem !== 'phys' || G.rand() >= 0.1) return;
+      arcBurst(G, e.x, e.z, 3, 6, { elem: 'phys', color: 0xc08070 });
+    }
+  },
+  arCopperBell: {
+    dmgMod(G, R, v, e) {
+      if (!e || !e.st) return v;
+      const on = k => e.st[k] && e.st[k].t > 0;
+      return on('stun') || on('charm') || on('freeze') ? v * 1.2 : v;
+    }
+  },
+  arSilverMirror: {
+    onHit(G, R, e, i) {
+      if (i.src === 'relic' || !(e.st.freeze && e.st.freeze.t > 0) || (e._mirror || -9) > G.time - 1) return;
+      e._mirror = G.time;
+      G.aoe(e.x, e.z, 1.3, 15, { elem: 'ice', src: 'relic', color: ARC_ELEM_COLOR.ice });
+    }
+  },
+  arGoldLeaf: { onPickup(G, R, kind) { if (kind === 'gold' && G.rand() < 0.1) G.heal(1); } },
+  arRaven: { onHit(G, R, e, i) { if (i.src !== 'relic' && i.elem === 'poison' && e.hp > 0) G.status(e, 'slow', 2, 0.25); } },
+  arDove: {
+    onRoom(G, R) { if (R.st.floor !== G.floor) { R.st.floor = G.floor; R.st.used = false; } },
+    hurtMod(G, R, v) {
+      if (R.st.used || v <= 0) return v;
+      R.st.used = true;
+      G.puff(G.p.x, G.p.z, 0xffffff, 1.6);
+      return 0;
+    }
+  },
+  arPelican: { onKill(G, R, e) { if (G.rand() < 0.06) G.dropHeart(e.x, e.z); } },
+  arAsh: {
+    onRoom(G, R) { if (R.st.floor !== G.floor) { R.st.floor = G.floor; R.st.used = false; } },
+    onHurt(G, R) {
+      if (R.st.used || G.p.hp <= 0 || G.p.hp >= G.stat('Max_HP') * 0.25) return;
+      R.st.used = true;
+      G.aoe(G.p.x, G.p.z, 3, 30, { elem: 'fire', src: 'relic', color: 0xff6030 });
+      G.heal(20);
+    }
+  },
+  arDust: { onGoldDrop(G, R, o) { if (G.rand() < 0.25) o.add(1); } },
+  arHomunculus: {
+    tick(G, R, dt) {
+      if ((R.st.t = (R.st.t == null ? 8 : R.st.t) - dt) > 0) return;
+      const t = arcNear(G, G.p.x, G.p.z, 10);
+      if (!t) { R.st.t = 1; return; }
+      R.st.t = 8;
+      arcRelicShot(G, { ang: arcAngTo(G, t), dmg: 15, elem: 'poison', color: 0x9be060, homing: true, glyph: '⚗', size: 0.8 });
+    }
+  },
+
+  /* ═══ 煉金術・可升級 ═══ */
+  arNigredoUrn: {
+    onHit(G, R, e, i) {
+      if (i.src === 'relic' || alCatOf(i.card) !== 'nigredo' || G.rand() >= R.L.p || (e._urn || -9) > G.time - 1) return;
+      e._urn = G.time;
+      arcDot(G, e, R.L.dmg, 3, 1, { elem: 'poison', card: null });
+    }
+  },
+  arAlbedoVeil: { onCast(G, R, c) { if (alSingleCat(c) === 'albedo') G.addShield(R.L.sh); } },
+  arCitrinLens: { preCast(G, R, c) { if (alSingleCat(c) === 'citrin') G.addBoost({ range: 1 + R.L.k }); } },
+  arRubedoDrop: { dmgMod(G, R, v, e, o) { return o && o.src !== 'relic' && alCatOf(o.card) === 'rubedo' ? v * (1 + R.L.k) : v; } },
+  arTriad: {
+    onRoom(G, R) { if (R.st.floor !== G.floor) { R.st.floor = G.floor; R.st.seen = {}; R.st.done = false; } },
+    onCast(G, R, c) {
+      if (R.st.done) return;
+      R.st.seen = R.st.seen || {};
+      (c.cards || []).forEach(id => { if (['sulfur', 'azoth', 'salt'].indexOf(id) >= 0) R.st.seen[id] = 1; });
+      if (Object.keys(R.st.seen).length < 3) return;
+      R.st.done = true;
+      arcFoes(G).forEach(e => G.damage(e, R.L.dmg, { elem: 'true', src: 'relic' }));
+      G.shock(G.p.x, G.p.z, 8, 0xffd860);
+    }
+  },
+  arLadder: {
+    onCast(G, R, c) {
+      if (c.kind !== 'single' || c.def.cat !== 'metal') return;
+      R.st.n = (R.st.n || 0) + 1;
+      if (R.st.n < R.L.need) return;
+      R.st.n = 0;
+      G.p.gold += R.L.n;
+      G.emit('onGold');
+      ArcUI.refresh();
+    }
+  },
+  arWheel: {
+    onCast(G, R, c) { if (AL_TRANS.indexOf(c.def.id) >= 0) G.buff('alWheel', 4, { mod: { Base_Attack_Multiplier: R.L.k }, icon: '⚙' }); }
+  },
+  arAquaRegia: {
+    onHit(G, R, e, i) { if (i.src !== 'relic' && e.hp > 0 && G.rand() < R.L.p) G.status(e, 'vuln', 3, 0.15); }
+  },
+  arStoneShard: { onCast(G, R, c) { if (c.kind === 'combo' && c.def.ult) G.heal(R.L.hp); } },
+  arGoldRatio: { dmgMod(G, R, v) { return G.p.gold >= 50 ? v * (1 + R.L.k) : v; } }
 });

@@ -360,7 +360,7 @@ const ArcGame = {
     this._seed = (Date.now() & 0xffffff) | 1;
     const st = this.opt.stats || ArcMeta.startStats();
     this.base = st;
-    this._tinBoost = false; this._gzLast = null;
+    this._tinBoost = false; this._gzLast = null; this._gzChain = 0;
     this.p = {
       x: 0, z: 0, r: 0.5, face: Math.PI, hp: st.Max_HP, shield: st.startShield || 0,
       energy: st.startEnergy || 0, gold: 0, buffs: [], iframe: 0, invuln: 0, armorUp: 0,
@@ -369,7 +369,7 @@ const ArcGame = {
     };
     this.relics = [];
     this.run = { floor: 1, kills: 0, bosses: 0, ults: 0, relics: 0, maxGold: 0, cleanFloors: 0,
-                 combosSeen: 0, combos: {}, score: 0, gate10: 0, t0: Date.now(), shopBuys: 0,
+                 combosSeen: 0, combos: {}, score: 0, gate10: 0, t0: Date.now(), shopBuys: 0, flow: 0, stones: 0,
                  school: this.opt.school || 'rune' };
     this.floor = 1;
     this.S = arcDeck(this.opt.school);
@@ -1479,6 +1479,7 @@ const ArcGame = {
       this.damage(o.from, amt * 3, { elem: 'holy', src: 'card', card: 'tKarma', noCrit: true });
     }
     v = this.emitHurtMod(v);
+    if (v <= 0) { p.iframe = 0.45; ArcUI.refresh(); return; }      // 白鴿羽:整下擋掉
     if (this.p.buffs.some(b => b.id === 'sunShield')) {
       p.buffs = p.buffs.filter(b => b.id !== 'sunShield');
       this.puff(p.x, p.z, 0xffd060, 1.6);
