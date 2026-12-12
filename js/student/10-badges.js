@@ -29,6 +29,8 @@ Object.assign(StudentApp, {
     const d = new Date();
     if (!this.roomBadges.early && d.getHours() * 60 + d.getMinutes() < 7 * 60 + 30) this.roomBadges.early = 1;
     PetRoom.onPoke = () => this.notePetTap();
+    // 舊的房間文件沒有學號:補一次,老師的徽章總覽才對得到人
+    if (!saved.studentId && this.classInfo && this.classInfo.studentId) this.saveRoomBadges({});
     this.checkRoomBadges();
     this.paintBadgeWall();
     this.announceBadges();
@@ -36,6 +38,8 @@ Object.assign(StudentApp, {
 
   saveRoomBadges(fields) {
     if (this.preview || !this.classInfo || typeof Cloud === 'undefined' || !Cloud.uid) return;
+    // 帶上學號:老師的徽章總覽靠它對到是哪一位
+    fields = Object.assign({ studentId: this.classInfo.studentId }, fields);
     Cloud.saveRoomBadges(this.classInfo.classId, Cloud.uid, fields)
       .catch(e => console.warn('[徽章] 存不起來:', e.message));
   },

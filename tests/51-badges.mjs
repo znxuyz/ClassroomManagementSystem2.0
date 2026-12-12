@@ -193,6 +193,37 @@ if (process.env.SHOT) {
   await f().evaluate(() => StudentApp.closeBadgeWall());
 }
 
+/* ---------- 4. 老師端的徽章總覽 ---------- */
+const tv = await page.evaluate(async () => {
+  navGoItem('data', 'overview', 'badges');
+  await new Promise(r => setTimeout(r, 400));
+  const body = document.getElementById('teacherBadgesBody');
+  const card = [...body.querySelectorAll('.tb-card')].find(c => c.textContent.includes('舉手達人'));
+  const out = {
+    visible: !!body && body.offsetParent !== null,
+    cards: body.querySelectorAll('.tb-card').length,
+    hand: card ? card.querySelector('.ach-prog-num').textContent : '',
+    who: card ? card.querySelector('.tb-who').textContent : ''
+  };
+  setTeacherBadgeView('student');
+  const rows = [...body.querySelectorAll('.tb-table tbody tr')];
+  out.rows = rows.length;
+  out.first = rows[0] ? rows[0].textContent.replace(/\s+/g, ' ') : '';
+  // 房間那一類:學生的 rooms 文件(帶學號)要算進來
+  _badgeExtra.classId = state.classId; _badgeExtra.at = Date.now();
+  _badgeExtra.rooms = { s1: { studentId: 's1', badgeGot: { furn5: Date.now() } } };
+  renderTeacherBadges(true);
+  out.s1 = teacherBadgesOf(state.students[1]).furn5 ? 1 : 0;
+  out.wide = document.documentElement.scrollWidth <= window.innerWidth + 1;
+  setTeacherBadgeView('badge');
+  return out;
+});
+ok('老師端「數據成果 → 徽章」看得到全班', tv.visible && tv.cards === 35, `${tv.cards} 張`);
+ok('每個徽章幾個人拿到、點開是誰', /^1 \/ 3/.test(tv.hand) && tv.who.includes('學生0'), `${tv.hand} · ${tv.who}`);
+ok('依學生:每人一列', tv.rows === 3, tv.first.slice(0, 40));
+ok('學生房間裡拿到的也算進總覽', tv.s1 === 1);
+ok('總覽頁沒有撐出橫向捲軸', tv.wide);
+
 const ok2 = report('學園徽章與徽章牆', lines, errors);
 await close();
 process.exit(ok2 ? 0 : 1);

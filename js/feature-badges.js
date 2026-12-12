@@ -276,3 +276,145 @@ const Badges = {
     }).slice(0, this.WALL_MAX);
   }
 };
+
+/* ============================================
+   老師端 · 徽章總覽(數據成果 → 徽章)
+   ────────────────────────────────────────────
+   兩種看法:
+     · 依徽章:每一個徽章幾個人拿到,點開看是誰
+     · 依學生:每個人拿到幾個、最近拿到什麼
+   學園那一類的大部分在班級資料裡(老師端自己算的);
+   房間那一類與遊戲大廳的成就在學生自己的文件(rooms / arcade),
+   打開這一頁才去讀一次,一分鐘內不重讀。
+============================================ */
+let _badgeView = 'badge';       // 'badge' | 'student'
+const _badgeExtra = { at: 0, classId: '', rooms: {}, arcade: {}, loading: false, failed: false };
+
+function setTeacherBadgeView(v) {
+  _badgeView = v;
+  renderTeacherBadges();
+}
+
+async function loadTeacherBadgeExtra() {
+  if (typeof isCloudMode !== 'function' || !isCloudMode() || _badgeExtra.loading) return;
+  if (_badgeExtra.classId === state.classId && Date.now() - _badgeExtra.at < 60000) return;
+  _badgeExtra.loading = true;
+  try {
+    const [rooms, arcade] = await Promise.all([
+      Cloud.listRooms(state.classId).catch(() => []),
+      (state.arcade && state.arcade.enabled) ? Cloud.listArcade(state.classId).catch(() => []) : []
+    ]);
+    _badgeExtra.rooms = {};
+    _badgeExtra.arcade = {};
+    rooms.forEach(r => { if (r && r.studentId) _badgeExtra.rooms[r.studentId] = r; });
+    arcade.forEach(r => { if (r && r.studentId) _badgeExtra.arcade[r.studentId] = r; });
+    _badgeExtra.classId = state.classId;
+    _badgeExtra.at = Date.now();
+    _badgeExtra.failed = false;
+  } catch (e) {
+    _badgeExtra.failed = true;
+  }
+  _badgeExtra.loading = false;
+  const v = document.getElementById('badgesSubView');
+  if (v && v.classList.contains('active')) renderTeacherBadges(true);
+}
+
+/* 一位學生全部拿到的(學園 + 房間 + 遊戲大廳) */
+function teacherBadgesOf(s) {
+  const same = _badgeExtra.classId === state.classId;
+  const room = same ? _badgeExtra.rooms[s.id] : null;
+  const arc = same ? _badgeExtra.arcade[s.id] : null;
+  return Badges.allGot(s.badges, room && room.badgeGot, arc && arc.achievements);
+}
+
+function renderTeacherBadges(fromLoad) {
+  const el = document.getElementById('teacherBadgesBody');
+  if (!el) return;
+  if (!fromLoad) loadTeacherBadgeExtra();
+  const students = (state.students || []).slice()
+    .sort((a, b) => (Number(a.seatNumber) || 999) - (Number(b.seatNumber) || 999));
+  if (!students.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🏅</div><div>還沒有學生</div></div>';
+    return;
+  }
+  const N = students.length;
+  const gotBy = {};
+  students.forEach(s => { gotBy[s.id] = teacherBadgesOf(s); });
+  const arcadeOn = !!(state.arcade && state.arcade.enabled) && typeof ARC_ACHIEVEMENTS !== 'undefined';
+  const defs = SCHOOL_BADGES.concat(arcadeOn
+    ? ARC_ACHIEVEMENTS.map(a => Badges.byId('a:' + a.id)).filter(Boolean) : []);
+  const total = students.reduce((t, s) => t + defs.filter(d => gotBy[s.id][d.id]).length, 0);
+  const who = s => escapeHtml((s.seatNumber ? s.seatNumber + ' ' : '') + s.name);
+
+  const note = _badgeExtra.loading ? '正在讀取房間與遊戲大廳的徽章…'
+    : _badgeExtra.failed ? '房間與遊戲大廳的徽章暫時讀不到,下面只算班級資料裡的。'
+    : '房間那一類(家具、風格、隱藏徽章)要學生打開過新版學生端才看得到。';
+
+  const head = `
+    <div class="rank-toolbar">
+      <div class="pet-series-tabs ach-cat-tabs tb-switch" role="tablist" aria-label="徽章總覽的看法">
+        <button class="pet-series-tab ${_badgeView === 'badge' ? 'active' : ''}" role="tab"
+                aria-selected="${_badgeView === 'badge'}" onclick="setTeacherBadgeView('badge')">依徽章</button>
+        <button class="pet-series-tab ${_badgeView === 'student' ? 'active' : ''}" role="tab"
+                aria-selected="${_badgeView === 'student'}" onclick="setTeacherBadgeView('student')">依學生</button>
+      </div>
+      <span class="tb-sum">全班共 <b>${total}</b> 個 · 平均每人 <b>${(total / N).toFixed(1)}</b> 個</span>
+    </div>
+    <p class="tb-note">${note}</p>`;
+
+  let body;
+  if (_badgeView === 'student') {
+    const rows = students.map(s => {
+      const g = gotBy[s.id];
+      const school = SCHOOL_BADGES.filter(d => g[d.id]);
+      const arc = arcadeOn ? defs.filter(d => d.arcade && g[d.id]) : [];
+      const last = school.filter(d => typeof g[d.id] === 'number' && g[d.id] > 1)
+        .sort((a, b) => g[b.id] - g[a.id])[0];
+      return `<tr>
+        <td>${escapeHtml(s.seatNumber || '')}</td>
+        <td>${escapeHtml(s.name)}</td>
+        <td class="rank-score">${school.length}<span class="rank-avg">/ ${SCHOOL_BADGES.length}</span></td>
+        ${arcadeOn ? `<td class="rank-score">${arc.length}</td>` : ''}
+        <td class="tb-icons">${school.map(d =>
+          `<span class="tb-icon tier-${d.tier}" title="${escapeHtml(d.name)}">${d.icon}</span>`).join('') || '<span class="tb-none">還沒有</span>'}</td>
+        <td class="tb-last">${last ? `${last.icon} ${escapeHtml(last.name)}<small>${
+          new Date(g[last.id]).toLocaleDateString('zh-TW')}</small>` : ''}</td>
+      </tr>`;
+    }).join('');
+    body = `
+      <div class="panel-card tb-scroll">
+        <table class="rank-table tb-table">
+          <thead><tr><th>座號</th><th>姓名</th><th>學園</th>${arcadeOn ? '<th>遊戲大廳</th>' : ''}
+            <th>拿到的學園徽章</th><th>最近拿到</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  } else {
+    const card = d => {
+      const have = students.filter(s => gotBy[s.id][d.id]);
+      const pct = Math.round(have.length / N * 100);
+      return `
+        <details class="ach-card tb-card ${have.length ? 'is-got' : ''}">
+          <summary>
+            <div class="ach-badge tier-${d.tier || 1}" aria-hidden="true"><span>${d.icon}</span></div>
+            <div class="ach-body">
+              <b>${escapeHtml(d.name)}${d.hidden ? '(隱藏徽章)' : ''}</b>
+              <span class="ach-how">${escapeHtml(d.text)}</span>
+              <div class="ach-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${have.length}">
+                <i style="width:${pct}%"></i></div>
+              <small class="ach-prog-num">${have.length} / ${N} 人</small>
+            </div>
+          </summary>
+          <div class="tb-who">${have.length ? have.map(who).join('、') : '還沒有人拿到'}</div>
+        </details>`;
+    };
+    const groups = BADGE_GROUPS.map(g => ({ name: g.name, list: SCHOOL_BADGES.filter(d => d.g === g.id) }));
+    if (arcadeOn) groups.push({ name: '遊戲大廳', list: defs.filter(d => d.arcade) });
+    body = groups.filter(g => g.list.length).map(g => `
+      <section class="tb-group">
+        <div class="panel-title">${escapeHtml(g.name)}</div>
+        <div class="ach-grid">${g.list.map(card).join('')}</div>
+      </section>`).join('');
+  }
+  el.innerHTML = head + body;
+}

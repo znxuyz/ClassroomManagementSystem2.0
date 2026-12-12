@@ -19,7 +19,7 @@
 - Firebase compat SDK(走 CDN),部署在 GitHub Pages:
   `znxuyz.github.io/ClassroomManagementSystem2.0/`
 - repo:`znxuyz/ClassroomManagementSystem2.0`(舊名 `znxuyz/class`,GitHub 會轉址)。
-- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261212f`)。
+- 改了 js/css 要把 `index.html` 裡所有 `?v=` 一起換新(目前 `20261212g`)。
 
 改任何東西都要記得:**這是正在跑的系統,不是玩具。**
 
@@ -224,7 +224,8 @@
   房間類(家具、風格、摸摸頭、早起)由學生端算,和徽章牆 `badgeWall` 一起存 `rooms/{uid}`
   (`saveRoomLayout` 已改成 merge,不能再改回整份覆蓋)。學生端在 `js/student/10-badges.js`;
   牆在 `RoomThemes.badgeBoard`(左牆矮櫃上方,畫布貼圖)。遊戲大廳的成就也能掛,id 加 `a:` 前綴。
-  老師端目前沒有全班徽章總覽(老師說先不用)。測試:`tests/51-badges.mjs`。
+  老師端「數據成果 → 徽章總覽」(`renderTeacherBadges`)看全班:房間與遊戲大廳的部分讀 rooms/arcade 集合,
+  靠學生端寫進去的 `studentId` 對到人(uid 對不到學生)。門檻老師說先照現在這樣。測試:`tests/51-badges.mjs`。
 - **3D 守護獸**:目前房間裡守護獸還是 2D 圖。老師可能自己用 Meshy/Tripo 做 `.glb`。
   收到後用 three.js GLTFLoader 接;注意 `file://` 讀不到外部檔,要轉成 base64 的 .js
   (像 `assets/room/*-data.js` 那樣),每個模型壓在 1–2 MB 內。建模用圖的 prompt

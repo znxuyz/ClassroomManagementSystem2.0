@@ -436,3 +436,50 @@
 }
 
 
+
+/* ---------- 老師端 · 徽章總覽 ---------- */
+.tb-sum { margin-left: auto; font-size: 13px; color: var(--ink-soft); }
+.tb-sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.tb-note { margin: -8px 0 14px; font-size: 12px; color: var(--ink-muted); }
+.tb-group { margin-bottom: 18px; }
+.ach-card.tb-card { display: block; padding: 0; }
+.tb-switch { margin-bottom: 0; width: 240px; }
+.tb-card summary {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: var(--pad-sm);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--r-card);
+}
+.tb-card summary .ach-body { flex: 1 1 0; }
+.tb-table .rank-avg { display: inline; margin-left: 2px; }
+.tb-card summary::-webkit-details-marker { display: none; }
+.tb-card .ach-badge { filter: none; opacity: 1; }
+.tb-card:not(.is-got) .ach-badge { filter: grayscale(1); opacity: 0.5; }
+.tb-who {
+  padding: 0 var(--pad-sm) var(--pad-sm);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+.tb-table td { vertical-align: middle; }
+.tb-icons { line-height: 1.9; }
+.tb-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 2px 2px 0;
+  border-radius: 50%;
+  border: 2px solid var(--sunset);
+  background: var(--paper-warm);
+  font-size: 13px;
+}
+.tb-icon.tier-2 { border-color: var(--sky); }
+.tb-icon.tier-3 { border-color: var(--gold); }
+.tb-none { font-size: 12px; color: var(--ink-muted); }
+.tb-last { font-size: 13px; white-space: nowrap; }
+.tb-last small { display: block; color: var(--ink-muted); font-size: 11px; }
+.tb-scroll { overflow-x: auto; }

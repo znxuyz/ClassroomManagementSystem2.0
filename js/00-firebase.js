@@ -545,7 +545,7 @@ const Cloud = {
      一律 merge —— 擺家具的存檔不能把徽章洗掉,反過來也一樣。 */
   async saveRoomBadges(classId, uid, data) {
     const d = { uid, at: Date.now() };
-    ['badgeWall', 'badgeGot', 'taps', 'early'].forEach(k => { if (k in (data || {})) d[k] = data[k]; });
+    ['studentId', 'badgeWall', 'badgeGot', 'taps', 'early'].forEach(k => { if (k in (data || {})) d[k] = data[k]; });
     await this.db.collection('classes').doc(classId)
       .collection('rooms').doc(uid).set(d, { merge: true });
   },
@@ -555,7 +555,20 @@ const Cloud = {
   async saveArcade(classId, uid, data) {
     await this.db.collection('classes').doc(classId)
       .collection('arcade').doc(uid)
-      .set(Object.assign({}, data, { uid, at: Date.now() }));
+      .set(Object.assign({}, data, { uid, at: Date.now() },
+        // 學號:老師端的徽章總覽靠它對到是哪一位(uid 對不到學生)
+        (typeof StudentApp !== 'undefined' && StudentApp.classInfo && StudentApp.classInfo.studentId)
+          ? { studentId: StudentApp.classInfo.studentId } : {}));
+  },
+
+  /* 老師端的徽章總覽:全班的房間與遊戲大廳文件(只有導師讀得到) */
+  async listRooms(classId) {
+    const snap = await this.db.collection('classes').doc(classId).collection('rooms').get();
+    return snap.docs.map(d => d.data());
+  },
+  async listArcade(classId) {
+    const snap = await this.db.collection('classes').doc(classId).collection('arcade').get();
+    return snap.docs.map(d => d.data());
   },
 
   async loadArcade(classId, uid) {
@@ -571,7 +584,7 @@ const Cloud = {
     return { placed: d.placed || [], style: d.style || '',
              badgeWall: Array.isArray(d.badgeWall) ? d.badgeWall : [],
              badgeGot: (d.badgeGot && typeof d.badgeGot === 'object') ? d.badgeGot : {},
-             taps: d.taps || 0, early: d.early || 0 };
+             taps: d.taps || 0, early: d.early || 0, studentId: d.studentId || '' };
   },
 
   /* 送出改名請求。

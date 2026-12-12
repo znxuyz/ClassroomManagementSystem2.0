@@ -73,6 +73,7 @@ function switchSubTab(parent, subtab) {
   if (subtab === 'helpTeacher' || subtab === 'helpStudent') renderHelpView();
   if (subtab === 'general') renderOverview();
   if (subtab === 'rank') renderTeacherRank();
+  if (subtab === 'badges') renderTeacherBadges();
   if (subtab === 'report') renderReportStudentList();
   if (subtab === 'aiComment') renderAiCommentStudentList();
   if (subtab === 'aiPolish') {} // 純表單,不需特別渲染
