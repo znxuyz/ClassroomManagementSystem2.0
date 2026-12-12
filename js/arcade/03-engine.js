@@ -107,6 +107,7 @@ const ArcGame = {
     s.add(this.world);
     this.fxLayer = new T.Group();
     s.add(this.fxLayer);
+    if (typeof ArcVfx !== 'undefined') ArcVfx.init(this);   // 特效引擎(粒子、法陣、光源)
     this.buildPlayer();
   },
 
@@ -1010,6 +1011,7 @@ const ArcGame = {
       this.addBoost({ range: 1.3 });
     }
     this.emit('preCast', ctx);
+    if (typeof ArcVfx !== 'undefined' && ArcVfx.P) ArcVfx.castMark(this, ctx);
     this.castFx(rc.def.fx, ctx);
     this._castCtx = null;
     this._pierceCast = false;
@@ -1020,7 +1022,19 @@ const ArcGame = {
 
   castFx(fx, ctx) {
     const f = ArcFx[fx];
+    /* 特效:先記下這一招之前有幾顆子彈、幾個地形,做完之後把「這一招新生的」
+       交給 ArcVfxSkill[fx] 加上專屬的樣子(只是畫面,不碰判定) */
+    const V = typeof ArcVfx !== 'undefined' && ArcVfx.P;
+    const mark = V ? { b: this.bullets.length, z: this.zones.length, f: this.fx.length, d: this.decoys.length,
+                       from: { x: this.p.x, z: this.p.z } } : null;
     if (f) f(this, ctx);
+    const sk = V && typeof ArcVfxSkill !== 'undefined' && ArcVfxSkill[fx];
+    if (sk) {
+      try {
+        sk(this, ctx, { bullets: this.bullets.slice(mark.b), zones: this.zones.slice(mark.z),
+                        fx: this.fx.slice(mark.f), decoys: this.decoys.slice(mark.d), from: mark.from });
+      } catch (err) { console.warn('vfx', fx, err); }
+    }
   },
 
   /* 立刻多補一張(Eihwaz)或補滿 */
@@ -1069,6 +1083,7 @@ const ArcGame = {
     this.updateZones(dt);
     this.updatePickups(dt);
     this.updateFx(dt);
+    if (typeof ArcVfx !== 'undefined') ArcVfx.update(dt);
     this.updateDecoys(dt);
     this.updateOrbit(dt);
     this.emit('tick', dt);
@@ -1577,6 +1592,7 @@ const ArcGame = {
       this.p.energy = Math.min(this.stat('Energy_Max'), this.p.energy + ARC_ENERGY.hit);
     }
     this._lastHitSrc = info.src;
+    if (typeof ArcVfx !== 'undefined' && ArcVfx.P) ArcVfx.hit(e, info);
     if (info.src === 'card') {
       for (const zz of this.zones) if (!zz.relic && Math.hypot(e.x - zz.x, e.z - zz.z) < zz.r + e.r) zz.dmgSum += v;
     }
@@ -1593,7 +1609,7 @@ const ArcGame = {
     this.removeMesh(e);
     this.removeMesh(e.tele); this.removeMesh(e.lineMark); this.removeMesh(e.fuseMark);
     if (e.blinkTo) this.removeMesh(e.blinkTo.mark);
-    this.puff(e.x, e.z, e.def.color, e.r * 2.4);
+    if (typeof ArcVfx !== 'undefined' && ArcVfx.P) ArcVfx.death(e); else this.puff(e.x, e.z, e.def.color, e.r * 2.4);
     /* 冥王星死光:2 秒內死掉會屍爆 */
     if (e._pluto && this.time - e._pluto < 2) {
       e._pluto = 0;
@@ -1761,6 +1777,7 @@ const ArcGame = {
     g.position.set(b.x, 0.8, b.z);
     this.scene.add(g);
     b.mesh = g;
+    if (typeof ArcVfx !== 'undefined' && ArcVfx.P) ArcVfx.bullet(b);
     this.bullets.push(b);
     if (b.src === 'card') this.emitCard('onShoot', b);
     return b;
@@ -1825,11 +1842,13 @@ const ArcGame = {
       }
       if (dead) {
         if (b.onEnd) b.onEnd(b);
+        if (typeof ArcVfx !== 'undefined') ArcVfx.bulletEnd(b);
         this.removeMesh(b);
         this.bullets.splice(i, 1);
       } else {
         b.mesh.position.set(b.x, 0.8, b.z);
         b.mesh.rotation.y += dt * 4;
+        if (typeof ArcVfx !== 'undefined') ArcVfx.trail(b, dt);
       }
     }
     const p = this.p;
@@ -1908,7 +1927,8 @@ const ArcGame = {
     z.t0 = this.time;
     z.r0 = z.r;
     z.dmgSum = 0;
-    const m = new THREE.Mesh(S.plane, new THREE.MeshBasicMaterial({ map: S.ringTex, color: z.color, transparent: true,
+    const m = new THREE.Mesh(S.plane, (typeof ArcVfx !== 'undefined' && ArcVfx.P) ? ArcVfx.zoneLook(z)
+      : new THREE.MeshBasicMaterial({ map: S.ringTex, color: z.color, transparent: true,
       opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
     m.rotation.x = -Math.PI / 2;
     m.scale.setScalar(z.r * 2);
@@ -1937,6 +1957,7 @@ const ArcGame = {
       if (z.spin) z.mesh.rotation.z += dt * z.spin;
       z.mesh.material.opacity = 0.85 * Math.min(1, z.life / 0.4) * (0.85 + Math.sin(this.time * 6) * 0.15);
       if (z.anim) z.anim(z, dt);
+      if (typeof ArcVfx !== 'undefined' && ArcVfx.P) ArcVfx.zoneTick(z, dt);
       if (z.life <= 0) {
         if (z.end) z.end(z);
         if (!z.relic) this.emit('onZoneEnd', z);
@@ -2132,6 +2153,7 @@ const ArcGame = {
 
   /* 爆開的一團光 */
   puff(x, z, color, size) {
+    if (typeof ArcVfx !== 'undefined' && ArcVfx.P) return ArcVfx.puff(x, z, color, size);
     const s = new THREE.Sprite(this.glowMat(color, 1));
     s.position.set(x, 0.7, z);
     this.addFx(s, 0.4, (f, k) => { s.scale.setScalar(size * (0.4 + k)); s.material.opacity = 1 - k; });
@@ -2139,6 +2161,7 @@ const ArcGame = {
 
   /* 地上擴散的一圈 */
   shock(x, z, r, color) {
+    if (typeof ArcVfx !== 'undefined' && ArcVfx.P) return ArcVfx.shock(x, z, r, color);
     const S = this.shared();
     const m = new THREE.Mesh(S.plane, new THREE.MeshBasicMaterial({ map: S.ringTex, color, transparent: true,
       depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -2190,6 +2213,7 @@ const ArcGame = {
 
   /* 閃電:兩點之間一條折線 */
   bolt(x1, z1, x2, z2, color) {
+    if (typeof ArcVfx !== 'undefined' && ArcVfx.P) return ArcVfx.zap(x1, 0.9, z1, x2, 0.8, z2, color);
     const pts = [];
     const n = 7;
     for (let i = 0; i <= n; i++) {
@@ -2216,6 +2240,7 @@ const ArcGame = {
       g.add(c);
     }
     g.position.set(x, 0, z);
+    if (typeof ArcVfx !== 'undefined' && ArcVfx.P) ArcVfx.spike(x, z, color);
     this.addFx(g, 0.6, (f, k) => {
       const up = k < 0.2 ? k / 0.2 : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
       g.children.forEach(c => { c.position.y = c.scale.y * 0.5 * up - 0.1; });
@@ -2224,6 +2249,7 @@ const ArcGame = {
 
   /* 斬擊:一道弧光 */
   arcFx(x, z, ang, r, color, wide) {
+    if (typeof ArcVfx !== 'undefined' && ArcVfx.P) return ArcVfx.slash({ x, z, ang, r, wide: wide || 1.2, color });
     const m = new THREE.Mesh(new THREE.RingGeometry(r * 0.55, r, 32, 1, -(wide || 1.2) / 2, wide || 1.2),
       new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     m.rotation.x = -Math.PI / 2;
