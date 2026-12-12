@@ -18,7 +18,10 @@
 
 const ARC_VFX_CELL = {
   glow: 0, flare: 1, spark: 2, smoke: 3, shard: 4, flame: 5, ring: 6, coin: 7,
-  leaf: 8, heart: 9, snow: 10, dot: 11, wisp: 12, petal: 13, star: 14, twinkle: 15
+  leaf: 8, heart: 9, snow: 10, dot: 11, wisp: 12, petal: 13, star: 14, twinkle: 15,
+  /* 流派專屬的形狀 */
+  card: 16, ink: 17, splash: 18, yang: 19, yin: 20, talisman: 21, cloud: 22, bubble: 23,
+  gear: 24, drop: 25, moon: 26, rose: 27, planet: 28, swirl: 29, feather: 30, hex: 31
 };
 
 /* 每種元素的長相:主色、最亮的芯、拖尾用哪種粒子 */
@@ -31,11 +34,14 @@ const ARC_VFX_ELEM = {
   wind:    { c: 0x9ff0c0, hot: 0xf0fff6, trail: 'wisp',  bit: 'leaf', light: 0xa0f0c0 },
   gold:    { c: 0xffc23a, hot: 0xfff6c8, trail: 'twinkle', bit: 'coin', light: 0xffc850 },
   phys:    { c: 0xffdcae, hot: 0xffffff, trail: 'spark', bit: 'spark', smoke: 0x5a4a3a, light: 0xffe0b0 },
+  water:   { c: 0x4aa8ff, hot: 0xe0f4ff, trail: 'drop',  bit: 'drop', light: 0x60b0ff },
+  poison:  { c: 0x8ad040, hot: 0xeaffc0, trail: 'bubble', bit: 'bubble', smoke: 0x22380e, light: 0x9ae050 },
   none:    { c: 0xc8b8ff, hot: 0xffffff, trail: 'twinkle', bit: 'star', light: 0xd0c0ff },
   true:    { c: 0xffffff, hot: 0xffffff, trail: 'twinkle', bit: 'star', light: 0xffffff }
 };
 
 const ArcVfx = {
+  THEMES: {},         // 流派風格:{ cast(G, ctx, color), hit(x, y, z, info), trail(b), zone(z) }(各派的檔案自己登記)
   MAX: 3000,
   SIZE: 1.9,          // 粒子整體放大(鏡頭在高處,太小看不到)
   q: 1,               // 品質:1 正常,0.5 省電
@@ -45,10 +51,10 @@ const ArcVfx = {
 
   atlas() {
     if (this._atlas) return this._atlas;
-    const S = 256, c = this.canvas(S * 4), g = c.getContext('2d');
+    const S = 256, c = this.canvas(S * 8, S * 4), g = c.getContext('2d');
     const cell = (i, fn) => {
       g.save();
-      g.translate((i % 4) * S + S / 2, Math.floor(i / 4) * S + S / 2);
+      g.translate((i % 8) * S + S / 2, Math.floor(i / 8) * S + S / 2);
       g.beginPath(); g.rect(-S / 2, -S / 2, S, S); g.clip();
       fn(g, S / 2);
       g.restore();
@@ -181,11 +187,121 @@ const ArcVfx = {
         g.fillStyle = gr; g.fillRect(-R, -R * 0.03, R * 2, R * 0.06); g.restore();
       });
     });
+    this.drawSchoolCells(cell, radial, rnd);
     const t = new THREE.CanvasTexture(c);
     t.flipY = false;
     t.generateMipmaps = true;
     this._atlas = t;
     return t;
+  },
+
+  /* 流派專屬的粒子形狀(圖集第 16~31 格) */
+  drawSchoolCells(cell, radial, rnd) {
+    const C = ARC_VFX_CELL, W = 'rgba(255,255,255,1)';
+    const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    cell(C.card, (g, R) => {
+      rr(g, -R * 0.55, -R * 0.85, R * 1.1, R * 1.7, R * 0.1);
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fill(); g.strokeStyle = W; g.lineWidth = R * 0.07; g.stroke();
+      rr(g, -R * 0.42, -R * 0.72, R * 0.84, R * 1.44, R * 0.06); g.lineWidth = R * 0.03; g.stroke();
+      g.fillStyle = W; g.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? R * 0.1 : R * 0.3; g.lineTo(Math.sin(a) * r, -Math.cos(a) * r); }
+      g.closePath(); g.fill();
+    });
+    cell(C.ink, (g, R) => {
+      for (let i = 0; i < 18; i++) {
+        const a = rnd() * 6.283, d = rnd() * R * 0.35, r = R * (0.25 + rnd() * 0.3);
+        g.save(); g.translate(Math.cos(a) * d, Math.sin(a) * d); radial(g, r, [[0, 0.5], [0.7, 0.35], [1, 0]]); g.restore();
+      }
+    });
+    cell(C.splash, (g, R) => {
+      g.fillStyle = W;
+      g.beginPath(); g.arc(0, 0, R * 0.3, 0, 6.283); g.fill();
+      for (let i = 0; i < 14; i++) {
+        const a = rnd() * 6.283, d = R * (0.35 + rnd() * 0.55), r = R * (0.03 + rnd() * 0.09);
+        g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, r, 0, 6.283); g.fill();
+        g.lineWidth = r * 1.2; g.strokeStyle = W; g.beginPath(); g.moveTo(Math.cos(a) * R * 0.25, Math.sin(a) * R * 0.25); g.lineTo(Math.cos(a) * d, Math.sin(a) * d); g.stroke();
+      }
+    });
+    cell(C.yang, (g, R) => { g.fillStyle = W; rr(g, -R * 0.9, -R * 0.13, R * 1.8, R * 0.26, R * 0.06); g.fill(); });
+    cell(C.yin, (g, R) => { g.fillStyle = W; rr(g, -R * 0.9, -R * 0.13, R * 0.75, R * 0.26, R * 0.06); g.fill(); rr(g, R * 0.15, -R * 0.13, R * 0.75, R * 0.26, R * 0.06); g.fill(); });
+    cell(C.talisman, (g, R) => {
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(-R * 0.3, -R * 0.9, R * 0.6, R * 1.8);
+      g.strokeStyle = 'rgba(120,120,120,1)'; g.lineWidth = R * 0.05;
+      g.strokeRect(-R * 0.24, -R * 0.82, R * 0.48, R * 1.64);
+      g.lineWidth = R * 0.06; g.beginPath();
+      g.moveTo(0, -R * 0.7); g.lineTo(0, R * 0.6);
+      g.moveTo(-R * 0.15, -R * 0.45); g.lineTo(R * 0.15, -R * 0.45);
+      g.moveTo(-R * 0.15, -R * 0.1); g.quadraticCurveTo(0, R * 0.05, R * 0.15, -R * 0.1);
+      g.moveTo(-R * 0.15, R * 0.25); g.lineTo(R * 0.15, R * 0.35);
+      g.stroke();
+    });
+    cell(C.cloud, (g, R) => {
+      g.strokeStyle = W; g.lineWidth = R * 0.09; g.lineCap = 'round';
+      [[-R * 0.35, 0, R * 0.28], [R * 0.2, -R * 0.12, R * 0.36], [R * 0.55, R * 0.12, R * 0.2]].forEach(([x, y, r]) => {
+        g.beginPath(); g.arc(x, y, r, Math.PI * 0.9, Math.PI * 2.1); g.stroke();
+        g.beginPath(); g.arc(x + r * 0.35, y, r * 0.45, Math.PI, Math.PI * 2.2); g.stroke();
+      });
+      g.beginPath(); g.moveTo(-R * 0.8, R * 0.25); g.lineTo(R * 0.8, R * 0.25); g.stroke();
+    });
+    cell(C.bubble, (g, R) => {
+      const gr = g.createRadialGradient(0, 0, R * 0.4, 0, 0, R * 0.7);
+      gr.addColorStop(0, 'rgba(255,255,255,.05)'); gr.addColorStop(0.85, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * 0.7, 0, 6.283); g.fill();
+      g.fillStyle = W; g.beginPath(); g.ellipse(-R * 0.25, -R * 0.28, R * 0.14, R * 0.08, -0.7, 0, 6.283); g.fill();
+    });
+    cell(C.gear, (g, R) => {
+      g.fillStyle = W; g.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const a = i / 24 * 6.283, r = (i % 2 ? R * 0.62 : R * 0.8);
+        g.lineTo(Math.cos(a - 0.08) * r, Math.sin(a - 0.08) * r); g.lineTo(Math.cos(a + 0.08) * r, Math.sin(a + 0.08) * r);
+      }
+      g.closePath(); g.fill();
+      g.globalCompositeOperation = 'destination-out';
+      g.beginPath(); g.arc(0, 0, R * 0.32, 0, 6.283); g.fill();
+      g.globalCompositeOperation = 'source-over';
+    });
+    cell(C.drop, (g, R) => {
+      const gr = g.createRadialGradient(-R * 0.1, R * 0.15, 0, 0, R * 0.2, R * 0.6);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,.5)');
+      g.fillStyle = gr;
+      g.beginPath(); g.moveTo(0, -R * 0.85); g.bezierCurveTo(R * 0.25, -R * 0.35, R * 0.55, R * 0.05, R * 0.5, R * 0.35);
+      g.arc(0, R * 0.35, R * 0.5, 0, Math.PI); g.bezierCurveTo(-R * 0.55, R * 0.05, -R * 0.25, -R * 0.35, 0, -R * 0.85); g.fill();
+    });
+    cell(C.moon, (g, R) => {
+      radial(g, R, [[0, 0.3], [0.7, 0.1], [1, 0]]);
+      g.fillStyle = W; g.beginPath(); g.arc(0, 0, R * 0.6, 0, 6.283); g.fill();
+      g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(R * 0.28, -R * 0.12, R * 0.52, 0, 6.283); g.fill();
+      g.globalCompositeOperation = 'source-over';
+    });
+    cell(C.rose, (g, R) => {
+      g.fillStyle = W;
+      for (let i = 0; i < 5; i++) { g.save(); g.rotate(i * 6.283 / 5); g.beginPath(); g.ellipse(0, -R * 0.38, R * 0.24, R * 0.4, 0, 0, 6.283); g.fill(); g.restore(); }
+      g.fillStyle = 'rgba(170,170,170,1)'; g.beginPath(); g.arc(0, 0, R * 0.18, 0, 6.283); g.fill();
+    });
+    cell(C.planet, (g, R) => {
+      const gr = g.createRadialGradient(-R * 0.15, -R * 0.15, 0, 0, 0, R * 0.45);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(190,190,190,1)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * 0.42, 0, 6.283); g.fill();
+      g.strokeStyle = W; g.lineWidth = R * 0.06; g.beginPath(); g.ellipse(0, 0, R * 0.85, R * 0.22, -0.4, 0, 6.283); g.stroke();
+    });
+    cell(C.swirl, (g, R) => {
+      g.strokeStyle = W; g.lineCap = 'round';
+      for (let k = 0; k < 3; k++) {
+        g.save(); g.rotate(k * 6.283 / 3); g.beginPath();
+        for (let i = 0; i <= 40; i++) { const t = i / 40, a = t * 4, r = R * 0.85 * t; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        g.lineWidth = R * 0.08; g.stroke(); g.restore();
+      }
+    });
+    cell(C.feather, (g, R) => {
+      g.rotate(0.6); g.fillStyle = 'rgba(255,255,255,.9)';
+      g.beginPath(); g.moveTo(0, -R * 0.9); g.quadraticCurveTo(R * 0.35, -R * 0.2, R * 0.05, R * 0.7); g.quadraticCurveTo(-R * 0.3, -R * 0.1, 0, -R * 0.9); g.fill();
+      g.strokeStyle = 'rgba(150,150,150,1)'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -R * 0.85); g.lineTo(R * 0.04, R * 0.9); g.stroke();
+    });
+    cell(C.hex, (g, R) => {
+      g.strokeStyle = W; g.lineWidth = R * 0.1; g.beginPath();
+      for (let i = 0; i <= 6; i++) { const a = i / 6 * 6.283; g.lineTo(Math.cos(a) * R * 0.7, Math.sin(a) * R * 0.7); }
+      g.stroke(); radial(g, R * 0.5, [[0, 0.5], [1, 0]]);
+    });
   },
 
   /* 單張的小圖(給 Sprite 與地面用) */
@@ -213,6 +329,36 @@ const ArcVfx = {
         gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
         g.fillStyle = gr; g.beginPath(); g.moveTo(0, -W); g.lineTo(L, 0); g.lineTo(0, W); g.fill(); g.restore();
       }
+    }
+    if (name === 'ink') {
+      const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(5);
+      for (let i = 0; i < 40; i++) {
+        const a = rnd() * 6.283, d = rnd() * R * 0.5, r = R * (0.15 + rnd() * 0.3);
+        const gr = g.createRadialGradient(Math.cos(a) * d, Math.sin(a) * d, 0, Math.cos(a) * d, Math.sin(a) * d, r);
+        gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(0.8, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.fillRect(-R, -R, S, S);
+      }
+      for (let i = 0; i < 20; i++) {
+        const a = rnd() * 6.283, d = R * (0.6 + rnd() * 0.35);
+        g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, 2 + rnd() * 6, 0, 6.283); g.fill();
+      }
+    }
+    if (name === 'gear') {
+      g.strokeStyle = 'rgba(255,255,255,1)'; g.fillStyle = 'rgba(255,255,255,1)';
+      const gearAt = (x, y, r, n, w) => {
+        g.save(); g.translate(x, y); g.lineWidth = w; g.beginPath();
+        for (let i = 0; i < n; i++) {
+          const a = i / n * 6.283, d = 6.283 / n / 4;
+          g.lineTo(Math.cos(a - d) * r, Math.sin(a - d) * r); g.lineTo(Math.cos(a - d * 0.6) * r * 1.15, Math.sin(a - d * 0.6) * r * 1.15);
+          g.lineTo(Math.cos(a + d * 0.6) * r * 1.15, Math.sin(a + d * 0.6) * r * 1.15); g.lineTo(Math.cos(a + d) * r, Math.sin(a + d) * r);
+        }
+        g.closePath(); g.stroke();
+        g.beginPath(); g.arc(0, 0, r * 0.35, 0, 6.283); g.stroke();
+        for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; g.beginPath(); g.moveTo(Math.cos(a) * r * 0.35, Math.sin(a) * r * 0.35); g.lineTo(Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85); g.stroke(); }
+        g.restore();
+      };
+      gearAt(0, 0, R * 0.72, 18, 7);
+      g.beginPath(); g.arc(0, 0, R * 0.97, 0, 6.283); g.lineWidth = 4; g.stroke();
     }
     if (name === 'crack') {
       /* 地面裂痕:從中心往外的折線 */
@@ -402,8 +548,8 @@ const ArcVfx = {
             float c = cos(vRot), s = sin(vRot);
             vec2 q = vec2(c * p.x + s * p.y, -s * p.x + c * p.y) + 0.5;
             if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) discard;
-            float cx = mod(vCell, 4.0), cy = floor(vCell / 4.0 + 0.01);
-            vec2 uv = (vec2(cx, cy) + vec2(clamp(q.x, 0.01, 0.99), clamp(1.0 - q.y, 0.01, 0.99))) / 4.0;
+            float cx = mod(vCell, 8.0), cy = floor(vCell / 8.0 + 0.01);
+            vec2 uv = (vec2(cx, cy) + vec2(clamp(q.x, 0.01, 0.99), clamp(1.0 - q.y, 0.01, 0.99))) / vec2(8.0, 4.0);
             vec4 t = texture2D(uMap, uv);
             gl_FragColor = vec4(vCol.rgb * t.rgb, t.a * vCol.a);
           }`,
@@ -849,7 +995,7 @@ const ArcVfx = {
     const pts = [new T.Vector3(x1, y1, z1), new T.Vector3(x2, y2, z2)];
     const L = pts[0].distanceTo(pts[1]);
     let list = pts;
-    for (let it = 0; it < 5; it++) {
+    for (let it = 0; it < (o.straight ? 0 : 5); it++) {
       const nl = [];
       const amp = L * 0.16 / Math.pow(1.8, it);
       for (let i = 0; i < list.length - 1; i++) {
@@ -862,7 +1008,7 @@ const ArcVfx = {
       list = nl;
     }
     const strands = [{ p: list, w: o.w || 0.32 }];
-    const nb = o.branches == null ? 2 : o.branches;
+    const nb = o.straight ? 0 : (o.branches == null ? 2 : o.branches);
     for (let b = 0; b < nb; b++) {
       const s = 4 + Math.floor(Math.random() * (list.length - 8));
       const from = list[s], dir = list[s + 1].clone().sub(from).normalize();
@@ -911,7 +1057,8 @@ const ArcVfx = {
     const m = new T.Mesh(geo, mat);
     m.renderOrder = 24;
     const life = o.life || 0.25;
-    this.add(m, life, k => { mat.uniforms.uF.value = (1 - k) * (0.6 + 0.4 * Math.random()); });
+    this.add(m, life, k => { mat.uniforms.uF.value = (1 - k) * (o.straight ? 1 : 0.6 + 0.4 * Math.random()); });
+    if (o.quiet) return m;
     this.emit({ x: x2, y: y2, z: z2, cell: 'flare', color: 0xffffff, size: 1.8, size1: 0.6, life: 0.2 });
     this.burst(x2, y2, z2, { n: 6, cell: 'spark', stretch: true, color: 0xffffff, color1: color, speed: 6, size: 0.45, life: 0.25, drag: 3 });
     if (!o.noLight) this.light(x2, z2, color, 2.4, 0.22, y2);
@@ -932,6 +1079,28 @@ const ArcVfx = {
       if (o.track) { const p = o.track(); if (p) { s.position.x = p.x; s.position.z = p.z; } }
       mat.opacity = k < 0.7 ? 1 : (1 - k) / 0.3;
     });
+  },
+
+  /* 自己畫的貼圖(牌面、符紙…),同一個 key 只畫一次 */
+  paint(key, w, h, fn) {
+    this._paint = this._paint || {};
+    if (this._paint[key]) return this._paint[key];
+    const c = this.canvas(w, h), g = c.getContext('2d');
+    fn(g, w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    this._paint[key] = t;
+    return t;
+  },
+  /* 一張會動的圖(Sprite):o.update(k, dt, s, it) 決定它怎麼動 */
+  sprite(tex, x, y, z, o) {
+    const mat = new THREE.SpriteMaterial({ map: tex, color: o.color == null ? 0xffffff : o.color, transparent: true, depthWrite: false,
+      blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending });
+    const s = new THREE.Sprite(mat);
+    s.position.set(x, y, z);
+    s.scale.set(o.w || 1, o.h || 1, 1);
+    s.renderOrder = 27;
+    return this.add(s, o.life || 1, (k, dt, it) => o.update && o.update(k, dt, s, it), { mat });
   },
 
   /* 大的光(Sprite,不受點大小限制) */
@@ -1002,6 +1171,8 @@ const ArcVfx = {
     const glyph = def.glyph || (combo && deck ? (ctx.cards || []).map(id => (deck.cards.find(c => c.id === id) || {}).glyph || '').join('') : '');
     if (glyph && glyph.length <= 6) this.glyph(G.p.x, 2.0, G.p.z, glyph.replace('\uFE0E', ''), color, { size: ult ? 1.8 : 1.1, life: ult ? 1.1 : 0.7, rise: 0.9 });
     this.burst(G.p.x, 0.2, G.p.z, { n: ult ? 30 : 10, cell: 'twinkle', color: 0xffffff, color1: color, speed: ult ? 5 : 2.5, up: 2, size: 0.3, life: 0.6, drag: 2 });
+    const th = this.THEMES[sch];
+    if (th && th.cast) { try { th.cast(G, ctx, color); } catch (e) { console.warn(e); } }
     if (ult) {
       this.pillar(G.p.x, G.p.z, { r: 1.2, h: 9, color, life: 1.2 });
       this.decal(G.p.x, G.p.z, { tex: 'ring', r: 6, r0: 0.5, color, life: 0.7 });
@@ -1040,6 +1211,8 @@ const ArcVfx = {
     if (++this._frameHits > 10) return;
     const elem = info.elem || 'phys';
     this.elemBurst(e.x, 0.7, e.z, elem, info.crit ? 1.5 : 0.8);
+    const th = this.G && this.THEMES[this.G.opt.school];
+    if (th && th.hit && info.src !== 'relic') th.hit(e.x, 0.8, e.z, info);
     if (info.crit) {
       this.flash(e.x, 0.9, e.z, 0xffffff, 2.6, 0.18, 'flare');
       this.light(e.x, e.z, (ARC_VFX_ELEM[elem] || ARC_VFX_ELEM.none).light, 2, 0.2);
@@ -1068,6 +1241,7 @@ const ArcVfx = {
   trail(b, dt) {
     if (!b._flare) return;
     if (b.vfxTrail) b.vfxTrail(b, dt);
+    else if (b.src === 'card') { const th = this.THEMES[this.G.opt.school]; if (th && th.trail && Math.random() < 0.35) th.trail(b); }
     b._flare.material.rotation += dt * 5;
     b._em -= dt;
     if (b._em > 0) return;
@@ -1096,6 +1270,8 @@ const ArcVfx = {
   },
   zoneTick(z, dt) {
     if (z.vfxTick) z.vfxTick(z, dt);
+    const th = this.THEMES[this.G.opt.school];
+    if (th && th.zone && !z.relic && Math.random() < dt * 5) th.zone(z);
     const m = z.mesh && z.mesh.material;
     if (m && m.uniforms) {
       m.uniforms.uT.value += dt;
