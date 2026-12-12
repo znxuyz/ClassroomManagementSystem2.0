@@ -1511,6 +1511,20 @@ const RoomThemes = {
     this.drawBadges(c, P.badgeItems || [], id);
   },
 
+  /* 徽章圖:讀好了才回傳;還在讀就先用 emoji,讀好之後整面牆重畫一次 */
+  _badgeImgs: {},
+  badgeImg(b) {
+    const src = (typeof Badges !== 'undefined') ? Badges.art(b) : '';
+    if (!src) return null;
+    let im = this._badgeImgs[src];
+    if (!im) {
+      im = this._badgeImgs[src] = new Image();
+      im.onload = () => { if (typeof PetRoom !== 'undefined' && PetRoom.setBadgeWall) PetRoom.setBadgeWall(PetRoom.badgeItems); };
+      im.src = src;
+    }
+    return im.complete && im.naturalWidth ? im : null;
+  },
+
   /* 畫徽章牆的畫布。items: [{ icon, name, tier }],最多 6 個(3 × 2) */
   drawBadges(c, items, id) {
     const g = c.getContext('2d'), W = c.width, H = c.height;
@@ -1545,9 +1559,17 @@ const RoomThemes = {
       g.fillStyle = tierCol[b.tier] || tierCol[1]; g.fill();
       g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2);
       g.fillStyle = '#fffaf0'; g.fill();
-      g.fillStyle = '#000';
-      g.font = '54px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-      g.fillText(b.icon || '⭐', cx, cy + 3);
+      const img = this.badgeImg(b);
+      if (img) {
+        g.save();
+        g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
+        g.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+        g.restore();
+      } else {
+        g.fillStyle = '#000';
+        g.font = '54px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+        g.fillText(b.icon || '⭐', cx, cy + 3);
+      }
       g.fillStyle = ink;
       g.font = 'bold 22px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
       let name = b.name || '';

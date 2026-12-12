@@ -29,6 +29,10 @@
 
 const BADGE_TIER = { 1: '入門', 2: '進階', 3: '傳說' };
 
+/* 已經放進 assets/badges/ 的徽章圖(badge-<id>.png)。prompt 在 docs/學園徽章生成prompt.md。
+   沒列在這裡的照樣用 emoji —— 圖可以分批交,收到一張就把 id 加進來。 */
+const BADGE_ART = [];
+
 const BADGE_GROUPS = [
   { id: 'pet',    name: '守護獸成長' },
   { id: 'class',  name: '課堂表現' },
@@ -97,6 +101,23 @@ const Badges = {
       return a ? { id, tier: a.tier || 1, icon: a.icon, name: a.name, text: a.text, arcade: true } : null;
     }
     return SCHOOL_BADGES.find(b => b.id === id) || null;
+  },
+
+  /* 徽章圖的路徑;還沒有圖就是空字串(用 emoji) */
+  art(b) {
+    if (!b) return '';
+    if (b.arcade) {
+      const raw = b.id.slice(2);
+      return (typeof ARC_ACH_ART !== 'undefined' && ARC_ACH_ART.includes(raw)) ? `assets/arcade/ach-${raw}.png` : '';
+    }
+    return BADGE_ART.includes(b.id) ? `assets/badges/badge-${b.id}.png` : '';
+  },
+
+  /* 圓形徽章裡面那一塊:有圖放圖,沒圖放 emoji */
+  faceHtml(b, secret) {
+    if (secret) return '<span>?</span>';
+    const src = this.art(b);
+    return src ? `<img src="${src}" alt="" loading="lazy">` : `<span>${b.icon}</span>`;
   },
 
   /* 本地日期 YYYY-MM-DD(跟點名用的日期同一種寫法) */
@@ -376,7 +397,7 @@ function renderTeacherBadges(fromLoad) {
         <td class="rank-score">${school.length}<span class="rank-avg">/ ${SCHOOL_BADGES.length}</span></td>
         ${arcadeOn ? `<td class="rank-score">${arc.length}</td>` : ''}
         <td class="tb-icons">${school.map(d =>
-          `<span class="tb-icon tier-${d.tier}" title="${escapeHtml(d.name)}">${d.icon}</span>`).join('') || '<span class="tb-none">還沒有</span>'}</td>
+          `<span class="tb-icon tier-${d.tier}" title="${escapeHtml(d.name)}">${Badges.faceHtml(d)}</span>`).join('') || '<span class="tb-none">還沒有</span>'}</td>
         <td class="tb-last">${last ? `${last.icon} ${escapeHtml(last.name)}<small>${
           new Date(g[last.id]).toLocaleDateString('zh-TW')}</small>` : ''}</td>
       </tr>`;
@@ -396,7 +417,7 @@ function renderTeacherBadges(fromLoad) {
       return `
         <details class="ach-card tb-card ${have.length ? 'is-got' : ''}">
           <summary>
-            <div class="ach-badge tier-${d.tier || 1}" aria-hidden="true"><span>${d.icon}</span></div>
+            <div class="ach-badge tier-${d.tier || 1}" aria-hidden="true">${Badges.faceHtml(d)}</div>
             <div class="ach-body">
               <b>${escapeHtml(d.name)}${d.hidden ? '(隱藏徽章)' : ''}</b>
               <span class="ach-how">${escapeHtml(d.text)}</span>
