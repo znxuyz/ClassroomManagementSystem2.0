@@ -92,13 +92,16 @@ Object.assign(StudentApp, {
       ArcLobby.load().then(() => { if (this.tab === 'arcade') this.render(); });
       return this.pageEmpty('🎮', '正在打開遊戲大廳', '讀取你的冒險紀錄……');
     }
-    return '';      // 讀好了就是全螢幕的主畫面(renderArcadePage),不會走到這裡
+    return ArcHub.html();     // 遊戲大廳:選一個遊戲(進了秘儀地城就是全螢幕的 renderArcadePage)
   },
 
-  /* 遊戲大廳的主畫面和守護獸房間一樣是全螢幕:整頁是 3D 地城。
-     左邊那條選單平常收起來,只留左上角一顆小鈕(ArcLobby.toggleRail) */
+  /* 進了某一個遊戲(arcadeGame)才是全螢幕。秘儀地城的主畫面和守護獸房間一樣:
+     整頁是 3D 地城,左邊那條選單平常收起來,只留左上角一顆小鈕(ArcLobby.toggleRail)。
+     在選單上點「遊戲大廳」會回到選遊戲的畫面(setTab 把 arcadeGame 清掉)。 */
+  arcadeGame: null,
   arcadeFullPage() {
-    return this.tab === 'arcade' && !!this.student && this.arcadeOwned() && ArcLobby.ready();
+    return this.tab === 'arcade' && this.arcadeGame === 'dungeon'
+      && !!this.student && this.arcadeOwned() && ArcLobby.ready();
   },
 
   renderArcadePage(pending) {
@@ -130,8 +133,8 @@ Object.assign(StudentApp, {
         <div class="arc-lobby-art" aria-hidden="true"><span>ᚠ</span><span>ᛉ</span><span>ᛋ</span></div>
         <div class="arc-lobby-copy">
           <h2>遊戲大廳</h2>
-          <p>你的守護獸可以變身成守護神獸,闖進地底的秘儀地城。
-             用一次積分開啟,之後隨時都能玩。</p>
+          <p>老師準備的原創遊戲都在這裡 —— 例如讓守護獸變身成守護神獸、闖進地底的「秘儀地城」。
+             用一次積分開啟,之後隨時都能玩,以後加進來的遊戲也一起開。</p>
           <p class="arc-lobby-note">遊戲的結果不會影響積分與守護獸。</p>
           <button class="btn btn-accent" ${short > 0 ? 'disabled' : ''}
                   onclick="StudentApp.buy('${ARCADE_PASS_ID}','point')">
@@ -143,7 +146,73 @@ Object.assign(StudentApp, {
   }
 });
 
-/* 大廳(已開啟)與進出遊戲 */
+/* ---------- 遊戲大廳:選一個遊戲 ----------
+   遊戲大廳是一個「放很多遊戲的地方」,秘儀地城只是其中一個。
+   新遊戲加在 ARC_GAMES:id、名字、一句話、封面(cover 回傳 HTML)、
+   進度(progress)、怎麼進去(open)。ready:false 的會顯示成「準備中」。 */
+const ARC_GAMES = [
+  {
+    id: 'dungeon', name: '守護神獸 · 秘儀地城', ready: true,
+    tags: ['動作', '牌組', '爬塔'],
+    blurb: '守護獸變身成守護神獸,用符文、塔羅、卦象等六種流派的牌組,一層一層往地底的塔打下去。',
+    cover() {
+      const info = ArcLobby.petInfo();
+      return `<div class="arc-cover is-dungeon">
+        <span class="arc-cover-ring" aria-hidden="true">${'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃ'.split('').map((g, i) =>
+          `<i style="transform: rotate(${i * 30}deg) translateY(-92px)">${g}</i>`).join('')}</span>
+        ${info.guardSrc ? `<img src="${escapeHtml(info.guardSrc)}" alt="">` : ''}
+      </div>`;
+    },
+    progress() {
+      const m = ArcMeta.data;
+      if (!m) return '';
+      if (!(m.schools || []).length) return '還沒開始冒險';
+      return `目前在第 ${m.tower.floor} 層 · 已通關 ${m.cleared || 0} 層`;
+    },
+    open() { StudentApp.arcadeGame = 'dungeon'; StudentApp.render(); }
+  }
+];
+
+const ArcHub = {
+  html() {
+    const games = ARC_GAMES.filter(g => g.ready);
+    return `
+      <section class="arc-hub">
+        <header class="arc-hub-head">
+          <h2>遊戲大廳</h2>
+          <p>選一個遊戲開始玩。遊戲的結果不會影響積分與守護獸。</p>
+        </header>
+        <div class="arc-hub-grid">
+          ${games.map(g => `
+            <article class="arc-game">
+              <button class="arc-game-cover" onclick="ArcHub.open('${g.id}')" aria-label="進入${escapeHtml(g.name)}">
+                ${g.cover()}
+                <span class="arc-game-title">${escapeHtml(g.name)}</span>
+              </button>
+              <div class="arc-game-body">
+                <div class="arc-game-tags">${g.tags.map(t => `<span>${escapeHtml(t)}</span>`).join('')}</div>
+                <p>${escapeHtml(g.blurb)}</p>
+                <div class="arc-game-foot">
+                  <span class="arc-game-prog">${escapeHtml(g.progress())}</span>
+                  <button class="btn btn-accent" onclick="ArcHub.open('${g.id}')">進入遊戲</button>
+                </div>
+              </div>
+            </article>`).join('')}
+          <article class="arc-game is-soon" aria-label="更多遊戲準備中">
+            <div class="arc-game-soon"><span aria-hidden="true">＋</span>
+              <strong>更多遊戲準備中</strong><small>老師之後會在這裡放新的遊戲</small></div>
+          </article>
+        </div>
+      </section>`;
+  },
+
+  open(id) {
+    const g = ARC_GAMES.find(x => x.id === id && x.ready);
+    if (g) g.open();
+  }
+};
+
+/* 秘儀地城的主畫面與進出遊戲 */
 const ArcLobby = {
   _loaded: null,
 
@@ -317,7 +386,13 @@ const ArcLobby = {
     const el = document.getElementById('arcHomeStage');
     if (!el || typeof ArcLobbyScene === 'undefined') return;
     ArcLobbyScene.mount(el, { floor: ArcMeta.data.tower.floor, school: this.curSchool() || 'rune',
-                              guardSrc: this.petInfo().guardSrc });
+                              guardSrc: this.petInfo().guardSrc, model3d: this.pet3dKey() });
+  },
+
+  /* 守護獸已經是守護神獸(第四階),而且這一種有 3D 模型:主畫面站的是 3D 的牠 */
+  pet3dKey() {
+    const info = this.petInfo();
+    return info.guardian && typeof PetRoom !== 'undefined' ? PetRoom.modelKey(info.guardSrc) : null;
   },
 
   owned() {

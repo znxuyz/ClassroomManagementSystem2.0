@@ -514,6 +514,8 @@ const StudentApp = {
     // 離開積木那一頁時把正在做的那一題收起來,回來才是乾淨的題目清單
     if (this.tab === 'blocks' && tab !== 'blocks') { this.bkTask = null; this.bkResult = null; }
     this.tab = tab;
+    /* 在選單上點「遊戲大廳」一律回到選遊戲的畫面(就算正在某一個遊戲的主畫面裡) */
+    if (tab === 'arcade') this.arcadeGame = null;
     /* 只有真的在看蜂巢戰紀的時候才接戰況。
        不切的話,每個人一整天都在幫全班的每一次答對付讀取。 */
     if (typeof TerritoryGame !== 'undefined') TerritoryGame.setLive(tab === 'war');
