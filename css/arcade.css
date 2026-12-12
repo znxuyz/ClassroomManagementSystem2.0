@@ -129,6 +129,7 @@
 .arc-ctrl span, .arc-school span, .arc-talent span { font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
 .arc-ctrl.is-on, .arc-school.is-on { border-color: var(--forest); background: var(--paper-warm); box-shadow: inset 0 0 0 1px var(--forest); }
 .arc-school[disabled], .arc-talent[disabled]:not(.is-have) { cursor: not-allowed; opacity: 0.55; }
+.arc-school.is-on[disabled] { opacity: 1; cursor: default; }
 .arc-school-icon { font-family: serif; font-size: 26px; color: var(--gold-ink); }
 
 .arc-talents { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
@@ -137,6 +138,10 @@
 .arc-talent em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--gold-ink); }
 .arc-talent.is-have { border-color: var(--gold); background: var(--paper-warm); cursor: default; }
 .arc-talent.is-have em { color: var(--healthy-deep); }
+.arc-train-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.arc-train strong small { font-size: 12px; font-weight: 400; color: var(--ink-muted); }
+.arc-school-note { font-style: normal; font-size: 12px; font-weight: 700; color: var(--gold-ink); }
+.arc-school.is-on .arc-school-note { color: var(--healthy-deep); }
 
 /* ---------- 學生端「成就」頁 ----------
    主角是「我收集了幾個」:左上的大數字。底下照入門/進階/傳說分三段,
@@ -265,6 +270,8 @@ body.arc-open { overflow: hidden; }
 }
 .arc-floor { font-size: 14px; color: var(--arc-muted); }
 .arc-floor strong { font-size: 22px; color: var(--arc-ink); font-family: var(--font-display); }
+.arc-floor small { font-size: 13px; color: var(--arc-muted); }
+.arc-choice.is-cur { border-color: var(--gold); }
 .arc-bar {
   position: relative;
   height: 18px;

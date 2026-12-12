@@ -175,9 +175,11 @@ const ArcLobby = {
     const nav = `<div class="arc-lobby-tabs" role="tablist">${tabs.map(([k, n]) =>
       `<button role="tab" aria-selected="${this.view === k}" class="${this.view === k ? 'is-on' : ''}"
                onclick="ArcLobby.setView('${k}')">${n}</button>`).join('')}
-      <span class="arc-lobby-dust" title="星塵:玩一局就會拿到,用來點天賦">✦ ${m.dust} 星塵</span></div>`;
+      <span class="arc-lobby-dust" title="星塵:每一層結束都會拿到,用來點天賦與基礎修練">✦ ${m.dust} 星塵</span></div>`;
     if (this.view === 'talents') return nav + this.talentsHtml();
-    const school = this.school();
+    const t = m.tower, sv = t.save, owned = this.owned();
+    const starter = !owned.length;
+    const cont = sv && sv.floor === t.floor;
     return nav + `
       <section class="arc-lobby-hero">
         <div class="arc-lobby-art" aria-hidden="true">
@@ -185,19 +187,22 @@ const ArcLobby = {
         </div>
         <div class="arc-lobby-copy">
           <h2>守護神獸 · 秘儀地城</h2>
-          <p>俯瞰動作 × 牌組構築。每一層清完選一件遺物,能走多深就走多深。
-             第 3、8 層有小 Boss,第 5 層有大 Boss,每 10 層是兩階段的守門者。</p>
+          <p>一座往下延伸的塔,每層 10 波,打完一波選一件遺物。第 10 波是 Boss:
+             第 3、8 層小 Boss,第 5 層大 Boss,每 10 層兩階段的守門者。
+             通關後遺物化成星塵,下一層可以換流派。中途離開,下次從那一波接著打。</p>
           <div class="arc-lobby-stats">
-            <span>最深 <strong>${m.bestFloor || 0}</strong> 層</span>
-            <span>最高 <strong>${m.bestScore || 0}</strong> 分</span>
-            <span>玩了 <strong>${m.runs || 0}</strong> 局</span>
+            <span>目前在第 <strong>${t.floor}</strong> 層</span>
+            <span>已通關 <strong>${m.cleared || 0}</strong> 層</span>
+            <span>挑戰 <strong>${m.attempts || 0}</strong> 次</span>
           </div>
           <div class="arc-lobby-actions">
-            <button class="btn btn-accent btn-large" onclick="ArcLobby.play()">開始冒險</button>
+            <button class="btn btn-accent btn-large" ${starter ? 'disabled' : ''} onclick="ArcLobby.play()">
+              ${starter ? '先在下面選起始流派' : cont ? `繼續第 ${t.floor} 層 · 第 ${sv.wave} 波` : `挑戰第 ${t.floor} 層`}</button>
             <button class="btn btn-ghost" onclick="ArcLobby.replayIntro()">重看開場動畫</button>
           </div>
+          ${cont && t.cp ? '<p class="arc-lobby-note">這一層已經到過第 5 波存檔點:力竭的話從第 5 波重來。</p>' : ''}
           ${this.seriesHtml()}
-          ${info.guardian ? '<p class="arc-lobby-note">✦ 你的守護獸已經是守護神獸:每局星塵 ×1.2</p>' : ''}
+          ${info.guardian ? '<p class="arc-lobby-note">✦ 你的守護獸已經是守護神獸:星塵 ×1.2</p>' : ''}
         </div>
       </section>
 
@@ -211,21 +216,47 @@ const ArcLobby = {
         </div>
       </section>
 
-      <section class="student-section">
-        <div class="student-section-title">流派(一局帶一個)</div>
-        <div class="arc-school-row">
-          ${ARC_SCHOOLS.map(s => {
-            const open = s.ready && this.open(s.id);
-            const why = !s.ready ? '製作中' : open ? '' : '解鎖條件:' + s.unlock.text;
-            return `<button class="arc-school ${school.id === s.id ? 'is-on' : ''}" ${open ? '' : 'disabled'}
-                      onclick="ArcLobby.setSchool('${s.id}')">
-                <span class="arc-school-icon">${s.icon}</span>
-                <strong>${s.name}</strong>
-                <span>${escapeHtml(why || s.blurb)}</span>
-              </button>`;
-          }).join('')}
-        </div>
-      </section>`;
+      ${this.schoolsHtml(starter)}`;
+  },
+
+  owned() {
+    if (StudentApp.preview && StudentApp.arcadeTry) return ARC_SCHOOLS.map(s => s.id);
+    return (ArcMeta.data.schools || []).slice();
+  },
+
+  schoolsHtml(starter) {
+    const m = ArcMeta.data, owned = this.owned(), tk = ArcMeta.tickets();
+    const title = starter
+      ? '選一個起始流派 <small>之後每通關 10 層得一張解鎖券,可以再開一派</small>'
+      : `流派 <small>每一層開始時選要用哪一派${tk ? ` · 🎟️ 你有 ${tk} 張解鎖券` : ` · 下一張解鎖券:通關第 ${ArcMeta.nextTicketFloor()} 層`}</small>`;
+    return `<section class="student-section">
+      <div class="student-section-title">${title}</div>
+      <div class="arc-school-row">
+        ${ARC_SCHOOLS.map(s => {
+          const have = owned.includes(s.id);
+          const can = starter || (!have && tk > 0);
+          const note = starter ? '選這個當起始流派' : have ? '已擁有' : tk > 0 ? '用 1 張解鎖券開啟' : '還沒解鎖';
+          return `<button class="arc-school ${have ? 'is-on' : ''}" ${can ? '' : 'disabled'}
+                    onclick="ArcLobby.${starter ? 'pickStarter' : 'unlock'}('${s.id}')">
+              <span class="arc-school-icon">${s.icon}</span>
+              <strong>${s.name}</strong>
+              <span>${escapeHtml(s.blurb)}</span>
+              <em class="arc-school-note">${note}</em>
+            </button>`;
+        }).join('')}
+      </div>
+    </section>`;
+  },
+
+  pickStarter(id) {
+    const s = ARC_SCHOOLS.find(x => x.id === id);
+    if (!s || !confirm(`起始流派選「${s.name}」嗎?選了就不能改,其他流派要用解鎖券開啟。`)) return;
+    if (ArcMeta.pickStarter(id)) { toast(`✦ ${s.name} 是你的起始流派`); StudentApp.render(); }
+  },
+  unlock(id) {
+    const s = ARC_SCHOOLS.find(x => x.id === id);
+    if (!s || !confirm(`用 1 張解鎖券開啟「${s.name}」嗎?`)) return;
+    if (ArcMeta.unlockSchool(id)) { toast(`🎟️ ${s.name} 解鎖了!下一層開始就能用`); StudentApp.render(); }
   },
 
   talentsHtml() {
@@ -248,20 +279,25 @@ const ArcLobby = {
           </div>`).join('')}
       </div>
       <p class="arc-lobby-note">你有 ✦ ${m.dust} 星塵。</p>
+    </section>
+    <section class="student-section">
+      <div class="student-section-title">基礎修練 <small>可以一直升級,每一級越來越貴;卡關時多打幾次存星塵就能變強</small></div>
+      <div class="arc-train-row">
+        ${ARC_TRAIN.map(t => {
+          const lv = ArcMeta.trainLv(t.id), cost = ArcMeta.trainCost(t.id), full = lv >= t.max;
+          return `<button class="arc-talent arc-train ${full ? 'is-have' : ''}" ${full || m.dust < cost ? 'disabled' : ''}
+                    onclick="ArcLobby.buyTrain('${t.id}')">
+              <strong>${t.icon} ${escapeHtml(t.name)} <small>Lv ${lv} / ${t.max}</small></strong>
+              <span>每一級 ${escapeHtml(t.text)}</span>
+              <em>${full ? '已練滿' : `✦ ${cost}`}</em>
+            </button>`;
+        }).join('')}
+      </div>
     </section>`;
   },
+  buyTrain(id) { if (ArcMeta.buyTrain(id)) { toast('✦ 修練提升了'); StudentApp.render(); } },
 
   setControl(k) { ArcMeta.data.control = k; ArcMeta.save(); StudentApp.render(); },
-  /* 現在選的流派(沒解鎖就退回盧恩) */
-  school() {
-    const m = ArcMeta.data;
-    return ARC_SCHOOLS.find(s => s.id === m.school && s.ready && this.open(s.id)) || ARC_SCHOOLS[0];
-  },
-
-  /* 老師在學生模擬裡試玩:四派全開(只存本機),方便一次測完 */
-  open(id) { return (StudentApp.preview && StudentApp.arcadeTry) || ArcMeta.schoolOpen(id); },
-
-  setSchool(id) { if (this.open(id)) { ArcMeta.data.school = id; ArcMeta.save(); StudentApp.render(); } },
   buyTalent(id) { if (ArcMeta.buyTalent(id)) { toast('✦ 天賦點亮了'); StudentApp.render(); } },
 
   replayIntro() {
@@ -273,6 +309,7 @@ const ArcLobby = {
   play() {
     if (!PetRoom.webgl()) { toast('這台電腦沒辦法顯示 3D,換一台試試看'); return; }
     const m = ArcMeta.data, info = this.petInfo();
+    if (!this.owned().length) { toast('先選一個起始流派'); return; }
     const go = () => this.launch();
     if (!m.seenIntro) {
       ArcUI.intro(info, () => { m.seenIntro = true; ArcMeta.save(); go(); });
@@ -281,16 +318,32 @@ const ArcLobby = {
 
   async launch() {
     const m = ArcMeta.data, info = this.petInfo();
+    const owned = this.owned();
+    const t = m.tower;
+    const sv = t.save && t.save.floor === t.floor ? t.save : null;
     const stage = ArcUI.mount();
     ArcUI.$('arcBanner').innerHTML = '<strong>載入中…</strong>';
     ArcUI.$('arcBanner').classList.add('is-on');
     try {
       await ArcGame.start(stage, {
         petSrc: info.guardSrc, petName: info.petName, guardian: info.guardian,
-        control: m.control || 'keyboard', school: this.school().id, stats: ArcMeta.startStats((StudentApp.student || {}).pet)
+        control: m.control || 'keyboard',
+        school: sv ? sv.school : (owned.includes(m.school) ? m.school : owned[0]),
+        schools: owned, floor: t.floor, save: sv, cp: sv ? t.cp : null,
+        stats: ArcMeta.startStats((StudentApp.student || {}).pet),
+        onSave: o => ArcMeta.saveTower(o),
+        onFloorEnd: (r, o) => ArcMeta.settleFloor(r, info.guardian, o)
       });
       ArcUI.refresh();
       ArcUI.refreshHand();
+      /* 打到一半每 3 秒把生命記在這台電腦:關掉分頁再開,不會滿血重來 */
+      clearInterval(this._hpTimer);
+      this._hpTimer = setInterval(() => {
+        const G = ArcGame, s2 = ArcMeta.data.tower.save;
+        if (!G.running || G.phase !== 'fight' || !s2 || s2.floor !== G.floor || s2.wave !== G.wave) return;
+        const hp = Math.max(1, Math.ceil(G.p.hp));
+        if (hp < s2.hp) { s2.hp = hp; ArcMeta.saveLocal(); }
+      }, 3000);
     } catch (e) {
       console.error(e);
       ArcGame.stop();
@@ -300,12 +353,14 @@ const ArcLobby = {
   },
 
   exit() {
+    clearInterval(this._hpTimer);
     ArcGame.stop();
     ArcUI.unmount();
     StudentApp.render();
   },
 
   again() {
+    clearInterval(this._hpTimer);
     ArcGame.stop();
     ArcUI.unmount();
     this.launch();

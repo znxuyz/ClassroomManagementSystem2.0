@@ -2782,37 +2782,37 @@ blood moon dungeon floor of deep crimson stone slabs with dark red grout, seamle
 圖裡不要畫框。沒解鎖時程式會把它轉成灰色,所以不用另外做「上鎖版」。
 
 
-**`ach-first.png`** 踏入地城 · 完成第一局
+**`ach-first.png`** 踏入地城 · 完成第一次挑戰(通關或力竭都算)
 
 ```
 an old wooden dungeon door slightly open with warm light inside, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-f3.png`** 騎士殞落 · 擊敗第 3 層的霧影騎士
+**`ach-f3.png`** 騎士殞落 · 通關第 3 層(擊敗霧影騎士)
 
 ```
 a broken purple knight helmet lying on a stone floor, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-f5.png`** 伐倒樹妖 · 擊敗第 5 層的深淵樹妖
+**`ach-f5.png`** 伐倒樹妖 · 通關第 5 層(擊敗深淵樹妖)
 
 ```
 a giant fallen tree stump with an axe mark and a green glow, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-f10.png`** 守門者之死 · 擊敗第 10 層的混沌守門者
+**`ach-f10.png`** 守門者之死 · 通關第 10 層(擊敗混沌守門者)
 
 ```
 a cracked stone golem eye with a fading purple crystal, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-f15.png`** 深淵行者 · 抵達第 15 層
+**`ach-f15.png`** 深淵行者 · 通關第 15 層
 
 ```
 a deep spiral abyss hole with stairs going down into darkness, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-kill100.png`** 百鬼退散 · 一局擊敗 100 隻
+**`ach-kill100.png`** 百鬼退散 · 一層裡擊敗 100 隻
 
 ```
 one hundred tiny ghost wisps fleeing away from a beam of light, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
@@ -2824,103 +2824,103 @@ one hundred tiny ghost wisps fleeing away from a beam of light, round achievemen
 a golden trophy cup surrounded by many tiny fleeing ghosts, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-ult10.png`** 大招連發 · 一局施放 10 次大招
+**`ach-ult10.png`** 大招連發 · 一層裡施放 10 次大招
 
 ```
 a big bright eight pointed star burst with smaller stars, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-relic8.png`** 收藏家 · 一局帶著 8 件遺物
+**`ach-relic8.png`** 收藏家 · 一層裡同時帶著 8 件遺物
 
 ```
 an adventurer backpack overflowing with small magic items, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-rich.png`** 北境富豪 · 一局身上同時有 300 金幣
+**`ach-rich.png`** 北境富豪 · 一層裡身上同時有 300 金幣
 
 ```
 a big heap of gold coins with a viking helmet on top, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-noHit.png`** 毫髮無傷 · 一層完全沒受傷就通過
+**`ach-noHit.png`** 毫髮無傷 · 一層裡有 3 波完全沒受傷
 
 ```
 a shining round shield without a single scratch, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-combo15.png`** 組合大師 · 一局用過該流派全部的組合
+**`ach-combo15.png`** 組合大師 · 一層裡用過該流派全部的組合
 
 ```
 a glowing chain of linked magic cards in a circle, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-tarot1.png`** 命運翻開 · 用大阿爾克納抵達第 10 層
+**`ach-tarot1.png`** 命運翻開 · 用大阿爾克納累計通關 10 層
 
 ```
 a tarot card flipping over revealing a bright star, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-iching1.png`** 卦象成陣 · 用易經卜卦抵達第 10 層
+**`ach-iching1.png`** 卦象成陣 · 用易經卜卦累計通關 10 層
 
 ```
 a glowing bagua formation circle on the ground, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-astro1.png`** 星河行者 · 用西洋占星抵達第 10 層
+**`ach-astro1.png`** 星河行者 · 用西洋占星累計通關 10 層
 
 ```
 a comet trail running across a field of zodiac stars, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-rune1.png`** 符文刻印師 · 用盧恩符文抵達第 10 層
+**`ach-rune1.png`** 符文刻印師 · 用盧恩符文累計通關 10 層
 
 ```
 a runestone being carved with a glowing chisel, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-allFour.png`** 四象歸一 · 四個流派都抵達過第 10 層
+**`ach-allFour.png`** 四象歸一 · 盧恩、塔羅、易經、占星各通關 10 層
 
 ```
 a runestone, a tarot card, a bagua disc and an astrolabe joined in a circle of light, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-f25.png`** 深淵之心 · 抵達第 25 層
+**`ach-f25.png`** 深淵之心 · 通關第 25 層
 
 ```
 a glowing lava heart crystal deep in a volcanic cavern, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-gate3.png`** 守門者剋星 · 累計擊敗混沌守門者 3 次
+**`ach-gate3.png`** 守門者剋星 · 擊敗 3 位混沌守門者(第 10、20、30 層)
 
 ```
 three broken stone keys crossed together, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-kill300.png`** 萬鬼辟易 · 一局擊敗 300 隻
+**`ach-kill300.png`** 萬鬼辟易 · 一層裡擊敗 200 隻
 
 ```
 a skull shaped dark cloud being blasted apart by light, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-relic15.png`** 遺物獵人 · 一局帶著 15 件遺物
+**`ach-relic15.png`** 遺物獵人 · 一層裡同時帶著 12 件遺物
 
 ```
 an open treasure chest full of glowing relics, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-forge3.png`** 鍛造大師 · 一局把一件可升級遺物升到 III
+**`ach-forge3.png`** 鍛造大師 · 一層裡把一件可升級遺物升到 III
 
 ```
 an anvil and hammer with a glowing upgraded gem and three sparks, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-clean3.png`** 無瑕之舞 · 一局有 3 層完全沒受傷
+**`ach-clean3.png`** 無瑕之舞 · 一整層 10 波完全沒受傷就通關
 
 ```
 a graceful dancer silhouette made of blue light leaving no marks, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-runs10.png`** 地城常客 · 累計玩 10 局
+**`ach-runs10.png`** 地城常客 · 累計挑戰 20 次
 
 ```
 a stack of ten golden dungeon admission tickets, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
@@ -2932,31 +2932,31 @@ a stack of ten golden dungeon admission tickets, round achievement medal artwork
 a large crystal jar filled with swirling star dust, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-ganzhi1.png`** 干支通曉 · 用天干地支抵達第 10 層
+**`ach-ganzhi1.png`** 干支通曉 · 用天干地支累計通關 10 層
 
 ```
 a jade disc with a ring of twelve zodiac animals glowing, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-alchemy1.png`** 煉金學徒 · 用煉金術抵達第 10 層
+**`ach-alchemy1.png`** 煉金學徒 · 用煉金術累計通關 10 層
 
 ```
 an alchemist flask bubbling with golden light, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-wuxing.png`** 五行流轉 · 一局觸發 30 次五行相生
+**`ach-wuxing.png`** 五行流轉 · 一層裡觸發 30 次五行相生
 
 ```
 five colored orbs green red yellow white blue circling each other, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-stone3.png`** 賢者之石 · 一局煉成 3 次賢者之石
+**`ach-stone3.png`** 賢者之石 · 一層裡煉成 3 次賢者之石
 
 ```
 a glowing red philosopher stone on a golden stand, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1
 ```
 
-**`ach-allSix.png`** 六道歸一 · 六個流派都抵達過第 10 層
+**`ach-allSix.png`** 六道歸一 · 六個流派各通關 10 層
 
 ```
 six different magic emblems arranged in a circle around a galaxy, round achievement medal artwork filling the whole circle, one bold centered emblem, rich colors, soft magical glow, painterly fantasy game badge for children, no frame, no ring border, no text, no letters, no numbers --niji 6 --ar 1:1

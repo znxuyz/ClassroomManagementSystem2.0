@@ -67,7 +67,7 @@ const ArcUI = {
     const G = ArcGame;
     if (!this.root || !G.p) return;
     const p = G.p, max = G.stat('Max_HP');
-    this.$('arcFloor').innerHTML = `第 <strong>${G.floor}</strong> 層`;
+    this.$('arcFloor').innerHTML = `第 <strong>${G.floor}</strong> 層<small> · ${G.wave || 1}/${G.WAVES} 波</small>`;
     this.$('arcHpFill').style.width = Math.max(0, p.hp / max * 100) + '%';
     this.$('arcShFill').style.width = Math.min(100, p.shield / max * 100) + '%';
     this.$('arcHpText').textContent = `${Math.max(0, Math.ceil(p.hp))} / ${max}${p.shield > 0 ? `  ＋${Math.ceil(p.shield)} 盾` : ''}`;
@@ -275,7 +275,7 @@ const ArcUI = {
     if (!offers.length) { done(null); return; }
     this._relicDone = (id) => { this.closeModal(); done(id); };
     this.openModal('relic', `
-      <div class="arc-panel-title">清完這一層了!選一件遺物帶走</div>
+      <div class="arc-panel-title">這一波清完了!選一件遺物(只在這一層有效)</div>
       <div class="arc-choice-row">
         ${offers.map(o => `<button class="arc-choice" onclick="ArcUI._relicDone('${o.id}')">${this.relicCard(o)}</button>`).join('')}
       </div>`, true);
@@ -303,7 +303,7 @@ const ArcUI = {
           <button class="arc-btn" ${p.gold < temper ? 'disabled' : ''}
                   onclick="ArcUI.buyTemper(${temper})">⚒️ 淬鍊:傷害 +8% · 🪙 ${temper}</button>
         </div>
-        <div class="arc-panel-foot"><button class="arc-btn is-main" onclick="ArcUI._shopGo()">離開商店,前往下一層</button></div>`, true);
+        <div class="arc-panel-foot"><button class="arc-btn is-main" onclick="ArcUI._shopGo()">離開商店,迎接下一波</button></div>`, true);
     };
     this._shopRender = render;
     render();
@@ -354,7 +354,7 @@ const ArcUI = {
       <div class="arc-event-icon">${this._ev.icon}</div>
       <div class="arc-panel-title">${escapeHtml(this._ev.title)}</div>
       <div class="arc-panel-sub">${escapeHtml(msg)}</div>
-      <div class="arc-panel-foot"><button class="arc-btn is-main" onclick="ArcUI._evGo()">前往下一層</button></div>`);
+      <div class="arc-panel-foot"><button class="arc-btn is-main" onclick="ArcUI._evGo()">迎接下一波</button></div>`);
   },
 
   camp(go) {
@@ -388,7 +388,7 @@ const ArcUI = {
         <button class="arc-btn is-main" onclick="ArcUI.togglePause()">繼續</button>
         <button class="arc-btn" onclick="ArcUI.switchControl()">換成${kb ? '滑鼠' : '鍵盤'}操作</button>
         <button class="arc-btn" onclick="ArcUI.showRecipes()">組合表</button>
-        <button class="arc-btn is-danger" onclick="ArcUI.quit()">結束這一局(照樣結算星塵)</button>
+        <button class="arc-btn is-danger" onclick="ArcUI.quit()">先離開(下次從這一波接著打)</button>
       </div>`);
   },
 
@@ -404,11 +404,28 @@ const ArcUI = {
     this.toast(G.opt.control === 'mouse' ? '換成滑鼠操作:左鍵移動、右鍵發動' : '換成鍵盤操作:WASD 移動、空白鍵發動');
   },
 
+  /* 先離開:存在這一波的開頭,下次接著打;不結算 */
   quit() {
     this.closeModal();
     ArcGame.paused = false;
-    ArcGame.phase = 'dead';
-    ArcGame.finish(true);
+    ArcGame.leave();
+    ArcLobby.exit();
+  },
+
+  /* 一層的最開頭:選這一層要用的流派 */
+  schoolPick(owned, cur, done) {
+    this._pickDone = id => { this.closeModal(); done(id); };
+    const list = ARC_SCHOOLS.filter(s => owned.includes(s.id));
+    this.openModal('school', `
+      <div class="arc-panel-title">第 ${ArcGame.floor} 層 · 這一層用哪個流派?</div>
+      <div class="arc-panel-sub">只有現在能換;這一層的 10 波都用同一派。遺物會跟著流派掉落。</div>
+      <div class="arc-choice-row">
+        ${list.map(s => `<button class="arc-choice ${s.id === cur ? 'is-cur' : ''}" onclick="ArcUI._pickDone('${s.id}')">
+            <span class="arc-relic-big">${s.icon}</span>
+            <span class="arc-relic-name">${escapeHtml(s.name)}${s.id === cur ? ' <small>(上一次用的)</small>' : ''}</span>
+            <span class="arc-relic-text">${escapeHtml(s.blurb)}</span></button>`).join('')}
+      </div>
+      <div class="arc-panel-foot"><button class="arc-btn" onclick="ArcLobby.exit()">先回遊戲大廳</button></div>`, true);
   },
 
   showRecipes() {
@@ -437,25 +454,33 @@ const ArcUI = {
       <div class="arc-panel-foot"><button class="arc-btn is-main" onclick="ArcUI.closeModal(); ArcGame.paused = false;">回到戰鬥</button></div>`, true);
   },
 
-  /* ---------- 結算 ---------- */
-  result(run, res) {
-    const mm = Math.floor(run.secs / 60), ss = String(run.secs % 60).padStart(2, '0');
+  /* ---------- 結算 ----------
+     通關:遺物換成星塵,前往下一層;力竭:照波數給部分星塵,從存檔點重來 */
+  floorResult(run, res, back) {
+    const mm = Math.floor((run.secs || 0) / 60), ss = String((run.secs || 0) % 60).padStart(2, '0');
+    const ok = run.cleared;
+    const g = ArcGame.opt.guardian ? '<small>(守護神獸 ×1.2)</small>' : '';
     this.openModal('result', `
-      <div class="arc-panel-title">${run.quit ? '暫時撤退' : '守護神獸力竭了'}</div>
-      <div class="arc-panel-sub">變身結束,守護獸回到你身邊休息。${res.newBest ? '<strong>這是新紀錄!</strong>' : ''}</div>
+      <div class="arc-panel-title">${ok ? `第 ${run.floor} 層通關!` : '守護神獸力竭了'}</div>
+      <div class="arc-panel-sub">${ok
+        ? '這一層的遺物化成了星塵。下一層重新收集,也可以換流派。'
+        : back ? '別擔心,會從這一層的<strong>第 5 波存檔點</strong>重新開始。' : '會從這一層的<strong>第 1 波</strong>重新開始(第 5 波才有存檔點)。'}</div>
       <div class="arc-stats">
-        <div><strong>${run.floor}</strong><span>抵達樓層</span></div>
+        <div><strong>${run.floor}</strong><span>樓層</span></div>
+        <div><strong>${ok ? 10 : run.wavesDone || 0}</strong><span>打完的波數</span></div>
         <div><strong>${run.kills}</strong><span>擊敗</span></div>
-        <div><strong>${run.bosses}</strong><span>Boss</span></div>
+        <div><strong>${run.relics || 0}</strong><span>遺物</span></div>
         <div><strong>${mm}:${ss}</strong><span>時間</span></div>
-        <div><strong>${run.score}</strong><span>分數</span></div>
       </div>
-      <div class="arc-dust">✦ 獲得 <strong>${res.dust}</strong> 星塵${ArcGame.opt.guardian ? '<small>(守護神獸 ×1.2)</small>' : ''}</div>
+      <div class="arc-dust">✦ 獲得 <strong>${res.dust}</strong> 星塵${g}
+        ${ok && res.relicDust ? `<small>(其中遺物換來 ${res.relicDust})</small>` : ''}</div>
+      ${res.ticket ? '<div class="arc-ach is-new"><span>🎟️</span><b>得到一張流派解鎖券!</b><small>回大廳就能開啟新的流派</small></div>' : ''}
       ${res.got.length ? `<div class="arc-ach-got">${res.got.map(a =>
         `<div class="arc-ach is-new"><span>${a.icon}</span><b>解鎖成就:${escapeHtml(a.name)}</b><small>+${a.dust} 星塵 · 到左邊的「成就」看全部</small></div>`).join('')}</div>` : ''}
       <div class="arc-panel-foot">
         <button class="arc-btn" onclick="ArcLobby.exit()">回遊戲大廳</button>
-        <button class="arc-btn is-main" onclick="ArcLobby.again()">再來一局</button>
+        ${ok ? `<button class="arc-btn is-main" onclick="ArcGame.nextFloor()">前往第 ${run.floor + 1} 層</button>`
+             : '<button class="arc-btn is-main" onclick="ArcGame.retry()">重新挑戰</button>'}
       </div>`);
   },
 

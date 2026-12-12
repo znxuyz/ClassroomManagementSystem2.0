@@ -33,6 +33,7 @@
   - 遺物掛勾(`emit`):tick / onRoom / preCast / onCast / onHit / onKill / onHurt(第 3 個參數是 o,有 elem) / onLethal / onDraw(o) / onDash / onPickup / onZone / onZoneEnd / onCC / onShoot / onAoe / onKnock / onDodge / onShieldAbsorb,加上 dmgMod / hurtMod。遺物自己打的傷害一律 `src:'relic'`;`emitCard` 只在不是遺物觸發時才發(防連鎖)。`G.addBoost({dmg,range,dur})` 是「這一次施法」0.8 秒內的倍率。
   - 深層新怪:霜翼蝠(11 層起)、熔岩蛞蝓(21 層起,留岩漿 hazard)、影刺客(31 層起,瞬移斬)。
   - 修正過的企劃表:`docs/遊戲大廳/基礎設定_修正版.xlsx`。
+- **爬塔(2026-12-12 改版)**:沒有「一局」了。`ArcMeta.data.tower = { floor, save, cp }`:floor 是正在打的那層,save 是最近一波開頭的快照(`ArcGame.snapshot()`:生命、遺物含 st、金幣、流派、run 統計),cp 是第 5 波開頭的存檔點。引擎流程 `beginFloor → (schoolPick) → startWave(1..10) → waveCleared → floorCleared / die → fell`,每波開頭 `opt.onSave` 寫檔;`ArcGame.leave()` 是暫停選單的「先離開」。通關/力竭由 `opt.onFloorEnd` → `ArcMeta.settleFloor` 結算星塵與成就。遺物、金幣、營火加的生命只在一層內有效。流派:`data.schools`(第一個是自選的起始流派)+ 每通關 10 層一張解鎖券(`ArcMeta.tickets()`),每層開頭才能換(`ArcGame.setSchool`)。基礎修練 `ARC_TRAIN` / `data.train`。舊存檔由 `ArcMeta.migrate` 轉成 v2(最深層 = 塔的進度,盧恩當起始流派)。
 - 遊戲結果**不影響**班級積分、守護獸經驗、兌換;只有自己的星塵/天賦/成就。
 - 守護獸系列的開局加成在 `PET_SERIES_GAME`(01-constants.js);選守護獸的畫面只有在該班開了遊戲大廳時才顯示。
 - **成就 30 個(`ARC_ACHIEVEMENTS`;`run.flow` 相生次數、`run.stones` 賢者之石次數給成就用)不在遊戲裡顯示**:學生端左邊選單「成就」(`js/arcade/07-achievements.js`,tab key `achieve`,和遊戲大廳同一個開關)。遊戲只在結算時說解鎖了什麼。成就只能加在陣列最後(已拿到的用 id 記)。徽章圖放 `assets/arcade/ach-<id>.png` 後把 id 加進 `ARC_ACH_ART`。

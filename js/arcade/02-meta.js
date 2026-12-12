@@ -16,10 +16,15 @@ const ArcMeta = {
 
   blank() {
     return {
-      v: 1, seenIntro: false, control: 'keyboard',
+      v: 2, seenIntro: false, control: 'keyboard',
       dust: 0, dustTotal: 0, talents: [], achievements: [],
       runs: 0, bestFloor: 0, bestScore: 0, totalKills: 0,
-      counts: {}, school: 'rune'
+      counts: {}, school: 'rune',
+      /* 爬塔(v2):tower.floor 是正在打的那一層;save 是最近一波開頭的存檔;
+         cp 是這一層第 5 波的存檔點。schools 是已經擁有的流派(第一個是自己選的起始流派)。
+         train 是基礎修練的等級。schoolFloors:每個流派通關過幾層。 */
+      tower: { floor: 1, save: null, cp: null },
+      schools: [], train: {}, schoolFloors: {}, attempts: 0, cleared: 0
     };
   },
 
@@ -36,13 +41,38 @@ const ArcMeta = {
       try {
         const c = await Cloud.loadArcade(classId, uid);
         /* 兩份都有時取「玩得比較多」的那份 —— 本機的可能是上一台電腦的舊資料 */
-        if (c && (!d || (c.runs || 0) >= (d.runs || 0))) d = c;
+        if (c && (!d || (c.at || 0) >= (d.at || 0))) d = c;
       } catch (e) {
         console.warn('[遊戲大廳] 讀不到雲端存檔,改用這台電腦的:', e.code || e.message);
       }
     }
-    this.data = Object.assign(this.blank(), d || {});
+    this.data = this.migrate(Object.assign(this.blank(), d || {}));
     return this.data;
+  },
+
+  /* v1(一局一局的版本)→ v2(爬塔):到過的最深層就是塔的進度,盧恩當起始流派 */
+  migrate(d) {
+    if ((d.v || 1) < 2) {
+      d.v = 2;
+      const best = Math.max(1, d.bestFloor || 1);
+      d.tower = { floor: best, save: null, cp: null };
+      d.cleared = best - 1;
+      if ((d.runs || 0) > 0 && !(d.schools || []).length) d.schools = ['rune'];
+      d.attempts = d.runs || 0;
+    }
+    d.tower = Object.assign({ floor: 1, save: null, cp: null }, d.tower || {});
+    d.schools = (d.schools || []).filter(id => ARC_SCHOOLS.some(s => s.id === id));
+    d.train = d.train || {};
+    d.schoolFloors = d.schoolFloors || {};
+    return d;
+  },
+
+  /* 只寫這台電腦(打到一半每幾秒記一次生命,關掉分頁也不會回血) */
+  saveLocal() {
+    if (!this.data || !this._key) return;
+    this.data.at = Date.now();
+    const { classId, uid } = this._key;
+    try { localStorage.setItem(this.localKey(classId, uid), JSON.stringify(this.data)); } catch (e) { /* 滿了也沒關係 */ }
   },
 
   async save() {
@@ -56,11 +86,37 @@ const ArcMeta = {
     }
   },
 
-  /* ---------- 流派 ---------- */
-  schoolOpen(id) {
-    const s = ARC_SCHOOLS.find(x => x.id === id);
-    if (!s) return false;
-    return !s.unlock || s.unlock.test(this.data || {});
+  /* ---------- 流派 ----------
+     第一次自己選一個起始流派;之後每通關 10 層得一張解鎖券,想開哪一派自己挑。 */
+  schoolOpen(id) { return (this.data && this.data.schools || []).includes(id); },
+  ticketsEarned() { return Math.min(ARC_SCHOOLS.length - 1, Math.floor((this.data.cleared || 0) / 10)); },
+  tickets() { return Math.max(0, this.ticketsEarned() - Math.max(0, (this.data.schools || []).length - 1)); },
+  /* 下一張解鎖券在通關第幾層 */
+  nextTicketFloor() { return (this.ticketsEarned() + 1) * 10; },
+  pickStarter(id) {
+    if ((this.data.schools || []).length || !ARC_SCHOOLS.some(s => s.id === id)) return false;
+    this.data.schools = [id];
+    this.data.school = id;
+    this.save();
+    return true;
+  },
+  unlockSchool(id) {
+    if (this.schoolOpen(id) || this.tickets() <= 0 || !ARC_SCHOOLS.some(s => s.id === id)) return false;
+    this.data.schools.push(id);
+    this.save();
+    return true;
+  },
+
+  /* ---------- 基礎修練:用星塵買的永久小幅提升,可以一直買(越來越貴) ---------- */
+  trainLv(k) { return (this.data.train || {})[k] || 0; },
+  trainCost(k) { const t = ARC_TRAIN.find(x => x.id === k); return t ? t.cost + t.step * this.trainLv(k) : Infinity; },
+  buyTrain(k) {
+    const t = ARC_TRAIN.find(x => x.id === k);
+    if (!t || this.trainLv(k) >= t.max || this.data.dust < this.trainCost(k)) return false;
+    this.data.dust -= this.trainCost(k);
+    this.data.train[k] = this.trainLv(k) + 1;
+    this.save();
+    return true;
   },
 
   /* ---------- 天賦 ---------- */
@@ -93,23 +149,56 @@ const ArcMeta = {
       if (!t) return;
       Object.keys(t.mod).forEach(k => { st[k] = (st[k] || 0) + t.mod[k]; });
     });
+    ARC_TRAIN.forEach(t => {
+      const lv = (this.data.train || {})[t.id] || 0;
+      if (lv) Object.keys(t.mod).forEach(k => { st[k] = (st[k] || 0) + t.mod[k] * lv; });
+    });
     st.Hand_Capacity = Math.min(7, st.Hand_Capacity);
     st.Draw_Delay = Math.max(0.2, st.Draw_Delay);
     return st;
   },
 
-  /* ---------- 一局結束 ----------
-     run:{ floor, kills, bosses, ults, relics, maxGold, cleanFloors, combosSeen, score, gate10 }
+  /* ---------- 存檔(引擎每一波開頭叫一次) ---------- */
+  saveTower(o) {
+    const t = this.data.tower;
+    t.save = o.save;
+    t.cp = o.cp || null;
+    if (o.save) t.floor = o.save.floor;
+    this.data.school = o.save ? o.save.school : this.data.school;
+    this.data.bestFloor = Math.max(this.data.bestFloor || 0, t.floor);
+    return this.save();
+  },
+
+  /* ---------- 一層結束 ----------
+     通關:通關獎勵 + 遺物換星塵(固定遺物 稀有度 × 4、可升級遺物 等級 × 5),塔往下一層;
+     力竭:每打完一波 3 星塵 + 樓層數,存檔退回第 5 波存檔點(沒有就整層重來)。
      guardian:這位學生已經是守護神獸 → 星塵 ×1.2 */
-  settle(run, guardian) {
-    const d = this.data;
-    const base = run.floor * 10 + Math.floor(run.kills / 4) + run.bosses * 25;
-    const dust = Math.round(base * (guardian ? ARC_GUARDIAN_BONUS : 1));
-    d.runs = (d.runs || 0) + 1;
+  settleFloor(run, guardian, o) {
+    const d = this.data, t = d.tower;
+    let dust, relicDust = 0, ticket = false;
+    if (run.cleared) {
+      const kind = ArcGame.floorKind(run.floor);
+      const bonus = { mini: 15, boss: 30, gate: 60 }[kind] || 0;
+      relicDust = (run.relicList || []).reduce((a, r) => a + (r.up ? r.lv * 5 : r.rarity * 4), 0);
+      dust = 20 + run.floor * 4 + bonus + relicDust;
+      const before = this.ticketsEarned();
+      d.cleared = Math.max(d.cleared || 0, run.floor);
+      ticket = this.ticketsEarned() > before;
+      d.schoolFloors[run.school] = (d.schoolFloors[run.school] || 0) + 1;
+      t.floor = run.floor + 1;
+      t.save = null;
+      t.cp = null;
+    } else {
+      dust = (run.wavesDone || 0) * 3 + run.floor;
+      const back = o && o.back;
+      t.save = back || null;
+      t.cp = back || null;
+    }
+    dust = Math.round(dust * (guardian ? ARC_GUARDIAN_BONUS : 1));
+    d.attempts = (d.attempts || 0) + 1;
+    d.runs = d.attempts;
     d.totalKills = (d.totalKills || 0) + run.kills;
-    const newBest = run.floor > (d.bestFloor || 0);
-    d.bestFloor = Math.max(d.bestFloor || 0, run.floor);
-    d.bestScore = Math.max(d.bestScore || 0, run.score);
+    d.bestFloor = Math.max(d.bestFloor || 0, t.floor);
     d.counts = d.counts || {};
     d.counts.gate10 = (d.counts.gate10 || 0) + (run.gate10 || 0);
     d.dust += dust;
@@ -120,6 +209,6 @@ const ArcMeta = {
       if (a.check(run, d)) { d.achievements.push(a.id); d.dust += a.dust; d.dustTotal += a.dust; got.push(a); }
     });
     this.save();
-    return { dust, got, newBest };
+    return { dust, relicDust: Math.round(relicDust * (guardian ? ARC_GUARDIAN_BONUS : 1)), got, ticket };
   }
 };

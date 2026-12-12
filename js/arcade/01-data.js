@@ -42,7 +42,8 @@ const ARC_STATS = {
 const ARC_ENERGY = { hit: 2, kill: 5, ultimate: 50 };
 
 /* ---------- 流派 ----------
-   一局只能帶一個。一開始只有盧恩,達成條件後解鎖下一個。
+   第一次進遊戲自己選一個起始流派;之後每通關 10 層得一張解鎖券(ArcMeta.unlockSchool)。
+   每一層的最開頭可以換流派,一層之內不能換。
    牌組資料在 01b-decks.js(ARC_DECKS)。 */
 const ARC_SCHOOLS = [
   { id: 'rune',  name: '盧恩符文', icon: 'ᚱ', ready: true,
@@ -50,13 +51,13 @@ const ARC_SCHOOLS = [
     unlock: null },
   { id: 'tarot', name: '大阿爾克納', icon: '✶', ready: true,
     blurb: '二十二張生命歷程。時間停止、反彈與斬殺。',
-    unlock: { text: '抵達第 10 層', test: m => (m.bestFloor || 0) >= 10 } },
+    unlock: null },
   { id: 'iching', name: '易經卜卦', icon: '☯\uFE0E', ready: true,
     blurb: '陰陽爻排成卦象布陣,水火、風雷、山澤相生相剋。',
-    unlock: { text: '擊敗任一十層守門者 3 次', test: m => (m.counts && m.counts.gate10 || 0) >= 3 } },
+    unlock: null },
   { id: 'astro', name: '西洋占星', icon: '☉\uFE0E', ready: true,
     blurb: '行星與星座的引力場,把怪物吸進星河結界。',
-    unlock: { text: '抵達第 20 層', test: m => (m.bestFloor || 0) >= 20 } }
+    unlock: null }
 ];
 
 /* ---------- 盧恩:22 張單牌 ----------
@@ -189,7 +190,7 @@ const ARC_BOSSES = {
 const ARC_RELICS = [
   /* 通用・固定 */
   { id: 'dawnStone',  code: 'GEN_FIX_1',  pool: 'gen', rarity: 1, icon: '💎', name: '破曉生命石',
-    text: '受到致命傷害時保留 1 點生命並無敵 2 秒(每局一次)' },
+    text: '受到致命傷害時保留 1 點生命並無敵 2 秒(每層一次)' },
   { id: 'turtle',     code: 'GEN_FIX_2',  pool: 'gen', rarity: 1, icon: '🐢', name: '玄武龜甲',
     text: 'Armor +2;受傷時向攻擊者彈出龜甲碎片 8 點' },
   { id: 'eclipse',    code: 'GEN_FIX_3',  pool: 'gen', rarity: 1, icon: '🌘', name: '月蝕鏡片',
@@ -276,55 +277,57 @@ const ARC_RELICS = [
 ];
 const ARC_RARITY = { 1: '銅', 2: '銀', 3: '金', 4: '幻彩' };
 
-/* ---------- 成就(25 個) ----------
+/* ---------- 成就(30 個) ----------
    顯示在學生端左邊的「成就」選單(js/arcade/07-achievements.js),不在遊戲裡面。
-   check(run, meta):一局結束時判斷;dust:給多少星塵;
+   爬塔版:check(run, meta) 在每一層結束(通關或力竭)時判斷 ——
+     run 是「這一層這一次挑戰」:cleared、floor、kills、ults、relics、maxGold、cleanWaves、
+       cleanFloor、combosSeen/comboTotal、school、flow、stones、maxLv;
+     meta 是累計:cleared(通關到第幾層)、schoolFloors(各流派通關幾層)、totalKills、attempts、dustTotal。
    prog(meta):累計型成就的進度 [現在, 目標],成就頁畫進度條用;
    tier:1 入門 / 2 進階 / 3 傳說(徽章外框的顏色)。
    順序就是成就頁的排列順序,新的只能加在最後(已拿到的用 id 記)。 */
+const arcSF = (m, id) => ((m.schoolFloors || {})[id] || 0);
+const arcSchool10 = id => ({ check: (r, m) => arcSF(m, id) >= 10, prog: m => [Math.min(10, arcSF(m, id)), 10] });
+const arcCleared = n => ({ check: (r, m) => (m.cleared || 0) >= n, prog: m => [Math.min(n, m.cleared || 0), n] });
 const ARC_ACHIEVEMENTS = [
-  { id: 'first',   tier: 1, icon: '🚪', name: '踏入地城',   text: '完成第一局',                dust: 20,  check: (r, m) => (m.runs || 0) >= 1 },
-  { id: 'f3',      tier: 1, icon: '⚔️', name: '騎士殞落',   text: '擊敗第 3 層的霧影騎士',     dust: 30,  check: r => r.floor > 3 },
-  { id: 'f5',      tier: 1, icon: '🌳', name: '伐倒樹妖',   text: '擊敗第 5 層的深淵樹妖',     dust: 50,  check: r => r.floor > 5 },
-  { id: 'f10',     tier: 2, icon: '👁️', name: '守門者之死', text: '擊敗第 10 層的混沌守門者',  dust: 120, check: r => r.floor > 10 },
-  { id: 'f15',     tier: 2, icon: '🕳️', name: '深淵行者',   text: '抵達第 15 層',              dust: 150, check: r => r.floor >= 15,
-    prog: m => [m.bestFloor || 0, 15] },
-  { id: 'kill100', tier: 1, icon: '💀', name: '百鬼退散',   text: '一局擊敗 100 隻',           dust: 40,  check: r => r.kills >= 100 },
-  { id: 'kill1k',  tier: 2, icon: '🏆', name: '千鬼退散',   text: '累計擊敗 1000 隻',          dust: 100, check: (r, m) => (m.totalKills || 0) >= 1000,
-    prog: m => [m.totalKills || 0, 1000] },
-  { id: 'ult10',   tier: 1, icon: '🌟', name: '大招連發',   text: '一局施放 10 次大招',        dust: 40,  check: r => r.ults >= 10 },
-  { id: 'relic8',  tier: 1, icon: '🎒', name: '收藏家',     text: '一局帶著 8 件遺物',         dust: 40,  check: r => r.relics >= 8 },
-  { id: 'rich',    tier: 1, icon: '💰', name: '北境富豪',   text: '一局身上同時有 300 金幣',   dust: 40,  check: r => r.maxGold >= 300 },
-  { id: 'noHit',   tier: 1, icon: '🛡️', name: '毫髮無傷',   text: '一層完全沒受傷就通過',      dust: 30,  check: r => r.cleanFloors >= 1 },
-  { id: 'combo15', tier: 2, icon: '🔗', name: '組合大師',   text: '一局用過該流派全部的組合',  dust: 80,  check: r => r.comboTotal && r.combosSeen >= r.comboTotal },
-  { id: 'tarot1',  tier: 2, icon: '✶', name: '命運翻開',   text: '用大阿爾克納抵達第 10 層',  dust: 60,  check: r => r.school === 'tarot' && r.floor >= 10 },
-  { id: 'iching1', tier: 2, icon: '☯', name: '卦象成陣',   text: '用易經卜卦抵達第 10 層',    dust: 60,  check: r => r.school === 'iching' && r.floor >= 10 },
-  { id: 'astro1',  tier: 2, icon: '☉', name: '星河行者',   text: '用西洋占星抵達第 10 層',    dust: 60,  check: r => r.school === 'astro' && r.floor >= 10 },
-  /* 第二批(25 個成就版) */
-  { id: 'rune1',   tier: 2, icon: 'ᚱ', name: '符文刻印師', text: '用盧恩符文抵達第 10 層',    dust: 60,  check: r => r.school === 'rune' && r.floor >= 10 },
-  { id: 'allFour', tier: 3, icon: '🔮', name: '四象歸一',   text: '四個流派都抵達過第 10 層',  dust: 200,
-    check: (r, m) => ['rune1', 'tarot1', 'iching1', 'astro1'].every(id => (m.achievements || []).includes(id)),
-    prog: m => [['rune1', 'tarot1', 'iching1', 'astro1'].filter(id => (m.achievements || []).includes(id)).length, 4] },
-  { id: 'f25',     tier: 3, icon: '🌋', name: '深淵之心',   text: '抵達第 25 層',              dust: 250, check: r => r.floor >= 25,
-    prog: m => [m.bestFloor || 0, 25] },
-  { id: 'gate3',   tier: 3, icon: '🗝️', name: '守門者剋星', text: '累計擊敗混沌守門者 3 次',   dust: 150, check: (r, m) => ((m.counts || {}).gate10 || 0) >= 3,
-    prog: m => [(m.counts || {}).gate10 || 0, 3] },
-  { id: 'kill300', tier: 2, icon: '☠️', name: '萬鬼辟易',   text: '一局擊敗 300 隻',           dust: 90,  check: r => r.kills >= 300 },
-  { id: 'relic15', tier: 2, icon: '🧰', name: '遺物獵人',   text: '一局帶著 15 件遺物',        dust: 80,  check: r => r.relics >= 15 },
-  { id: 'forge3',  tier: 2, icon: '⚒️', name: '鍛造大師',   text: '一局把一件可升級遺物升到 III', dust: 60, check: r => (r.maxLv || 0) >= 3 },
-  { id: 'clean3',  tier: 3, icon: '💠', name: '無瑕之舞',   text: '一局有 3 層完全沒受傷',     dust: 120, check: r => r.cleanFloors >= 3 },
-  { id: 'runs10',  tier: 1, icon: '🎟️', name: '地城常客',   text: '累計玩 10 局',              dust: 50,  check: (r, m) => (m.runs || 0) >= 10,
-    prog: m => [m.runs || 0, 10] },
-  { id: 'dust1k',  tier: 3, icon: '✨', name: '星塵收藏家', text: '累計獲得 1000 星塵',        dust: 100, check: (r, m) => (m.dustTotal || 0) >= 1000,
-    prog: m => [m.dustTotal || 0, 1000] },
-  /* 第三批:天干地支、煉金術(30 個成就版) */
-  { id: 'ganzhi1', tier: 2, icon: '甲', name: '干支通曉',   text: '用天干地支抵達第 10 層',    dust: 60,  check: r => r.school === 'ganzhi' && r.floor >= 10 },
-  { id: 'alchemy1',tier: 2, icon: '⚗️', name: '煉金學徒',   text: '用煉金術抵達第 10 層',      dust: 60,  check: r => r.school === 'alchemy' && r.floor >= 10 },
-  { id: 'wuxing',  tier: 2, icon: '☯', name: '五行流轉',   text: '一局觸發 30 次五行相生',    dust: 80,  check: r => (r.flow || 0) >= 30 },
-  { id: 'stone3',  tier: 3, icon: '🔴', name: '賢者之石',   text: '一局煉成 3 次賢者之石',     dust: 120, check: r => (r.stones || 0) >= 3 },
-  { id: 'allSix',  tier: 3, icon: '🌌', name: '六道歸一',   text: '六個流派都抵達過第 10 層',  dust: 300,
-    check: (r, m) => ['rune1', 'tarot1', 'iching1', 'astro1', 'ganzhi1', 'alchemy1'].every(id => (m.achievements || []).includes(id)),
-    prog: m => [['rune1', 'tarot1', 'iching1', 'astro1', 'ganzhi1', 'alchemy1'].filter(id => (m.achievements || []).includes(id)).length, 6] }
+  { id: 'first',   tier: 1, icon: '🚪', name: '踏入地城',   text: '完成第一次挑戰(通關或力竭都算)', dust: 20, check: (r, m) => (m.attempts || 0) >= 1 },
+  { id: 'f3',      tier: 1, icon: '⚔️', name: '騎士殞落',   text: '通關第 3 層(擊敗霧影騎士)',      dust: 30,  ...arcCleared(3) },
+  { id: 'f5',      tier: 1, icon: '🌳', name: '伐倒樹妖',   text: '通關第 5 層(擊敗深淵樹妖)',      dust: 50,  ...arcCleared(5) },
+  { id: 'f10',     tier: 2, icon: '👁️', name: '守門者之死', text: '通關第 10 層(擊敗混沌守門者)',   dust: 120, ...arcCleared(10) },
+  { id: 'f15',     tier: 2, icon: '🕳️', name: '深淵行者',   text: '通關第 15 層',                    dust: 150, ...arcCleared(15) },
+  { id: 'kill100', tier: 1, icon: '💀', name: '百鬼退散',   text: '一層裡擊敗 100 隻',               dust: 40,  check: r => r.kills >= 100 },
+  { id: 'kill1k',  tier: 2, icon: '🏆', name: '千鬼退散',   text: '累計擊敗 1000 隻',                dust: 100, check: (r, m) => (m.totalKills || 0) >= 1000,
+    prog: m => [Math.min(1000, m.totalKills || 0), 1000] },
+  { id: 'ult10',   tier: 1, icon: '🌟', name: '大招連發',   text: '一層裡施放 10 次大招',            dust: 40,  check: r => r.ults >= 10 },
+  { id: 'relic8',  tier: 1, icon: '🎒', name: '收藏家',     text: '一層裡同時帶著 8 件遺物',         dust: 40,  check: r => r.relics >= 8 },
+  { id: 'rich',    tier: 1, icon: '💰', name: '北境富豪',   text: '一層裡身上同時有 300 金幣',       dust: 40,  check: r => r.maxGold >= 300 },
+  { id: 'noHit',   tier: 1, icon: '🛡️', name: '毫髮無傷',   text: '一層裡有 3 波完全沒受傷',         dust: 30,  check: r => (r.cleanWaves || 0) >= 3 },
+  { id: 'combo15', tier: 2, icon: '🔗', name: '組合大師',   text: '一層裡用過該流派全部的組合',      dust: 80,  check: r => r.comboTotal && r.combosSeen >= r.comboTotal },
+  { id: 'tarot1',  tier: 2, icon: '✶', name: '命運翻開',   text: '用大阿爾克納累計通關 10 層',      dust: 60,  ...arcSchool10('tarot') },
+  { id: 'iching1', tier: 2, icon: '☯', name: '卦象成陣',   text: '用易經卜卦累計通關 10 層',        dust: 60,  ...arcSchool10('iching') },
+  { id: 'astro1',  tier: 2, icon: '☉', name: '星河行者',   text: '用西洋占星累計通關 10 層',        dust: 60,  ...arcSchool10('astro') },
+  { id: 'rune1',   tier: 2, icon: 'ᚱ', name: '符文刻印師', text: '用盧恩符文累計通關 10 層',        dust: 60,  ...arcSchool10('rune') },
+  { id: 'allFour', tier: 3, icon: '🔮', name: '四象歸一',   text: '盧恩、塔羅、易經、占星各通關 10 層', dust: 200,
+    check: (r, m) => ['rune', 'tarot', 'iching', 'astro'].every(id => arcSF(m, id) >= 10),
+    prog: m => [['rune', 'tarot', 'iching', 'astro'].filter(id => arcSF(m, id) >= 10).length, 4] },
+  { id: 'f25',     tier: 3, icon: '🌋', name: '深淵之心',   text: '通關第 25 層',                    dust: 250, ...arcCleared(25) },
+  { id: 'gate3',   tier: 3, icon: '🗝️', name: '守門者剋星', text: '擊敗 3 位混沌守門者(第 10、20、30 層)', dust: 150,
+    check: (r, m) => ((m.counts || {}).gate10 || 0) >= 3, prog: m => [Math.min(3, (m.counts || {}).gate10 || 0), 3] },
+  { id: 'kill300', tier: 2, icon: '☠️', name: '萬鬼辟易',   text: '一層裡擊敗 200 隻',               dust: 90,  check: r => r.kills >= 200 },
+  { id: 'relic15', tier: 2, icon: '🧰', name: '遺物獵人',   text: '一層裡同時帶著 12 件遺物',        dust: 80,  check: r => r.relics >= 12 },
+  { id: 'forge3',  tier: 2, icon: '⚒️', name: '鍛造大師',   text: '一層裡把一件可升級遺物升到 III',  dust: 60,  check: r => (r.maxLv || 0) >= 3 },
+  { id: 'clean3',  tier: 3, icon: '💠', name: '無瑕之舞',   text: '一整層 10 波完全沒受傷就通關',    dust: 150, check: r => r.cleared && r.cleanFloor },
+  { id: 'runs10',  tier: 1, icon: '🎟️', name: '地城常客',   text: '累計挑戰 20 次',                  dust: 50,  check: (r, m) => (m.attempts || 0) >= 20,
+    prog: m => [Math.min(20, m.attempts || 0), 20] },
+  { id: 'dust1k',  tier: 3, icon: '✨', name: '星塵收藏家', text: '累計獲得 1000 星塵',              dust: 100, check: (r, m) => (m.dustTotal || 0) >= 1000,
+    prog: m => [Math.min(1000, m.dustTotal || 0), 1000] },
+  { id: 'ganzhi1', tier: 2, icon: '甲', name: '干支通曉',   text: '用天干地支累計通關 10 層',        dust: 60,  ...arcSchool10('ganzhi') },
+  { id: 'alchemy1',tier: 2, icon: '⚗️', name: '煉金學徒',   text: '用煉金術累計通關 10 層',          dust: 60,  ...arcSchool10('alchemy') },
+  { id: 'wuxing',  tier: 2, icon: '☯', name: '五行流轉',   text: '一層裡觸發 30 次五行相生',        dust: 80,  check: r => (r.flow || 0) >= 30 },
+  { id: 'stone3',  tier: 3, icon: '🔴', name: '賢者之石',   text: '一層裡煉成 3 次賢者之石',         dust: 120, check: r => (r.stones || 0) >= 3 },
+  { id: 'allSix',  tier: 3, icon: '🌌', name: '六道歸一',   text: '六個流派各通關 10 層',            dust: 300,
+    check: (r, m) => ARC_SCHOOLS.every(s => arcSF(m, s.id) >= 10),
+    prog: m => [ARC_SCHOOLS.filter(s => arcSF(m, s.id) >= 10).length, 6] }
 ];
 
 /* ---------- 天賦樹(局外成長) ----------
@@ -333,15 +336,25 @@ const ARC_ACHIEVEMENTS = [
 const ARC_TALENTS = [
   { id: 'hp1',   path: 'life',  name: '堅韌 I',   cost: 30,  text: '最大生命 +10',      mod: { Max_HP: 10 } },
   { id: 'hp2',   path: 'life',  name: '堅韌 II',  cost: 70,  need: 'hp1', text: '最大生命 +15', mod: { Max_HP: 15 } },
-  { id: 'arm1',  path: 'life',  name: '岩膚',     cost: 120, need: 'hp2', text: 'Armor +1、開局 10 護盾', mod: { Armor: 1, startShield: 10 } },
+  { id: 'arm1',  path: 'life',  name: '岩膚',     cost: 120, need: 'hp2', text: 'Armor +1、每層開頭 10 護盾', mod: { Armor: 1, startShield: 10 } },
   { id: 'atk1',  path: 'might', name: '鋒芒 I',   cost: 30,  text: '基礎攻擊 +5%',      mod: { Base_Attack_Multiplier: 0.05 } },
   { id: 'crit1', path: 'might', name: '洞察',     cost: 70,  need: 'atk1', text: '爆擊率 +4%', mod: { Crit_Rate: 0.04 } },
   { id: 'atk2',  path: 'might', name: '鋒芒 II',  cost: 120, need: 'crit1', text: '基礎攻擊 +10%', mod: { Base_Attack_Multiplier: 0.10 } },
   { id: 'draw1', path: 'arcane', name: '靈巧',    cost: 30,  text: '補牌延遲 -0.1 秒',   mod: { Draw_Delay: -0.1 } },
-  { id: 'en1',   path: 'arcane', name: '蓄能',    cost: 70,  need: 'draw1', text: '開局 30 能量', mod: { startEnergy: 30 } },
+  { id: 'en1',   path: 'arcane', name: '蓄能',    cost: 70,  need: 'draw1', text: '每層開頭 30 能量', mod: { startEnergy: 30 } },
   { id: 'hand1', path: 'arcane', name: '博學',    cost: 160, need: 'en1', text: '手牌上限 +1', mod: { Hand_Capacity: 1 } }
 ];
 const ARC_TALENT_PATHS = { life: '生命', might: '力量', arcane: '秘儀' };
+
+/* 基礎修練:天賦點完之後的星塵出口,可以一直買(每一級越來越貴,有上限)。
+   卡在某一層的學生多打幾次、累積星塵就能變強,不會永遠卡關。 */
+const ARC_TRAIN = [
+  { id: 'hp',     icon: '❤️', name: '體魄', text: '最大生命 +5',     cost: 40, step: 20, max: 30, mod: { Max_HP: 5 } },
+  { id: 'atk',    icon: '⚔️', name: '力量', text: '基礎攻擊 +2%',    cost: 50, step: 25, max: 30, mod: { Base_Attack_Multiplier: 0.02 } },
+  { id: 'shield', icon: '🛡️', name: '守護', text: '每一波開頭護盾 +2', cost: 40, step: 20, max: 20, mod: { Room_Shield: 2 } },
+  { id: 'crit',   icon: '🎯', name: '專注', text: '爆擊率 +0.5%',    cost: 60, step: 30, max: 20, mod: { Crit_Rate: 0.005 } },
+  { id: 'energy', icon: '⚡', name: '蓄能', text: '每層開頭能量 +5', cost: 40, step: 20, max: 10, mod: { startEnergy: 5 } }
+];
 
 /* 守護神獸的學生(已經是第四階)星塵 ×1.2:
    故事上牠「本來就是這個型態」,不是暫時變身,所以收穫多一點。 */

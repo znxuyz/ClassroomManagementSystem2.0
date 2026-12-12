@@ -224,11 +224,10 @@ ARC_DECKS.alchemy = { cats: ARC_ALCHEMY_CATS, cards: ARC_ALCHEMY, combos: ARC_AL
 ARC_SCHOOLS.push(
   { id: 'ganzhi', name: '天干地支', icon: '甲', ready: true,
     blurb: '十天干的上古神術、十二生肖的召喚;照五行相生的順序出牌,越打越強。',
-    unlock: { text: '用任兩個流派抵達第 10 層',
-      test: m => ['rune1', 'tarot1', 'iching1', 'astro1'].filter(id => (m.achievements || []).includes(id)).length >= 2 } },
+    unlock: null },
   { id: 'alchemy', name: '煉金術', icon: '☿︎', ready: true,
     blurb: '硫、汞、鹽與七種金屬,經過黑白黃紅四道工序,最後煉成賢者之石。',
-    unlock: { text: '累計獲得 1000 星塵', test: m => (m.dustTotal || 0) >= 1000 } }
+    unlock: null }
 );
 
 /* ═════════ 兩派專用遺物(規則和其他派一樣:每派固定 20 件 + 可升級 10 組 × 3 階) ═════════

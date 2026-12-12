@@ -47,7 +47,7 @@ const ArcGame = {
     this.resize();
     this.running = true;
     this.paused = false;
-    this._finished = false;
+    this._settled = false;
     this._camInit = false;
     this._last = performance.now();
     const loop = now => {
@@ -356,36 +356,147 @@ const ArcGame = {
   },
   pick(arr) { return arr[Math.floor(this.rand() * arr.length)]; },
 
+  /* ---------- 爬塔 ----------
+     一座塔一直往下打,沒有「一局」:每次進來都從上次停的地方接著打。
+     · 每層 10 波。第 10 波照樓層規則:個位數 3、8 小 Boss,5 大 Boss,
+       每 10 層兩階段守門者,其他層是精英大波。
+     · 第 1~9 波打完各選一件遺物;第 3、6 波後隨機出現商店、事件或營火。
+     · 每波開頭自動存檔(ArcMeta.data.tower.save),下課關掉下次從那一波接著打。
+     · 第 5 波開頭是存檔點(tower.cp):死掉回到第 5 波,還沒到就回第 1 波。
+     · 遺物、金幣只在這一層有效;通關時依遺物等級換成星塵(ArcMeta.settleFloor)。
+     · 流派只有在一層的最開頭才能換。 */
+  WAVES: 10,
+
   newRun() {
     this._seed = (Date.now() & 0xffffff) | 1;
-    const st = this.opt.stats || ArcMeta.startStats();
-    this.base = st;
-    this._tinBoost = false; this._gzLast = null; this._gzChain = 0;
-    this.p = {
-      x: 0, z: 0, r: 0.5, face: Math.PI, hp: st.Max_HP, shield: st.startShield || 0,
-      energy: st.startEnergy || 0, gold: 0, buffs: [], iframe: 0, invuln: 0, armorUp: 0,
-      moveTarget: null, moving: false, still: 0, slow: { p: 0, t: 0 }, extraAtk: 0,
-      stealth: 0, lastHurt: 0, pierceN: 0
-    };
     this.relics = [];
-    this.run = { floor: 1, kills: 0, bosses: 0, ults: 0, relics: 0, maxGold: 0, cleanFloors: 0,
-                 combosSeen: 0, combos: {}, score: 0, gate10: 0, t0: Date.now(), shopBuys: 0, flow: 0, stones: 0,
-                 school: this.opt.school || 'rune' };
-    this.floor = 1;
-    this.S = arcDeck(this.opt.school);
-    this.deck = this.shuffle(arcDeckList(this.opt.school));
-    this.run.comboTotal = this.S.combos.length;
-    this.rerolls = 0;
-    this.discard = [];
-    this.hand = [];
-    this.sel = [];
-    for (let i = 0; i < this.stat('Hand_Capacity'); i++) this.hand.push({ id: this.drawCard(), t: 0 });
+    this.hand = []; this.sel = []; this.deck = []; this.discard = [];
     this.enemies = []; this.bullets = []; this.ebullets = []; this.zones = [];
     (this.orbit || []).forEach(o => this.removeMesh(o));
     this.fx = []; this.pickups = []; this.decoys = []; this.orbit = []; this.later = [];
     this.timeScale = 1; this.bt = 0;
     this.time = 0;
-    this.startFloor();
+    if (this.opt.save) this.restore(this.opt.save);
+    else this.beginFloor(this.opt.floor || 1);
+  },
+
+  freshPlayer() {
+    const st = this.base;
+    return {
+      x: 0, z: 0, r: 0.5, face: Math.PI, hp: st.Max_HP, shield: st.startShield || 0,
+      energy: st.startEnergy || 0, gold: 0, buffs: [], iframe: 0, invuln: 0, armorUp: 0,
+      moveTarget: null, moving: false, still: 0, slow: { p: 0, t: 0 }, extraAtk: 0,
+      stealth: 0, lastHurt: 0, pierceN: 0
+    };
+  },
+
+  /* 這一次挑戰的紀錄(成就與結算用) */
+  blankRun(floor, school) {
+    return { floor, wave: 1, kills: 0, bosses: 0, ults: 0, relics: 0, maxGold: 0, cleanWaves: 0, hurt: false,
+             combosSeen: 0, combos: {}, gate10: 0, t0: Date.now(), shopBuys: 0, flow: 0, stones: 0, maxLv: 0,
+             school: school || 'rune', comboTotal: 0 };
+  },
+
+  /* 換流派:牌庫、手牌整副換掉 */
+  setSchool(id) {
+    this.opt.school = id;
+    this.S = arcDeck(id);
+    this.deck = this.shuffle(arcDeckList(id));
+    this.discard = []; this.sel = []; this.hand = [];
+    this.run.school = id;
+    this.run.comboTotal = this.S.combos.length;
+    this._tinBoost = false; this._gzLast = null; this._gzChain = 0;
+    for (let i = 0; i < this.stat('Hand_Capacity'); i++) this.hand.push({ id: this.drawCard(), t: 0 });
+    ArcUI.refreshHand();
+  },
+
+  /* 一層的最開頭:遺物、金幣、營火加的生命全部歸零,可以換流派 */
+  beginFloor(floor) {
+    this.floor = floor;
+    this.S = arcDeck(this.opt.school);
+    this.base = Object.assign({}, this.opt.stats || ArcMeta.startStats());
+    this.relics = [];
+    this.p = this.freshPlayer();
+    this.cp = null;
+    this.rerolls = 0;
+    this.run = this.blankRun(floor, this.opt.school);
+    this.clearArena();
+    this.phase = 'pick';
+    const owned = (this.opt.schools || []).filter(id => ARC_DECKS[id]);
+    const go = id => {
+      this.setSchool(id);
+      this.buildFloor();
+      ArcUI.refresh();
+      this.startWave(1);
+    };
+    if (owned.length > 1) ArcUI.schoolPick(owned, this.opt.school, go);
+    else go(owned[0] || this.opt.school || 'rune');
+  },
+
+  /* ---------- 存檔 ----------
+     一份「這一波開頭」的樣子:讀回來就能從這一波重打 */
+  snapshot() {
+    const keep = R => { try { return JSON.parse(JSON.stringify(R.st || {})); } catch (e) { return {}; } };
+    const r = this.run, p = this.p;
+    return {
+      floor: this.floor, wave: this.wave, school: this.opt.school, rerolls: this.rerolls || 0,
+      hpBonus: (this.base.Max_HP || 0) - ((this.opt.stats || {}).Max_HP || 0),
+      hp: Math.max(1, Math.ceil(p.hp)), shield: Math.ceil(p.shield), energy: Math.floor(p.energy),
+      gold: p.gold, extraAtk: p.extraAtk || 0,
+      relics: this.relics.map(R => ({ id: R.def.id, lv: R.lv, st: keep(R) })),
+      run: { kills: r.kills, bosses: r.bosses, ults: r.ults, maxGold: r.maxGold, cleanWaves: r.cleanWaves, hurt: r.hurt,
+             combos: Object.assign({}, r.combos), gate10: r.gate10, t0: r.t0, shopBuys: r.shopBuys, flow: r.flow,
+             stones: r.stones, maxLv: r.maxLv }
+    };
+  },
+
+  restore(sv) {
+    this.floor = sv.floor;
+    this.base = Object.assign({}, this.opt.stats || ArcMeta.startStats());
+    this.base.Max_HP += sv.hpBonus || 0;
+    this.relics = [];
+    this.p = this.freshPlayer();
+    this.cp = (this.opt.cp && this.opt.cp.floor === sv.floor) ? this.opt.cp : null;
+    this.run = this.blankRun(sv.floor, sv.school);
+    Object.assign(this.run, JSON.parse(JSON.stringify(sv.run || {})));
+    this.clearArena();
+    this.setSchool(ARC_DECKS[sv.school] ? sv.school : 'rune');
+    (sv.relics || []).forEach(o => {
+      const def = ARC_RELICS.find(d => d.id === o.id);
+      if (!def) return;
+      const R = { def, lv: def.up ? Math.max(1, Math.min(3, o.lv || 1)) : 0, st: o.st || {}, mod: null };
+      R.L = this.relicLevelData(def, R.lv);
+      this.relics.push(R);
+      const h = ArcRelicFx[def.id];
+      if (h && h.init) h.init(this, R);
+      this.relicStatMod(R);
+    });
+    this.run.relics = this.relics.length;
+    Object.assign(this.p, { hp: Math.min(this.stat('Max_HP'), sv.hp || 1), shield: sv.shield || 0, energy: sv.energy || 0,
+                            gold: sv.gold || 0, extraAtk: sv.extraAtk || 0 });
+    this.rerolls = sv.rerolls || 0;
+    this.buildFloor();
+    ArcUI.refresh();
+    this.startWave(sv.wave || 1, true);
+  },
+
+  /* 每波開頭存一次檔;第 5 波開頭另外記成存檔點 */
+  saveTower(o) {
+    const snap = this.snapshot();
+    if (this.wave === 5 && !(this.cp && this.cp.floor === this.floor)) this.cp = snap;
+    if (this.opt.onSave) this.opt.onSave(Object.assign({ save: snap, cp: this.cp }, o || {}));
+    return snap;
+  },
+
+  /* 場地清空(換層、重打) */
+  clearArena() {
+    this.enemies.forEach(e => { this.removeMesh(e); this.removeMesh(e.tele); });
+    [this.bullets, this.ebullets, this.zones, this.pickups, this.decoys, this.orbit].forEach(list => (list || []).forEach(o => this.removeMesh(o)));
+    this.enemies = []; this.bullets = []; this.ebullets = []; this.zones = []; this.pickups = []; this.decoys = []; this.orbit = [];
+    (this.hazards || []).forEach(h => this.removeMesh(h.mark)); this.hazards = [];
+    this.later = [];
+    this.boss = null;
+    if (typeof ArcUI !== 'undefined' && ArcUI.root) ArcUI.bossBar(null);
   },
 
   shuffle(a) {
@@ -469,53 +580,58 @@ const ArcGame = {
     return 'normal';
   },
 
-  /* 越深越強:血量每層 +16%,傷害每層 +8% */
-  scale(f) { return { hp: 1 + 0.16 * (f - 1) + 0.004 * (f - 1) * (f - 1), dmg: 1 + 0.08 * (f - 1) }; },
+  /* 越深越強:血量每層 +10%,傷害每層 +5%;同一層後面的波次再強一點。
+     遺物每層歸零,能帶著走的只有天賦與基礎修練,所以比以前的「一局」平緩 */
+  scale(f) {
+    const w = Math.max(0, (this.wave || 1) - 1);
+    return { hp: (1 + 0.1 * (f - 1) + 0.002 * (f - 1) * (f - 1)) * (1 + 0.035 * w), dmg: (1 + 0.05 * (f - 1)) * (1 + 0.015 * w) };
+  },
 
-  startFloor() {
-    this.floor = this.run.floor;
-    this.buildFloor();
+  startWave(w, resumed) {
+    this.wave = w;
+    this.run.wave = w;
+    if (resumed) { this.clearArena(); }
     this.p.x = 0; this.p.z = this.H - 2.2; this.p.face = Math.PI;
     this.p.moveTarget = null;
-    this.enemies.forEach(e => this.removeMesh(e));
-    [this.bullets, this.ebullets, this.zones, this.pickups].forEach(list => list.forEach(o => this.removeMesh(o)));
-    this.enemies = []; this.bullets = []; this.ebullets = []; this.zones = []; this.pickups = [];
-    this.decoys.forEach(d => this.removeMesh(d)); this.decoys = [];
-    (this.hazards || []).forEach(h => this.removeMesh(h.mark)); this.hazards = [];
-    const kind = this.floorKind(this.floor);
-    const waves = Math.min(4, 2 + Math.floor((this.floor - 1) / 6));
-    this.plan = [];
-    for (let i = 0; i < (kind === 'normal' ? waves : Math.max(1, waves - 1)); i++) this.plan.push({ kind: 'wave' });
-    if (kind !== 'normal') this.plan.push({ kind });
-    this.phase = 'intro';
-    this.phaseT = 1.4;
-    this.floorHurt = false;
+    this.p.buffs = [];
+    this.p.iframe = 1;
+    this.waveHurt = false;
     this.hornUsed = false;
-    this.rerolls = 0;
     this.firstCombo = false;
-    /* 提爾的斷臂繃帶等:每進一個房間給的護盾 */
+    if (w === 1) this.floorHurt = false;
+    else if (resumed) this.floorHurt = !!this.run.hurt;
+    this.saveTower();
+    /* 提爾的斷臂繃帶等:每一波開頭給的護盾 */
     if (this.stat('Room_Shield')) this.p.shield += this.stat('Room_Shield');
     this.emit('onRoom');
-    ArcUI.banner(`第 ${this.floor} 層`, { mini: '小 Boss 層', boss: '大 Boss 層', gate: '守門者 · 兩階段' }[kind] || '');
+    const kind = this.floorKind(this.floor);
+    const last = w === this.WAVES;
+    this.plan = [{ kind: last && kind !== 'normal' ? kind : 'wave', big: last }];
+    this.phase = 'intro';
+    this.phaseT = 1.4;
+    const tag = last ? ({ mini: '小 Boss', boss: '大 Boss', gate: '守門者 · 兩階段' }[kind] || '精英大波') : (w === 5 ? '存檔點' : '');
+    ArcUI.banner(`第 ${this.floor} 層 · 第 ${w} / ${this.WAVES} 波`, tag);
     ArcUI.refresh();
   },
 
   nextStep() {
     const step = this.plan.shift();
-    if (!step) { this.floorCleared(); return; }
+    if (!step) { this.waveCleared(); return; }
     this.phase = 'fight';
-    if (step.kind === 'wave') this.spawnWave();
+    if (step.kind === 'wave') this.spawnWave(step.big);
     else this.spawnBoss(step.kind);
   },
 
-  spawnWave() {
-    const f = this.floor;
-    const n = Math.min(18, 4 + Math.floor(f * 0.9) + Math.floor(this.rand() * 3));
+  spawnWave(big) {
+    const f = this.floor, w = this.wave || 1;
+    let n = Math.min(22, 4 + Math.floor(f * 0.5) + Math.floor(w * 0.7) + Math.floor(this.rand() * 3));
+    if (big) n = Math.min(24, n + 4);
     const pool = Object.keys(ARC_ENEMIES).filter(k => ARC_ENEMY_FROM[k] <= f);
     let elites = 0;
+    const maxElite = big ? 3 + Math.floor(f / 10) : 1 + Math.floor(f / 8);
     for (let i = 0; i < n; i++) {
       const type = this.pick(pool);
-      const elite = elites < 1 + Math.floor(f / 8) && this.rand() < 0.1 + f * 0.012;
+      const elite = elites < maxElite && (big ? i % 5 === 0 : this.rand() < 0.08 + f * 0.01 + w * 0.006);
       if (elite) elites++;
       this.spawnAt(this.edgeSpot(), type, { elite, delay: 0.2 + i * 0.12 });
     }
@@ -562,30 +678,64 @@ const ArcGame = {
     ArcUI.bossBar(e);
   },
 
-  floorCleared() {
-    this.phase = 'clear';
+  /* 一波打完:第 10 波 → 通關;其他 → 選遺物(第 3、6 波後再來商店/事件/營火)→ 下一波 */
+  waveCleared() {
     this.boss = null;
     ArcUI.bossBar(null);
-    if (!this.floorHurt) this.run.cleanFloors++;
-    /* 地上的金幣自動吸過來,不必再跑一圈撿 */
+    if (!this.waveHurt) this.run.cleanWaves++;
     this.pickups.forEach(pk => { pk.magnet = true; });
+    this.phase = 'clear';
+    const w = this.wave;
+    if (w >= this.WAVES) { this.later.push({ t: 1.1, fn: () => this.floorCleared() }); return; }
+    const next = () => this.startWave(w + 1);
     this.later.push({ t: 1.1, fn: () => {
       this.phase = 'reward';
       ArcUI.relicChoice(this.relicOffer(3), id => {
-        this.addRelic(id);
-        this.betweenFloors();
+        if (id) this.addRelic(id);
+        if (w === 3 || w === 6) this.betweenWaves(next);
+        else next();
       });
     } });
   },
 
-  betweenFloors() {
+  betweenWaves(go) {
     const r = this.rand();
     const kind = r < 0.38 ? 'shop' : r < 0.76 ? 'event' : 'camp';
     this.phase = 'node';
-    const go = () => { this.run.floor++; this.startFloor(); };
     if (kind === 'shop') ArcUI.shop(this.shopStock(), go);
     else if (kind === 'event') ArcUI.event(this.pick(ArcEvents), go);
     else ArcUI.camp(go);
+  },
+
+  /* 第 10 波打完:這一層通關 */
+  floorCleared() {
+    if (this._settled) return;
+    this._settled = true;
+    this.phase = 'done';
+    const r = this.run;
+    r.cleared = true;
+    r.cleanFloor = !this.floorHurt;
+    r.secs = Math.round((Date.now() - r.t0) / 1000);
+    r.relicList = this.relics.map(R => ({ up: !!R.def.up, lv: R.lv, rarity: R.def.rarity || 1 }));
+    const res = this.opt.onFloorEnd ? this.opt.onFloorEnd(r) : { dust: 0, got: [] };
+    ArcUI.floorResult(r, res);
+  },
+
+  /* 下一層(通關畫面的「前往下一層」) */
+  nextFloor() {
+    this._settled = false;
+    ArcUI.closeModal();
+    this.pHolder.visible = true;
+    this.beginFloor(this.floor + 1);
+  },
+
+  /* 死掉之後重來:有第 5 波存檔點就從那裡,沒有就整層重來 */
+  retry() {
+    this._settled = false;
+    ArcUI.closeModal();
+    this.pHolder.visible = true;
+    if (this.cp && this.cp.floor === this.floor) { this.opt.cp = this.cp; this.restore(this.cp); }
+    else this.beginFloor(this.floor);
   },
 
   /* ---------- 遺物 ---------- */
@@ -818,7 +968,7 @@ const ArcGame = {
   },
 
   cast() {
-    if (this.phase === 'intro' || this.phase === 'dead' || ArcUI.modalOpen()) return;
+    if (this.phase === 'intro' || this.phase === 'dead' || this.phase === 'pick' || this.phase === 'done' || ArcUI.modalOpen()) return;
     const rc = this.recipe();
     if (!rc.ok) { if (rc.why) ArcUI.toast(rc.why); return; }
     const aim = this.aim();
@@ -1464,7 +1614,7 @@ const ArcGame = {
 
   hurt(amt, o) {
     const p = this.p;
-    if (this.phase === 'dead' || this.phase === 'clear' || this.phase === 'reward' || this.phase === 'node') return;
+    if (this.phase === 'dead' || this.phase === 'clear' || this.phase === 'reward' || this.phase === 'node' || this.phase === 'pick' || this.phase === 'done') return;
     if (p.invuln > 0 || p.iframe > 0) return;
     o = o || {};
     if (o.bullet && p.blockers > 0) { p.blockers--; this.puff(p.x, p.z, 0xffe080, 1.2); ArcUI.refresh(); return; }
@@ -1489,7 +1639,7 @@ const ArcGame = {
     if (o.elem && o.elem !== 'phys') v *= 1 - Math.min(0.75, this.stat('Elemental_Resistance'));
     else v = Math.max(1, v - this.stat('Armor'));
     v = Math.round(v);
-    this.floorHurt = true;
+    this.floorHurt = true; this.waveHurt = true; this.run.hurt = true;
     if (p.shield > 0) {
       const s = Math.min(p.shield, v);
       p.shield -= s; v -= s;
@@ -1554,20 +1704,28 @@ const ArcGame = {
     this.p.hp = 0;
     this.puff(this.p.x, this.p.z, 0x9be8ff, 3);
     this.pHolder.visible = false;
-    this.later.push({ t: 1.4, fn: () => this.finish(false) });
+    this.later.push({ t: 1.4, fn: () => this.fell() });
   },
 
-  /* 一局結束(死掉或自己離開) */
-  finish(quit) {
-    if (this._finished) return;
-    this._finished = true;
+  /* 力竭:照打完的波數給部分星塵,存檔退回存檔點 */
+  fell() {
+    if (this._settled) return;
+    this._settled = true;
     const r = this.run;
-    r.floor = this.floor;
-    r.score = (this.floor - 1) * 100 + r.kills * 5 + r.bosses * 300 + this.p.gold;
+    r.cleared = false;
+    r.wavesDone = Math.max(0, this.wave - 1);
     r.secs = Math.round((Date.now() - r.t0) / 1000);
-    r.quit = !!quit;
-    const res = ArcMeta.settle(r, this.opt.guardian);
-    ArcUI.result(r, res);
+    const back = this.cp && this.cp.floor === this.floor ? this.cp : null;
+    const res = this.opt.onFloorEnd ? this.opt.onFloorEnd(r, { back }) : { dust: 0, got: [] };
+    ArcUI.floorResult(r, res, back);
+  },
+
+  /* 中途離開:存這一波的開頭(生命照現在的),下次從這一波接著打 */
+  leave() {
+    if (this.phase === 'dead' || this.phase === 'done') return;
+    const snap = this.snapshot();
+    snap.hp = Math.max(1, Math.min(snap.hp, Math.ceil(this.p.hp)));
+    if (this.opt.onSave) this.opt.onSave({ save: snap, cp: this.cp, leave: true });
   },
 
   /* ---------- 子彈 ---------- */
