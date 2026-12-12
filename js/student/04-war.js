@@ -129,6 +129,8 @@ Object.assign(StudentApp, {
        看得到戰況,他才會先想好等一下要打哪一格。 */
     const win = Territory.openWindow(c);
     const night = !win.open && this.canUse('war_night');
+    // 地圖要先畫,畫的時候才知道「剛剛有沒有拿下格子」(佔領橫幅要用)
+    const mapHtml = renderHexMap(c, map, { groupIdx, onClick: 'StudentApp.attackHex', zoom: _territoryZoom });
 
     return `
       ${win.open ? '' : `
@@ -139,11 +141,7 @@ Object.assign(StudentApp, {
             每天 <strong>${win.from}</strong> 到 <strong>${win.to}</strong> 才打得了 ——
             地圖和戰況照樣看得到,先想好等一下要打哪一格。
           </div>
-          ${night ? `
-            <button class="btn btn-accent btn-small"
-                    onclick="StudentApp.useNight()"
-                    title="用掉一次夜襲,休息時間也能打 ${this.skillPower('war_night')} 格">
-              🌙 夜襲(剩 ${this.skillLeft('war_night')})</button>` : ''}
+          ${night ? `<span class="war-bar-tip">可以用下面技能列的「夜襲」</span>` : ''}
         </div>`}
       ${coolLeft > 0 ? `
         <div class="war-cooldown-bar">
@@ -153,25 +151,20 @@ Object.assign(StudentApp, {
             還要等 <strong id="warCooldown">${Math.ceil(coolLeft / 1000)} 秒</strong>
             才能再出手。趁這段時間把題目看清楚吧!
           </div>
-          ${this.canUse('war_focus') ? `
-            <button class="btn btn-accent btn-small"
-                    onclick="StudentApp.useFocus()"
-                    title="用掉一次靜心,立刻解除這次冷卻">
-              🌀 靜心(剩 ${this.skillLeft('war_focus')})</button>` : ''}
+          ${this.canUse('war_focus')
+            ? `<span class="war-bar-tip">可以用下面技能列的「靜心」</span>` : ''}
         </div>` : ''}
       <div class="war-header" style="border-color:${color}">
         <div class="war-head-row">
           <div class="war-my-group" style="color:${color}">我是第 ${groupIdx + 1} 組</div>
-          <button class="btn btn-ghost btn-small"
-                  onclick="centerOnGroup(${groupIdx})">⌖ 回到我的領地</button>
-          ${typeof SFX !== 'undefined' ? sfxToggleHtml() : ''}
-          ${this.skillsOn() && this.owns('war_power') && this.skillPower('war_power') > 0 ? `
-            <button class="btn btn-small ${this.armedSkill === 'war_power' ? 'btn-accent' : 'btn-ghost'}"
-                    ${this.skillLeft('war_power') > 0 ? '' : 'disabled'}
-                    onclick="StudentApp.armWarPower()"
-                    title="開啟後,下一題答對的佔領分變 ${this.skillPower('war_power')} 倍">
-              ⚔️ 猛擊 ×${this.skillPower('war_power')}${this.armedSkill === 'war_power'
-                ? ' 已待命' : `(剩 ${this.skillLeft('war_power')})`}</button>` : ''}
+          <div class="war-head-acts">
+            <button class="btn btn-ghost btn-small"
+                    onclick="centerOnGroup(${groupIdx})">${svgIcon('locate', 16)} 回到我的領地</button>
+            <button class="btn btn-small ${this._warRulesOpen ? 'btn-accent' : 'btn-ghost'}"
+                    aria-expanded="${this._warRulesOpen ? 'true' : 'false'}"
+                    onclick="StudentApp.toggleWarRules()">${svgIcon('help', 16)} 規則</button>
+            ${typeof SFX !== 'undefined' ? sfxToggleHtml() : ''}
+          </div>
         </div>
         <div class="war-hint">
           ${win.open || this.nightLeft() > 0
@@ -185,8 +178,17 @@ Object.assign(StudentApp, {
       </div>
       ${/* 戰況排名改成蓋在地圖上(見 renderMapHud)——
             原本地圖上下各一份是重複的,而且投影時下面那份不在視線裡 */''}
-      ${renderHexMap(c, map, { groupIdx, onClick: 'StudentApp.attackHex', zoom: _territoryZoom })}
-      <div class="war-legend">
+      <div class="war-map-stage">
+        ${mapHtml}
+        ${this.warCaptureBanner()}
+      </div>
+      ${this._warRulesOpen ? `
+      <div class="war-rules" role="region" aria-label="蜂巢戰紀規則">
+        <div class="war-rules-head">
+          <strong>怎麼玩</strong>
+          <button class="btn btn-ghost btn-small" onclick="StudentApp.toggleWarRules()">收起來</button>
+        </div>
+        <div class="war-legend">
         <strong>空白的地</strong>:累積到 ${c.threshold} 分就立刻佔領。<br>
         <strong>別組的地</strong>:打下去會展開 ${c.battleSeconds} 秒的爭奪,
         時間內分數最高且達到 ${c.threshold} 分的那一組拿下。<br>
@@ -201,7 +203,120 @@ Object.assign(StudentApp, {
           每次攻擊最多 ${maxSwaps} 次 —— 換到的題目難度與分數都降一階。<br>`
           : this.owns('war_hand') ? `遇到<strong>還沒教過</strong>的題目,
           用<strong>✋ 巧手</strong>就可以換題 —— 換到的題目難度與分數都降一階。<br>` : ''}
-        灰色是尚未開放的區域,★ 是各組基地,不能被攻佔。
+        被雲蓋住的是還沒開放的區域,有城堡的格子是各組基地,不能被攻佔。
+        </div>
+      </div>` : ''}
+      ${this.renderWarSkillBar({ win, coolLeft })}`;
+  },
+
+  /* ============================================
+     規則收進按鈕
+     ────────────────────────────────────────────
+     規則原本是一大段小字常駐在地圖下面。每次都在,所以沒有人看;
+     真的想查的時候又得往下捲才找得到。改成標題列上一顆「規則」,
+     要看才打開。開著的狀態跨重繪保留(戰況每秒會重畫)。
+  ============================================ */
+  toggleWarRules() {
+    this._warRulesOpen = !this._warRulesOpen;
+    this.render();
+  },
+
+  /* ============================================
+     佔領橫幅
+     ────────────────────────────────────────────
+     拿下一格原本只有地圖上一圈光環,手機上一不注意就錯過。
+     「我們拿下了!」是這個遊戲最該被看見的一秒,所以在地圖上方
+     跳一條大字橫幅,兩秒多自己收掉,不擋點擊。被搶走也講,但語氣不同。
+     資料來自地圖繪製時算出的 _mapCapture(見 04-map-view.js)——
+     只有「這一次繪製剛好有易主」才會出現,其他重繪不會重播。
+  ============================================ */
+  warCaptureBanner() {
+    const m = typeof _mapCapture !== 'undefined' ? _mapCapture : null;
+    if (!m || (!m.gained && !m.lost)) return '';
+    clearTimeout(this._warBannerTimer);
+    this._warBannerTimer = setTimeout(() => {
+      const el = document.querySelector('.war-capture');
+      if (!el) return;
+      el.classList.add('is-leaving');
+      setTimeout(() => el.remove(), 320);
+    }, 2600);
+    const g = this.myGroupIdx();
+    const color = GROUP_COLORS[(g || 0) % GROUP_COLORS.length];
+    if (m.gained > 0) {
+      return `
+        <div class="war-capture" role="status" style="--team:${color}">
+          <span class="war-capture-big">拿下 ${m.gained} 格!</span>
+          <span class="war-capture-sub">第 ${g + 1} 組的領地變大了</span>
+        </div>`;
+    }
+    return `
+      <div class="war-capture is-lost" role="status">
+        <span class="war-capture-big">被搶走 ${m.lost} 格</span>
+        <span class="war-capture-sub">看看地圖,找機會搶回來</span>
+      </div>`;
+  },
+
+  /* ============================================
+     固定技能列
+     ────────────────────────────────────────────
+     技能原本散在四個地方:猛擊在標題列、夜襲在休息時間的提示條、
+     靜心在冷卻的提示條、加時與巧手在答題畫面 —— 孩子不知道自己
+     到底有哪些技能,也不知道哪一個「現在」能用。
+
+     改成一條貼在畫面底部的技能列,買過的戰鬥技能全部排在這裡:
+     現在能按的亮起來;要在別的時機才能用的(答題時、答錯時)
+     灰著,底下寫什麼時候用。加時與巧手的按鈕仍然在答題畫面,
+     那才是用得到它們的地方。
+  ============================================ */
+  renderWarSkillBar({ win, coolLeft }) {
+    if (!this.skillsOn()) return '';
+    const ORDER = ['war_power', 'war_night', 'war_focus', 'war_time', 'war_hand', 'war_shield'];
+    const ids = ORDER.filter(id => this.owns(id) && this.skillPower(id) > 0);
+    if (ids.length === 0) return '';
+
+    const tile = (id, ready, onclick, note, armed) => {
+      const sk = SkillEngine.byId(id);
+      if (!sk) return '';
+      return `
+        <button class="war-skill ${ready ? 'is-ready' : ''} ${armed ? 'is-armed' : ''}"
+                ${ready ? `onclick="${onclick}"` : 'disabled'}
+                title="${escapeHtml(sk.short)}">
+          ${skillIconHtml(sk, 30)}
+          <span class="war-skill-text">
+            <span class="war-skill-name">${escapeHtml(sk.name)}</span>
+            <span class="war-skill-note">${note}</span>
+          </span>
+        </button>`;
+    };
+
+    const tiles = ids.map(id => {
+      const left = this.skillLeft(id);
+      const p = this.skillPower(id);
+      const out = left > 0 ? '' : '次數用完了';
+      if (id === 'war_power') {
+        const armed = this.armedSkill === 'war_power';
+        return tile(id, left > 0, 'StudentApp.armWarPower()',
+          armed ? `已待命 ×${p}` : (out || `×${p} · 剩 ${left}`), armed);
+      }
+      if (id === 'war_night') {
+        if (this.nightLeft() > 0) return tile(id, false, '', `夜襲中 · 還能打 ${this.nightLeft()} 格`, true);
+        const ready = !win.open && left > 0;
+        return tile(id, ready, 'StudentApp.useNight()',
+          out || (win.open ? '休息時間才用' : `打 ${p} 格 · 剩 ${left}`));
+      }
+      if (id === 'war_focus') {
+        const ready = coolLeft > 0 && left > 0;
+        return tile(id, ready, 'StudentApp.useFocus()',
+          out || (ready ? `解除冷卻 · 剩 ${left}` : '被罰等待時用'));
+      }
+      if (id === 'war_shield') return tile(id, false, '', out || `答錯時用 · 剩 ${left}`);
+      return tile(id, false, '', out || `答題時用 · 剩 ${left}`);
+    }).join('');
+
+    return `
+      <div class="war-skillbar" role="toolbar" aria-label="我的技能">
+        <span class="war-skillbar-label">技能</span>
+        <div class="war-skillbar-list">${tiles}</div>
       </div>`;
   },
 
@@ -636,15 +751,47 @@ Object.assign(StudentApp, {
   /* 作答倒數。時間到就關掉題目 —— 機會已經用掉了,不能再回來慢慢查。 */
   startAnswerTimer() {
     clearInterval(this.tTimer);
+    /* 圓環的「滿格」= 這一次開始計時時剩下的時間。
+       開題、換題、加時都會重新呼叫這裡,所以加時之後圓環會補滿 —— 看得出「多了時間」。 */
+    this.tRingTotal = Math.max(1, this.tDeadline - Date.now());
     this.tTimer = setInterval(() => {
-      const left = Math.max(0, Math.ceil((this.tDeadline - Date.now()) / 1000));
+      const ms = Math.max(0, this.tDeadline - Date.now());
+      const left = Math.ceil(ms / 1000);
       const el = document.getElementById('warCountdownBig');
       if (el) {
         el.textContent = left + ' 秒';
-        el.classList.toggle('is-urgent', left <= 10);
+        const ring = el.closest('.war-q-ring');
+        (ring || el).classList.toggle('is-urgent', left <= 10);
+        const arc = ring && ring.querySelector('.war-q-ring-arc');
+        if (arc) arc.style.strokeDashoffset = this.ringOffset(ms);
       }
       if (left <= 0) this.timeUpWarAnswer();
     }, 250);
+  },
+
+  /* 圓環還剩多少。圓周 2π×20 ≈ 125.7,offset 越大代表剩越少。 */
+  ringOffset(ms) {
+    const C = 125.7;
+    const frac = Math.max(0, Math.min(1, ms / (this.tRingTotal || ms || 1)));
+    return (C * (1 - frac)).toFixed(1);
+  },
+
+  /* 作答倒數畫成一圈會變短的圓環,中間寫秒數。
+     原本只是一顆寫著「38 秒」的小膠囊,孩子要讀數字才知道快沒時間了;
+     圓環一眼就看得出「還剩多少」。最後 10 秒變紅。 */
+  warTimerRing() {
+    const ms = Math.max(0, this.tDeadline - Date.now());
+    const left = Math.ceil(ms / 1000);
+    return `
+      <span class="war-q-ring ${left <= 10 ? 'is-urgent' : ''}">
+        <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+          <circle class="war-q-ring-track" cx="24" cy="24" r="20" />
+          <circle class="war-q-ring-arc" cx="24" cy="24" r="20"
+                  stroke-dasharray="125.7" style="stroke-dashoffset:${this.ringOffset(ms)}"
+                  transform="rotate(-90 24 24)" />
+        </svg>
+        <span class="war-q-timer" id="warCountdownBig" role="timer">${left} 秒</span>
+      </span>`;
   },
 
   stopAnswerTimer() { clearInterval(this.tTimer); this.tTimer = null; },
@@ -741,8 +888,7 @@ Object.assign(StudentApp, {
             ? '<span class="war-q-again">這一題你答過了,所以只拿一半</span>' : ''}
           ${(c.wrongPenalty || 0) > 0
             ? `<span class="war-q-penalty">答錯 −${c.wrongPenalty}</span>` : ''}
-          ${this.tDeadline > 0 ? `<span class="war-q-timer" id="warCountdownBig">${
-            Math.max(0, Math.ceil((this.tDeadline - Date.now()) / 1000))} 秒</span>` : ''}
+          ${this.tDeadline > 0 ? this.warTimerRing() : ''}
         </div>
 
         <div class="war-q-acts">
@@ -769,14 +915,21 @@ Object.assign(StudentApp, {
         <div class="war-q-text noselect" oncopy="return false" oncontextmenu="return false"
              >${escapeHtml(q.text)}</div>
 
+        ${/* 選項排成 2×2 的大按鈕,像遊戲的答題鍵,手指一按就中。
+              有任何一個選項太長(一行放不下)就改回一排一個,免得字被擠成好幾行。 */''}
+        <div class="war-q-options ${q.options.some(o => o && String(o).length > 14) ? 'is-long' : ''}"
+             role="radiogroup" aria-label="選項">
         ${(this.tOptionOrder || q.options.map((o, i) => i))
             .map((orig, pos) => q.options[orig] ? `
-          <label class="student-option noselect ${this.tPickedAnswer === orig ? 'picked' : ''}"
+          <label class="student-option war-q-option noselect ${this.tPickedAnswer === orig ? 'picked' : ''}"
+                 role="radio" aria-checked="${this.tPickedAnswer === orig ? 'true' : 'false'}" tabindex="0"
                  oncopy="return false" oncontextmenu="return false"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();StudentApp.pickWarAnswer(${orig})}"
                  onclick="StudentApp.pickWarAnswer(${orig})">
             <span class="student-option-letter">${'ABCD'[pos]}</span>
-            <span>${escapeHtml(q.options[orig])}</span>
+            <span class="war-q-option-text">${escapeHtml(q.options[orig])}</span>
           </label>` : '').join('')}
+        </div>
 
         <button class="btn btn-primary btn-block btn-large" style="margin-top:14px;"
                 ${this.tPickedAnswer === null || this.tSubmitting ? 'disabled' : ''}

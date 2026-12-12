@@ -161,8 +161,9 @@
 /* 圖例要跟著地圖的配色走(見 js/01-constants.js 的 TERRITORY_ART)。
    改了地圖卻忘了改這裡的話,圖例會指著根本不存在的顏色。 */
 .lg-open   { background: #cbd98b; border: 1px solid #8aa05a; }
-.lg-lock   { background: #8d9a6d; box-shadow: inset 0 0 0 13px rgba(26,36,30,.5); }
-.lg-battle { background: #cbd98b; border: 2px solid #fff; outline: 1px solid #8aa05a; }
+/* 未開放現在蓋著雲,交戰中是橘色框 —— 圖例跟著換 */
+.lg-lock   { background: #eef3f4; border: 1px solid #9fb3bd; }
+.lg-battle { background: rgba(255, 150, 60, 0.35); border: 2px solid #ff9a3c; }
 .lg-sea    { background: #2f6f8f; }
 
 /* 大地圖要能捲動,否則兩千格縮成一片馬賽克。
@@ -195,6 +196,20 @@
 
 .hex.attackable:hover polygon {
   stroke-width: 5;
+  stroke: var(--sunset);
+}
+
+/* 地圖升級後,可以打的格子浮在領地上面:淡金色底 + 金色虛線框。
+   虛線讓它和領地的實線邊框分得開 —— 一個是「誰的地」,一個是「可以打」。 */
+.hex.attackable .tg-target {
+  fill: rgba(255, 236, 150, 0.28);
+  stroke: #ffd34d;
+  stroke-dasharray: 6 4;
+  stroke-linejoin: round;
+}
+
+.hex.attackable:hover .tg-target {
+  fill: rgba(255, 236, 150, 0.5);
   stroke: var(--sunset);
 }
 
@@ -782,7 +797,8 @@
 
 /* 會暈眩的人、或是「減少動態」的系統設定,一律不要動畫 */
 @media (prefers-reduced-motion: reduce) {
-  .hex.just-taken polygon { animation: none; }
+  .hex.just-taken polygon,
+  .hex.attackable polygon { animation: none; }
   .tg-taken { display: none; }
 }
 
@@ -916,4 +932,340 @@
   border-radius: 999px;
   background: var(--paper-shadow);
   color: var(--ink-soft);
+}
+
+/* ============================================
+   蜂巢戰紀介面升級(學生端)
+   ────────────────────────────────────────────
+   1. 規則收進標題列的「規則」按鈕(.war-rules)
+   2. 底部固定的技能列(.war-skillbar)
+   3. 拿下格子時跳出的佔領橫幅(.war-capture)
+   4. 答題畫面:圓形倒數(.war-q-ring)與 2×2 大按鈕(.war-q-options)
+============================================ */
+
+.war-head-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.war-head-acts .btn .icon { vertical-align: -3px; }
+
+/* 休息時間/冷卻的提示條裡,指向技能列的那一句 */
+.war-bar-tip {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-ink);
+  white-space: nowrap;
+}
+
+/* ---------- 1. 規則 ---------- */
+.war-rules {
+  background: var(--paper);
+  border: 1px solid var(--paper-shadow);
+  border-radius: var(--r-card);
+  padding: var(--pad-sm);
+  margin-top: 12px;
+}
+
+.war-rules-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.war-rules .war-legend {
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink-soft);
+  margin-top: 0;
+}
+
+/* ---------- 3. 佔領橫幅 ---------- */
+.war-map-stage { position: relative; }
+
+.war-capture {
+  --team: var(--forest);
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  z-index: 5;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 26px 12px;
+  border-radius: var(--r-pill);
+  background: var(--team);
+  border: 3px solid #fffaf0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  color: #fff;
+  text-align: center;
+  pointer-events: none;          /* 不擋地圖的點擊 */
+  white-space: nowrap;
+  animation: warCaptureIn var(--dur-slow) var(--ease-out);
+  transition: opacity var(--dur) ease, transform var(--dur) ease;
+}
+
+.war-capture.is-lost {
+  background: var(--sick-deep);
+}
+
+.war-capture.is-leaving {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-8px);
+}
+
+.war-capture-big {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.war-capture-sub {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.92;
+}
+
+@keyframes warCaptureIn {
+  0%   { opacity: 0; transform: translateX(-50%) scale(0.6); }
+  60%  { opacity: 1; transform: translateX(-50%) scale(1.06); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+/* ---------- 2. 技能列 ----------
+   貼在畫面底部:捲到地圖哪裡都按得到。
+   能按的亮起來(金色邊),還不到時機的灰著,底下寫什麼時候用。 */
+.war-skillbar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  background: var(--paper);
+  border: 1px solid var(--paper-shadow);
+  border-radius: var(--r-tile);
+  box-shadow: var(--shadow-md);
+}
+
+.war-skillbar-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  writing-mode: vertical-rl;
+  letter-spacing: 2px;
+}
+
+.war-skillbar-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  flex: 1;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+
+.war-skill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 48px;
+  padding: 6px 12px 6px 8px;
+  background: var(--paper-warm);
+  border: 2px solid var(--paper-shadow);
+  border-radius: var(--r-tile);
+  font-family: var(--font-body);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+
+.war-skill.is-ready { border-color: var(--gold); }
+
+.war-skill.is-ready:hover {
+  background: color-mix(in srgb, var(--gold) 16%, var(--paper-warm));
+  transform: translateY(-1px);
+}
+
+.war-skill.is-armed {
+  border-color: var(--sunset);
+  background: color-mix(in srgb, var(--sunset) 14%, var(--paper-warm));
+}
+
+.war-skill:disabled { cursor: default; }
+.war-skill:disabled:not(.is-armed) .skill-ico { filter: grayscale(0.85); opacity: 0.6; }
+.war-skill:disabled:not(.is-armed) .war-skill-name { color: var(--ink-muted); }
+
+.war-skill:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--forest) 38%, transparent);
+}
+
+.war-skill-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.war-skill-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.war-skill-note {
+  font-size: 11px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.war-skill.is-ready .war-skill-note { color: var(--gold-ink); font-weight: 700; }
+.war-skill.is-armed .war-skill-note { color: var(--sunset-deep); font-weight: 700; }
+
+@media (max-width: 760px) {
+  .war-skillbar-label { display: none; }
+  .war-skill { padding: 4px 10px 4px 6px; }
+}
+
+/* ---------- 4a. 圓形倒數 ---------- */
+.war-q-ring {
+  position: relative;
+  margin-left: auto;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+
+.war-q-ring svg {
+  width: 56px;
+  height: 56px;
+  display: block;
+}
+
+.war-q-ring-track {
+  fill: var(--paper-warm);
+  stroke: var(--paper-shadow);
+  stroke-width: 5;
+}
+
+.war-q-ring-arc {
+  fill: none;
+  stroke: var(--forest-light);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 250ms linear, stroke var(--dur) ease;
+}
+
+/* 秒數疊在圓環正中間。原本的膠囊外框拿掉,圓環本身就是外框 */
+.war-q-ring .war-q-timer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.war-q-ring.is-urgent .war-q-ring-arc { stroke: var(--sick); }
+.war-q-ring.is-urgent .war-q-timer { color: var(--sick-ink); }
+.war-q-ring.is-urgent svg { animation: warTimerPulse 1s ease-in-out infinite; }
+
+/* ---------- 4b. 2×2 大按鈕 ---------- */
+.war-q-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* 有選項太長就一排一個,字才不會被擠成好幾行 */
+.war-q-options.is-long { grid-template-columns: 1fr; }
+
+.war-q-options .war-q-option {
+  margin-bottom: 0;
+  min-height: 72px;
+  padding: 12px 14px;
+  border-width: 2px;
+  background: var(--paper-warm);
+  font-size: 18px;
+  font-weight: 700;
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+
+.war-q-options .war-q-option:hover {
+  border-color: var(--moss);
+  transform: translateY(-1px);
+}
+
+.war-q-options .war-q-option:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--forest) 38%, transparent);
+}
+
+.war-q-option-text { min-width: 0; overflow-wrap: anywhere; }
+
+/* 四個字母各一種顏色,像遊戲的答題鍵:說「選綠色那個」也聽得懂 */
+.war-q-options .student-option-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-tile);
+  color: #fff;
+  font-size: 16px;
+  background: var(--sick-deep);
+}
+
+.war-q-options .war-q-option:nth-child(2) .student-option-letter { background: var(--sky); }
+.war-q-options .war-q-option:nth-child(3) .student-option-letter { background: var(--mild-deep); }
+.war-q-options .war-q-option:nth-child(4) .student-option-letter { background: var(--healthy-deep); }
+
+.war-q-options .war-q-option.picked {
+  border-color: var(--forest-light);
+  background: rgba(74, 124, 98, 0.16);
+  box-shadow: inset 0 0 0 1px var(--forest-light);
+}
+
+@media (max-width: 420px) {
+  .war-q-options .war-q-option { min-height: 64px; font-size: 16px; }
+}
+
+/* 深色(極光)主題 */
+html[data-theme="aurora"] .war-rules,
+html[data-theme="aurora"] .war-skillbar {
+  background: var(--glass);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border: 1px solid var(--hairline);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .war-capture { animation: none; transition: none; }
+  .war-q-ring.is-urgent svg { animation: none; }
+  .war-q-ring-arc { transition: none; }
+  .war-skill, .war-q-options .war-q-option { transition: none; }
+  .war-skill.is-ready:hover,
+  .war-q-options .war-q-option:hover { transform: none; }
 }
