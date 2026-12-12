@@ -182,8 +182,9 @@ const ArcLobbyScene = {
     for (let i = 0; i < 12; i++) {
       const g = new T.Sprite(new T.SpriteMaterial({ color: 0x9b8cff, transparent: true, opacity: 0.85,
         depthWrite: false, blending: T.AdditiveBlending }));
-      g.scale.set(0.9, 0.9, 1);
-      g.userData = { a: i / 12 * Math.PI * 2, r: 6 + (i % 3) * 1.4, y: 2.4 + (i % 4) * 0.7, sp: 0.12 + (i % 5) * 0.03 };
+      g.scale.set(0.7, 0.7, 1);
+      /* 繞著守護神獸轉,不要飛到鏡頭前面變成一大片 */
+      g.userData = { a: i / 12 * Math.PI * 2, r: 4.2 + (i % 3) * 0.6, y: 1.2 + (i % 4) * 0.8, sp: 0.12 + (i % 5) * 0.03 };
       s.add(g);
       this.glyphs.push(g);
     }
@@ -354,7 +355,7 @@ const ArcLobbyScene = {
       const u = g.userData;
       u.a += dt * u.sp;
       g.position.set(Math.sin(u.a) * u.r, u.y + Math.sin(t * 0.8 + u.a * 3) * 0.3, Math.cos(u.a) * u.r);
-      g.material.opacity = 0.55 + Math.sin(t * 1.3 + u.a * 5) * 0.3;
+      g.material.opacity = 0.5 + Math.sin(t * 1.3 + u.a * 5) * 0.25;
     });
     /* 灰塵慢慢飄,井裡的光點往上升,升出井口就回到底下 */
     const pos = this.moteGeo.attributes.position.array;
