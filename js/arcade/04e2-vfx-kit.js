@@ -688,9 +688,16 @@ const ArcVfxSig = {};
       if (typeof ARC_RUNE_COMBOS !== 'undefined') add(ARC_RUNE_COMBOS);
       if (typeof ARC_DECKS !== 'undefined') for (const k in ARC_DECKS) { add(ARC_DECKS[k].cards); add(ARC_DECKS[k].combos); }
     }
-    return cardFx[id] || null;
+    const fx = cardFx[id] || null;
+    return fx && fx !== id && (ArcVfxSig[id] || (typeof ArcVfxSkill !== 'undefined' && ArcVfxSkill[id])) ? id : fx;
   };
   V.fxOfCard = fxOfCard;
+  /* 好幾張牌共用同一個 fx(星座、三合局…)時,特效用牌自己的 id 當記號,各張長得不一樣 */
+  V.keyOf = (def) => {
+    if (!def) return null;
+    const id = def.id;
+    return id && id !== def.fx && (ArcVfxSig[id] || (typeof ArcVfxSkill !== 'undefined' && ArcVfxSkill[id])) ? id : def.fx;
+  };
   /* 招牌裡要用「共用版」的斬擊、閃電時用這些(直接叫 V.slash 會又回到招牌,無限迴圈) */
   V.slashBase = (o) => base.slash.call(V, o);
   V.zapBase = (x1, y1, z1, x2, y2, z2, color, o) => base.zap.call(V, x1, y1, z1, x2, y2, z2, color, o);
@@ -702,7 +709,7 @@ const ArcVfxSig = {};
     update(dt) { base.update.call(this, dt); this.kitUpdate(dt); },
 
     castMark(G, ctx) {
-      const fx = ctx && ctx.def && ctx.def.fx, S = fx && ArcVfxSig[fx];
+      const fx = ctx && V.keyOf(ctx.def), S = fx && ArcVfxSig[fx];
       if (!S || S.keepMark) return base.castMark.call(this, G, ctx);
       /* 有招牌的招:不放共用法陣,只留大招的打光(各招自己做預備與預告) */
       if (ctx.def.ult) this.light(G.p.x, G.p.z, S.ultLight || 0xffe0a0, 1.8, 0.8);

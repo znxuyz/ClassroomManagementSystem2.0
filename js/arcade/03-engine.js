@@ -1030,19 +1030,20 @@ const ArcGame = {
     /* 特效的「這一招」記號:這一招生出來的子彈、地形、延遲動作都記著 fx,
        之後命中、爆炸時特效才知道該用哪一招的樣子(只影響畫面) */
     const prevCx = V ? ArcVfx._cur : null, later0 = V ? new Set(this.later) : null;
-    if (V) ArcVfx._cur = fx;
+    const vk = V && ArcVfx.keyOf && ctx && ctx.def ? (ArcVfx.keyOf(ctx.def) || fx) : fx;
+    if (V) ArcVfx._cur = vk;
     try {
       if (f) f(this, ctx);
-      const sk = V && typeof ArcVfxSkill !== 'undefined' && ArcVfxSkill[fx];
+      const sk = V && typeof ArcVfxSkill !== 'undefined' && (ArcVfxSkill[vk] || ArcVfxSkill[fx]);
       if (sk) {
         try {
           sk(this, ctx, { bullets: this.bullets.slice(mark.b), zones: this.zones.slice(mark.z),
                           fx: this.fx.slice(mark.f), decoys: this.decoys.slice(mark.d), from: mark.from });
-        } catch (err) { console.warn('vfx', fx, err); }
+        } catch (err) { console.warn('vfx', vk, err); }
       }
       if (V) {
-        this.later.forEach(l => { if (!later0.has(l) && l.cx == null) l.cx = fx; });
-        if (this.p.dash && this.p.dash.cx == null) this.p.dash.cx = fx;
+        this.later.forEach(l => { if (!later0.has(l) && l.cx == null) l.cx = vk; });
+        if (this.p.dash && this.p.dash.cx == null) this.p.dash.cx = vk;
       }
     } finally { if (V) ArcVfx._cur = prevCx; }
   },
