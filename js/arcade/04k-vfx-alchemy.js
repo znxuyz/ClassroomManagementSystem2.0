@@ -158,11 +158,11 @@
       const col = ST[stOf(ctx)] || EMERALD;
       if (ctx.kind === 'combo') {
         const n = Math.min(3, (ctx.cards || []).length || 2);
-        for (let i = 0; i < n; i++) flask(G.p.x, G.p.z, col, { follow: true, dx: (i - (n - 1) / 2) * 0.7, size: 0.85, life: def.ult ? 1.1 : 0.85 });
+        for (let i = 0; i < n; i++) flask(G.p.x, G.p.z, col, { follow: true, dx: (i - (n - 1) / 2) * 0.95, size: 1.15, life: def.ult ? 1.1 : 0.85 });
         gear(G.p.x, G.p.z, { r: def.ult ? 2.6 : 1.8, life: def.ult ? 1.4 : 1, spin: 2, color: COPPER, follow: true });
         gear(G.p.x, G.p.z, { r: def.ult ? 1.4 : 0.9, life: def.ult ? 1.4 : 1, spin: -4, color: AMBER, follow: true, alpha: 0.7 });
       } else {
-        flask(G.p.x, G.p.z, col, { follow: true });
+        flask(G.p.x, G.p.z, col, { follow: true, size: 1.35 });
         gear(G.p.x, G.p.z, { r: 1.2, life: 0.8, spin: 3, color: COPPER, follow: true, alpha: 0.6 });
       }
     },

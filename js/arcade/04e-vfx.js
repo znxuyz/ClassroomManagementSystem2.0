@@ -1264,6 +1264,7 @@ const ArcVfx = {
     this.emit({ x: b.x, y: 0.8, z: b.z, cell: 'glow', color: b.color, size: s * 1.4, size1: s * 0.4, life: 0.18, alpha: 0.6 });
   },
   bulletEnd(b) {
+    b.dead = true;            // 跟著子彈跑的圖(大字、行星)看到這個就收掉
     if (!b._flare) return;
     if (b.vfxEnd) { b.vfxEnd(b); return; }
     this.elemBurst(b.x, 0.8, b.z, b.elem || 'none', Math.min(1.4, (b.size || 0.8) * 0.9));

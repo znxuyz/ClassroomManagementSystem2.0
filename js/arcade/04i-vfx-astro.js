@@ -363,7 +363,7 @@
     },
     /* 木星:身後浮出一顆巨大的木星,身上罩一層琥珀色的護盾 */
     pJupiter(G) {
-      planet('pJupiter', G.p.x, 3, G.p.z, { size: 3, life: 4, move: (k, s) => s.position.set(G.p.x, 3.2 + Math.sin(k * 8) * 0.08, G.p.z - 0.6) });
+      planet('pJupiter', G.p.x, 3.6, G.p.z, { size: 2, life: 4, move: (k, s) => s.position.set(G.p.x - 1.2, 3.6 + Math.sin(k * 8) * 0.08, G.p.z + 0.4) });
       V.dome(G.p.x, G.p.z, { r: 1.3, color: 0xffb060, life: 4, op: 0.55, follow: true });
       orbitLine(G.p.x, G.p.z, 2, { life: 4, follow: true, color: 0xffd0a0, alpha: 0.4, spin: 0.5 });
       V.burst(G.p.x, 0.3, G.p.z, { n: 20, cell: 'twinkle', color: 0xffffff, color1: 0xffc080, speed: 4, up: 2, size: 0.4, life: 0.7 });

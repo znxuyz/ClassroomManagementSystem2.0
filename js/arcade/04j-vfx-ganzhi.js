@@ -139,11 +139,11 @@
   const shadow = (x, z, ch, color, o) => {
     o = o || {};
     const size = o.size || 3.2, life = o.life || 1.1, G = V.G;
-    V.sprite(charTex(ch), x, 1.6, z - 0.8, { add: true, color, w: size, h: size, life, update: (k, dt, s, it) => {
+    V.sprite(charTex(ch), x, 2.6, z - 1.8, { add: true, color, w: size, h: size, life, update: (k, dt, s, it) => {
       const p = o.follow && G ? G.p : { x, z };
-      s.position.set(p.x, 1.8 + k * 0.8, p.z - 0.8);
+      s.position.set(p.x, 2.6 + k * 0.6, p.z - 1.8);
       s.scale.setScalar(size * (0.85 + 0.25 * Math.min(1, k / 0.25)));
-      it.mat.opacity = 0.75 * Math.min(1, k / 0.15) * (k > 0.6 ? (1 - k) / 0.4 : 1);
+      it.mat.opacity = 0.5 * Math.min(1, k / 0.15) * (k > 0.6 ? (1 - k) / 0.4 : 1);
     } });
   };
 
@@ -207,7 +207,7 @@
       }
       if (flow) {
         ground(wuxingTex(), G.p.x, G.p.z, { r: 2.2, r0: 1, life: 1, spin: 2.5, color: C[cat] || GOLD, follow: true });
-        V.glyph(G.p.x, 3.2, G.p.z, WX[cat] + '生', C[cat] || GOLD, { size: 1.3, life: 0.9, rise: 0.6 });
+        V.glyph(G.p.x, 3.2, G.p.z, WX[G._gzLast] + '生' + WX[cat], C[cat] || GOLD, { size: 1.3, life: 0.9, rise: 0.6 });
       }
     },
     hit(x, y, z) {
@@ -522,7 +522,7 @@
       const el = c.def.el, col = C[el];
       const deck = arcDeck('ganzhi');
       const chars = (c.def.cards || []).map(id => ANIMAL[id] || (deck.cards.find(x => x.id === id) || {}).glyph || '').join('');
-      ground(sanTex(chars), G.p.x, G.p.z, { r: 6, r0: 2, life: 2.2, spin: 0.4, color: col, grow: 0.25 });
+      ground(sanTex(chars), G.p.x, G.p.z, { r: 6, r0: 2, life: 2.2, spin: 0.4, color: col, grow: 0.25, alpha: 0.7 });
       (c.def.cards || []).forEach((id, i) => {
         const a = -Math.PI / 2 + i / 3 * Math.PI * 2;
         V.later(0.1 + i * 0.12, () => shadow(G.p.x + Math.cos(a) * 3.5, G.p.z + Math.sin(a) * 3.5, ANIMAL[id] || '令', col, { size: 2.8, life: 1.4 }));
