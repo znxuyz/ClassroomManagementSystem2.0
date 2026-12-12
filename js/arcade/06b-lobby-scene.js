@@ -38,7 +38,7 @@ const ArcLobbyScene = {
     r.setPixelRatio(this.low ? 1 : Math.min(1.5, window.devicePixelRatio || 1));
     r.domElement.className = 'arc-home-canvas';
     el.insertBefore(r.domElement, el.firstChild);
-    if (!this.scene) this.build();
+    if (!this.scene) { this.build(); this.loadModels(); }
     this.setLook(o);
     this.resize();
     if (!this._onResize) {
@@ -145,10 +145,12 @@ const ArcLobbyScene = {
       const col = new T.Mesh(new T.CylinderGeometry(0.62, 0.8, 11, 8), pillarMat);
       col.position.set(x, 5.5, z);
       s.add(col);
+      this._cols = this._cols || [];
       const base = new T.Mesh(new T.BoxGeometry(2, 0.5, 2), pillarMat);
       base.position.set(x, 0.25, z);
       base.rotation.y = a;
       s.add(base);
+      this._cols.push({ col, base, a, rr });
       /* 火把掛在柱子朝大廳中間那一面 */
       const tx = Math.sin(a) * (rr - 0.85), tz = Math.cos(a) * (rr - 0.85);
       const fl = new T.Sprite(flameMat);
@@ -159,7 +161,7 @@ const ArcLobbyScene = {
       core.position.set(tx, 3.2, tz);
       core.scale.set(0.35, 0.5, 1);
       s.add(core);
-      const t = { fl, core, seed: i * 1.7 };
+      const t = { fl, core, seed: i * 1.7, a };
       if (i % (8 / nLights) === 0) {
         t.light = new T.PointLight(0xff9a4a, 2.4, 14, 1.4);
         t.light.position.set(tx, 3.4, tz);
@@ -206,6 +208,98 @@ const ArcLobbyScene = {
       map: ArcGame.shared().glowTex,
       transparent: true, opacity: 0.75, depthWrite: false, blending: T.AdditiveBlending }));
     s.add(this.motes);
+  },
+
+  /* ---------- Meshy 做的模型(石柱、祭壇) ----------
+     assets/arcade3d/*.js 是 base64 包起來的 GLB(和守護獸 3D 同一招,見 PetRoom.loadJs)。
+     載好才換上去:換之前畫面上是程式畫的柱子,載不到就一直用那個,不會開天窗。 */
+  loadModels() {
+    const want = ['pillar', 'altar'];
+    Promise.all([PetRoom.loadJs(PetRoom.GLTF_SRC)].concat(want.map(n => PetRoom.loadJs('assets/arcade3d/' + n + '.js'))))
+      .then(ok => {
+        if (!ok[0] || !THREE.GLTFLoader) return;
+        want.forEach(n => {
+          const b64 = window.ARC_MODEL_DATA && window.ARC_MODEL_DATA[n];
+          if (!b64) return;
+          const bin = atob(b64), buf = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+          new THREE.GLTFLoader().parse(buf.buffer, '', g => {
+            try { n === 'pillar' ? this.usePillar(g.scene) : this.useAltar(g.scene); }
+            catch (e) { console.warn('大廳模型擺不上去,用原本的', e); }
+          }, e => console.warn('大廳模型載入失敗,用原本的', e));
+        });
+      });
+  },
+
+  /* 模型的大小與「火把在哪一邊」都量出來,不寫死 —— 換一個模型也擺得對 */
+  measure(obj) {
+    const T = THREE, box = new T.Box3().setFromObject(obj);
+    const size = box.getSize(new T.Vector3());
+    /* 柱身的中心:取最下面兩成的頂點平均(火把架只在上面,不會把中心拉歪) */
+    const low = box.min.y + size.y * 0.2, v = new T.Vector3(), c = new T.Vector3();
+    let n = 0;
+    obj.updateMatrixWorld(true);
+    obj.traverse(m => {
+      if (!m.isMesh) return;
+      const pos = m.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i += 3) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+        if (v.y < low) { c.add(v); n++; }
+      }
+    });
+    if (n) c.divideScalar(n);
+    return { box, size, axis: c };
+  },
+
+  usePillar(src) {
+    const T = THREE, H = 7.2;
+    const { box, size, axis } = this.measure(src);
+    const k = H / size.y;
+    /* 火把那一邊:外框中心偏離柱身中心的方向 */
+    const mid = box.getCenter(new T.Vector3());
+    const off = new T.Vector2(mid.x - axis.x, mid.z - axis.z);
+    const torchAng = Math.atan2(off.x, off.y);               // 模型自己的火把方向(和遊戲同一套:sin, cos)
+    const reach = Math.max(Math.abs(box.max.x - axis.x), Math.abs(box.min.x - axis.x),
+                           Math.abs(box.max.z - axis.z), Math.abs(box.min.z - axis.z)) * k;
+    this._cols.forEach((c, i) => {
+      const g = new T.Group(), m = src.clone();
+      m.position.set(-axis.x, -box.min.y, -axis.z);
+      g.add(m);
+      g.scale.setScalar(k);
+      const x = Math.sin(c.a) * c.rr, z = Math.cos(c.a) * c.rr;
+      g.position.set(x, 0, z);
+      /* 火把朝大廳中間(朝中間的方向是 c.a + π) */
+      g.rotation.y = c.a + Math.PI - torchAng;
+      this.scene.add(g);
+      c.col.visible = false;
+      c.base.visible = false;
+      /* 火焰移到模型火把的位置 */
+      const t = this.torches[i], d = c.a + Math.PI, fx = x + Math.sin(d) * reach * 0.92, fz = z + Math.cos(d) * reach * 0.92;
+      const fy = H * 0.8;
+      t.fl.position.set(fx, fy + 0.25, fz);
+      t.core.position.set(fx, fy + 0.15, fz);
+      if (t.light) t.light.position.set(fx, fy + 0.3, fz);
+    });
+  },
+
+  /* 祭壇放在井口正中間,底下一根石柱一路伸進井裡:
+     守護神獸站在「塔頂」上,四周是往下的深淵 */
+  useAltar(src) {
+    const T = THREE, R = this.PIT - 0.9;
+    const { box, size, axis } = this.measure(src);
+    const k = R * 2 / Math.max(size.x, size.z);
+    const g = new T.Group(), m = src.clone();
+    m.position.set(-axis.x, -box.min.y, -axis.z);
+    g.add(m);
+    g.scale.setScalar(k);
+    g.position.y = -0.2;
+    this.scene.add(g);
+    const col = new T.Mesh(new T.CylinderGeometry(R * 0.78, R * 0.7, 20, 24), this.stepMat);
+    col.position.y = -10.2;
+    this.scene.add(col);
+    const top = size.y * k - 0.2;
+    this.petY = top + 1.75;
+    this.aura.position.y = top + 1.5;
   },
 
   /* 石磚牆的貼圖。shaft = 井裡那一圈(更暗,沒有拱門) */
@@ -347,7 +441,7 @@ const ArcLobbyScene = {
       if (o.light) o.light.intensity = 2.4 * f;
     });
     /* 守護神獸在井口上浮著 */
-    this.pet.position.y = 2.25 + Math.sin(t * 1.4) * 0.18;
+    this.pet.position.y = (this.petY || 2.25) + Math.sin(t * 1.4) * 0.18;
     this.aura.material.opacity = 0.45 + Math.sin(t * 1.4) * 0.1;
     this.pitLight.intensity = 2 + Math.sin(t * 0.9) * 0.4;
     /* 符文繞圈 */
