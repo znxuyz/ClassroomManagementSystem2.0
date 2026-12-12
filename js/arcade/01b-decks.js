@@ -84,16 +84,26 @@ const ARC_TAROT_COMBOS = [
     text: '周圍定身 2 秒,長出 3 顆小愛心共補 24 血' },
   { id: 'tGenesis',  name: '愚者創世物語',     cards: ['fool', 'magician', 'priestess'],  fx: 'tcGenesis', ult: true,
     text: '6 秒內打出的牌立刻補回,移速 +20%' },
+  { id: 'tRevelation', name: '天真的啟示',     cards: ['fool', 'priestess'],              fx: 'tcRevelation',
+    text: '向前瞬移 4 格、移速 +30% 3 秒;接下來 3 次技能的彈幕穿透' },
+  { id: 'tCrown',    name: '三位一體‧聖王加冕', cards: ['empress', 'emperor', 'hierophant'], fx: 'tcCrown', ult: true,
+    text: '得 30 護盾;5 格內 90 點聖光並定身 2 秒,掉下 2 顆小愛心' },
   { id: 'tIron',     name: '鋼鐵戰車',         cards: ['chariot', 'strength'],            fx: 'tcIron',
     text: '加倍速衝鋒 60 點,衝撞期間無敵' },
   { id: 'tHidden',   name: '隱密之輪',         cards: ['hermit', 'wheel'],                fx: 'tcHidden',
     text: '隱身 2 秒,結束時整手牌換新' },
+  { id: 'tVow',      name: '愛的誓約',         cards: ['lovers', 'justice'],              fx: 'tcVow',
+    text: '前方扇形 30 點,打中的小怪互相攻擊 3 秒' },
+  { id: 'tReverse',  name: '命運逆轉‧王者之輪', cards: ['hermit', 'wheel', 'strength'],   fx: 'tcReverse', ult: true,
+    text: '整手牌換新、隱身 2 秒;周圍 60 點,6 秒內攻擊力 +60%' },
   { id: 'tKarma',    name: '審判日的因果報應', cards: ['justice', 'lovers', 'chariot'],   fx: 'tcKarma', ult: true,
     text: '120 點大範圍傷害;5 秒內受到的傷害 300% 反彈' },
   { id: 'tReaper',   name: '靈魂死神',         cards: ['death', 'devil'],                 fx: 'tcReaper',
     text: '鐮刀 50 點,每擊殺一隻回 20 血' },
   { id: 'tBalance',  name: '節制天平之塔',     cards: ['temperance', 'tower'],            fx: 'tcBalance',
     text: '得 10 護盾,周圍 60 點雷擊' },
+  { id: 'tGallows',  name: '倒懸之鐮',         cards: ['hanged', 'death'],                fx: 'tcGallows',
+    text: '原地定住 1 秒受傷 -80%,接著鐮刀環掃 3.5 格 55 點,斬殺生命低於 20% 的小怪' },
   { id: 'tBabel',    name: '巴別塔之大崩壞',   cards: ['hanged', 'devil', 'tower'],       fx: 'tcBabel', ult: true,
     text: '無敵 2 秒,全場 150 點暗黑地獄火' },
   { id: 'tEclipse',  name: '日月交輝',         cards: ['moon', 'sun'],                    fx: 'tcEclipse',
@@ -101,7 +111,9 @@ const ARC_TAROT_COMBOS = [
   { id: 'tStarJudge',name: '星光審判',         cards: ['star', 'judgement'],              fx: 'tcStarJudge',
     text: '巨型流星 85 點,另削血最多的怪 10% 最大生命' },
   { id: 'tSupernova',name: '宇宙超新星大爆炸', cards: ['star', 'sun', 'world'],           fx: 'tcSupernova', ult: true,
-    text: '時間停止 1.5 秒,結束瞬間全場 250 點並清除子彈' }
+    text: '時間停止 1.5 秒,結束瞬間全場 250 點並清除子彈' },
+  { id: 'tDoom',     name: '末日審判‧月蝕',   cards: ['moon', 'judgement', 'world'],     fx: 'tcDoom', ult: true,
+    text: '時間停止 1.5 秒,結束時全場怪物削去目前生命 30%(Boss 15%),再 60 點' }
 ];
 
 /* ═════════ 易經卜卦 ═════════ */
@@ -152,7 +164,26 @@ const ARC_ICHING_COMBOS = [
   { id: 'iSwamp',   name: '澤山咸‧大地萬劫陣', cards: ['gen', 'dui', 'dui'],    fx: 'icSwamp', ult: true,
     text: '全場化為毒泥潭,140 點並定身 4 秒' },
   { id: 'iTwo',     name: '兩儀',               cards: ['taiji', 'taiji'],       fx: 'icTwo',
-    text: '黑白雙魚繞身 5 秒,碰到的怪每次 10 點' }
+    text: '黑白雙魚繞身 5 秒,碰到的怪每次 10 點' },
+  /* 不同組的兩卦疊成六十四卦裡的重卦(v2.9.6 補齊 11 個組合技、7 個大招) */
+  { id: 'iDayou',   name: '火天大有',           cards: ['qian', 'li'],           fx: 'icDayou',
+    text: '天火從天降下,鎖定處 3 格 40 點火傷並擊退' },
+  { id: 'iShi',     name: '地水師',             cards: ['kun', 'kan'],           fx: 'icShi',
+    text: '前方立起 60 血土盾 4 秒,盾後射出 3 道水鞭各 14 點並擊退' },
+  { id: 'iFeng',    name: '雷火豐',             cards: ['zhen', 'li'],           fx: 'icFeng',
+    text: '雷火突進 4.5 格沿路 24 點,留下 2 秒火路每 0.5 秒 5 點' },
+  { id: 'iJing',    name: '水風井',             cards: ['xun', 'kan'],           fx: 'icJing',
+    text: '水旋風繞身 4 秒:彈開子彈,每 0.5 秒 6 點並推開周圍的怪' },
+  { id: 'iDaxu',    name: '山天大畜',           cards: ['gen', 'qian'],          fx: 'icDaxu',
+    text: '鎖定處重擊 30 點,之後 3 秒重力場讓怪移速 -80%' },
+  { id: 'iDaguo',   name: '澤風大過',           cards: ['dui', 'xun'],           fx: 'icDaguo',
+    text: '毒旋風往前推進 3 秒,每 0.5 秒 6 點毒傷,把怪捲在一起' },
+  { id: 'iLiangyi', name: '無極生太極‧兩儀陣', cards: ['taiji', 'qian', 'kun'], fx: 'icLiangyi', ult: true,
+    text: '腳下太極陣:先 40 點,之後 6 秒陣內的怪每秒 15 點,站在陣裡每秒回 3 血' },
+  { id: 'iTaishan', name: '重艮‧泰山壓頂',     cards: ['gen', 'gen', 'kun'],    fx: 'icTaishan', ult: true,
+    text: '巨山從天砸下,鎖定處 4 格 120 點並暈眩 2 秒' },
+  { id: 'iFengyu',  name: '重巽‧風雨大作',     cards: ['xun', 'xun', 'kan'],    fx: 'icFengyu', ult: true,
+    text: '全場暴風雨 5 秒:每秒 14 點水傷、潮濕、減速 40%;身邊旋風彈開子彈' }
 ];
 
 /* 陽 3 陰 2;艮兌那一組是陽 2 陰 3(大招要兌陰 ×2);太極 2 → 22 張 */
@@ -251,6 +282,19 @@ const ARC_ASTRO_COMBOS = [
     text: '黑洞聚怪,火箭全數轉向引爆 80 點' },
   { id: 'aTide',      name: '潮汐死光破',   cards: ['pNeptune', 'pPluto'],  fx: 'acTide',
     text: '巨浪 55 點,死光連鎖 4 個目標爆破' },
+  { id: 'aVenusMars', name: '金火相會',     cards: ['pVenus', 'pMars'],     fx: 'acVenusMars',
+    text: '8 枚愛心火箭追蹤各 9 點,命中的怪攻擊力 -20% 4 秒' },
+  { id: 'aGreatConj', name: '木土大合相',   cards: ['pJupiter', 'pSaturn'], fx: 'acGreatConj',
+    text: '巨大化 5 秒:30 護盾、Armor +3,6 顆隕石繞身各 16 點' },
+  /* 行星和它守護的星座 */
+  { id: 'aMercGemini',name: '水星入雙子',   cards: ['pMercury', 'gemini'],  fx: 'acMercGemini',
+    text: '向前閃現 4 格,原地留下 2 個分身 3 秒,冰晶爆裂 20 點並減速' },
+  { id: 'aPlutoScorp',name: '冥王入天蠍',   cards: ['pPluto', 'scorpio'],   fx: 'acPlutoScorp',
+    text: '前方 3 道死光各 24 點並中毒每秒 5 點 4 秒;2 秒內死亡會屍爆' },
+  { id: 'aSunThrone', name: '烈日王座‧太陽歸位', cards: ['pSun', 'leo', 'aries'], fx: 'acSunThrone', ult: true,
+    text: '太陽歸位:全場 100 點火傷,之後腳下大火海 5 秒每秒 12 點' },
+  { id: 'aMoonTide',  name: '滿月潮汐‧月神降臨', cards: ['pMoon', 'cancer', 'taurus'], fx: 'acMoonTide', ult: true,
+    text: '全場潮濕並減速 50% 5 秒,月刃彈跳 10 次各 28 點;自己回 20 血' },
   { id: 'aNine',      name: '九星連珠‧黃道天罰', need: { cat: 'planet', n: 3 }, fx: 'acNine', ult: true,
     text: '任意 3 顆行星:黃道射線每 0.5 秒 45 點真實傷害 3 秒' }
 ];
@@ -329,10 +373,10 @@ const ARC_DECKS = {
   tarot:  { cats: ARC_TAROT_CATS,  cards: ARC_TAROT,  combos: ARC_TAROT_COMBOS,  title: '塔羅組合表',
             hint: '指定的 2 張是組合技,3 張是大招。' },
   iching: { cats: ARC_ICHING_CATS, cards: ARC_ICHING, combos: ARC_ICHING_COMBOS, title: '卦象組合表',
-            hint: '同一組的陽爻 + 陰爻是組合技;多疊一爻(陽陽陰)是大招。牌庫裡同一張卦會有好幾張。',
+            hint: '同一組的陽爻 + 陰爻是組合技;不同組的兩卦也能疊成重卦(火天大有、地水師…);多疊一爻是大招。牌庫裡同一張卦會有好幾張。',
             deck: ARC_ICHING_DECK },
   astro:  { cats: ARC_ASTRO_CATS,  cards: ARC_ASTRO,  combos: ARC_ASTRO_COMBOS,  title: '星盤組合表',
-            hint: '同星象任選 2 張是共鳴、3 張是星河結界;行星有指定的配對,任 3 顆行星是九星連珠。' }
+            hint: '同星象任選 2 張是共鳴、3 張是星河結界;行星有指定的配對,也能和自己守護的星座配對;任 3 顆行星是九星連珠。' }
 };
 
 function arcDeck(school) { return ARC_DECKS[school] || ARC_DECKS.rune; }

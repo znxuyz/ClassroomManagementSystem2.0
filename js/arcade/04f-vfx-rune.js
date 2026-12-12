@@ -417,6 +417,35 @@ const ArcVfxSkill = {};
         V.elemBurst(e.x, 0.8, e.z, 'holy', 1.2);
       });
       V.light(G.p.x, G.p.z, 0xe8ffd0, 6, 1.4);
+    },
+    /* 巨人的枷鎖:石刺一路冒出,刺中的怪身上纏一圈灰色鎖鏈 ᚦ */
+    giantChain(G, c) {
+      V.streak(G.p.x, G.p.z, c.aim, 7.4, 0xb8a070, { w: 0.9, life: 0.6 });
+      for (let i = 0; i < 8; i++) V.soon({ t: i * 0.05, fn: () => {
+        const p = ahead(G, c.aim, 1 + i * 0.8);
+        V.burst(p.x, 0.2, p.z, { n: 6, cell: 'shard', color: 0xe8dcc0, color1: 0x7a6a50, speed: 3, up: 3, size: 0.3, life: 0.6, grav: -14, spin: 8 });
+      } });
+      V.glyph(G.p.x, 2.2, G.p.z, 'ᚦ', 0xd8c890, { size: 1.2, life: 0.9, rise: 0.5 });
+      V.soon({ t: 0.45, fn: () => G.enemies.forEach(e => {
+        if (!(e.st.weaken && e.st.weaken.t > 3.4)) return;
+        V.circle(e.x, e.z, { r: e.r * 1.6, color: 0xa09070, life: 1, spin: 3 });
+      }) });
+    },
+    /* 歡愉的饋贈:粉金色的絲帶把怪拉過來,身前一陣小花雨 */
+    joyGift(G, c) {
+      const p = ahead(G, c.aim, 1.3);
+      V.slash({ x: G.p.x, z: G.p.z, ang: c.aim, r: 7, wide: 1.8, color: 0xffb0d8, hot: 0xffffff, thick: 0.25, dur: 0.2, life: 0.5, y: 0.5 });
+      V.burst(p.x, 1, p.z, { n: 24, cell: 'rose', color: 0xffe0f0, color1: 0xff8ac0, speed: 3, up: 3, size: 0.35, life: 1, grav: -5, spin: 6, blend: 1 });
+      V.burst(p.x, 1, p.z, { n: 12, cell: 'twinkle', color: 0xffffff, color1: GOLD, speed: 4, up: 2, size: 0.3, life: 0.7 });
+      V.glyph(p.x, 2, p.z, 'ᚹ', 0xffd0e8, { size: 1.1, life: 0.9, rise: 0.6 });
+    },
+    /* 破曉輪迴:腳下一道晨光往上捲,換來的牌化成光點飛進手裡 */
+    dawnCycle(G) {
+      V.pillar(G.p.x, G.p.z, { r: 1, h: 6, color: 0xffd8a0, life: 0.8, follow: true });
+      spiral(G, 0xffc070, { cell: 'twinkle', c0: 0xffffff, life: 0.8, r: 0.9, up: 4 });
+      V.burst(G.p.x, 0.4, G.p.z, { n: 10, cell: 'smoke', color: 0x8a2020, speed: 1.5, up: 1, size: 0.6, size1: 1.2, life: 0.7, alpha: 0.35, blend: 1 });
+      V.glyph(G.p.x, 2.4, G.p.z, 'ᛞ', 0xfff0c0, { size: 1.3, life: 1, rise: 0.7 });
+      V.light(G.p.x, G.p.z, 0xffe0a0, 4, 0.6);
     }
   });
 })();

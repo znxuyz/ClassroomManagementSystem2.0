@@ -311,6 +311,49 @@ Object.assign(ArcFx, {
     G.shake = 0.35;
   },
 
+  /* ═════════ 三奇(大招,v2.9.6) ═════════ */
+  gcQi(G, c) {
+    gzFlow(G, c);
+    const id = c.def.id;
+    if (id === 'gzQiHeaven') {
+      arcSpikeLine(G, G.p.x, G.p.z, c.aim, 9, 40, { color: GZ_C.wood, elem: 'phys', card: id });
+      G.later.push({ t: 0.4, fn: () => {
+        const pt = arcTargetPoint(G, c.aim, 4);
+        G.spikeFx(pt.x, pt.z, GZ_C.earth);
+        G.aoe(pt.x, pt.z, 2.6, 60, { elem: 'phys', card: id, color: GZ_C.earth, onHit: e => G.status(e, 'stun', 1.5) });
+        G.shake = 0.3;
+      } });
+      G.later.push({ t: 0.8, fn: () => {
+        G.arcFx(G.p.x, G.p.z, c.aim, 5, GZ_C.metal, 2.6);
+        arcInFan(G, G.p.x, G.p.z, c.aim, 5, 2.6).forEach(e => G.damage(e, 60, { elem: 'phys', src: 'card', card: id }));
+        G.shake = 0.25;
+      } });
+    } else if (id === 'gzQiEarth') {
+      const R = Math.max(G.W, G.H) * 1.2;
+      G.zone({ x: 0, z: 0, r: R, life: 4, tick: 0.5, color: GZ_C.fire, spin: 0.25,
+        onEnemy: e => { G.damage(e, 8, { elem: 'fire', src: 'card', card: id, noCrit: true }); G.status(e, 'slow', 0.7, 0.6); } });
+      for (let i = 0; i < 5; i++) {
+        G.later.push({ t: 0.15 + i * 0.12, fn: () => gzBeast(G, c.aim + (i - 2) * 0.35, { dmg: 30, elem: 'fire', color: 0xffc040,
+          homing: true, speed: 11, life: 2.4, glyph: '烏', card: id }) });
+      }
+      G.shake = 0.3;
+    } else {
+      G.enemies.slice().forEach(e => {
+        if (e.spawn > 0) return;
+        G.damage(e, 40, { elem: 'water', src: 'card', card: id });
+        if (e.hp > 0) { G.status(e, 'wet', 4, 0.3); G.knock(e, Math.atan2(e.x - G.p.x, e.z - G.p.z), 3); }
+      });
+      G.shock(G.p.x, G.p.z, 12, GZ_C.water);
+      G.heal(20);
+      G.addShield(20);
+      for (let i = 0; i < 6; i++) {
+        G.later.push({ t: 0.35 + i * 0.1, fn: () => gzBeast(G, c.aim + i * Math.PI / 3, { dmg: 22, elem: 'phys', color: GZ_C.metal,
+          homing: true, speed: 13, life: 2, size: 0.8, glyph: '劍', card: id }) });
+      }
+      G.shake = 0.35;
+    }
+  },
+
   /* ═════════ 煉金術:三原質 ═════════ */
   alSulfur(G, c) {
     const pt = arcTargetPoint(G, c.aim, 4);
@@ -530,6 +573,36 @@ Object.assign(ArcFx, {
         life: 1.8, size: 1.8, r: 0.9, ignoreWalls: true, glyph: '鳳', card: id }));
     }
     G.shake = 0.35;
+  },
+  /* v2.9.6 補的兩個大招 */
+  acOpus(G) {
+    G.enemies.forEach(e => { if (e.spawn <= 0) G.status(e, 'slow', 3, 0.6); });
+    G.shock(G.p.x, G.p.z, 12, 0x8a8aa0);
+    G.later.push({ t: 1, fn: () => {
+      G.enemies.slice().forEach(e => {
+        if (e.spawn > 0) return;
+        G.damage(e, 90, { elem: 'holy', src: 'card', card: 'alOpus' });
+        alGoldOnKill(G, e, 3);
+      });
+      G.shock(G.p.x, G.p.z, 12, 0xffd040);
+      G.shake = 0.4;
+    } });
+  },
+  acWedding(G) {
+    G.heal(20);
+    const sun = G.orbitAdd({ group: 'alWedding', life: 6, rad: 1.5, speed: 2.4, color: 0xffb040, size: 1 });
+    const moon = G.orbitAdd({ group: 'alWedding', life: 6, rad: 1.5, speed: 2.4, color: 0xd8e8ff, size: 1 });
+    G.zone({ follow: true, x: G.p.x, z: G.p.z, r: 0.01, life: 6, tick: 0.4, color: 0xffd860,
+      onTick: z => {
+        const isSun = (z.n = (z.n || 0) + 1) % 2 === 1;
+        const o = isSun ? sun : moon;
+        const t = G.nearest(o.x, o.z, 10);
+        if (!t) return;
+        G.shoot({ x: o.x, z: o.z, ang: Math.atan2(t.x - o.x, t.z - o.z), dmg: 20, elem: isSun ? 'fire' : 'ice',
+          color: isSun ? 0xffb040 : 0xd8e8ff, speed: 15, size: 0.7, homing: true, glyph: isSun ? '☉' : '☽', card: 'alWedding',
+          onHit: e => { if (!isSun) G.status(e, 'slow', 1, 0.3); } });
+      } });
+    G.shake = 0.2;
   }
 });
 

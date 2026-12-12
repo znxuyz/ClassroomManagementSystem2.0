@@ -552,6 +552,48 @@
         });
       }
       V.light(G.p.x, G.p.z, col, 5, 1.2);
+    },
+    /* 三奇(大招,v2.9.6):三張天干的符排成一列,身後浮出三個大字,每一奇一個樣子 */
+    gcQi(G, c, m) {
+      const el = c.def.el, col = C[el], id = c.def.id;
+      const chars = { gzQiHeaven: '天', gzQiEarth: '地', gzQiHuman: '人' }[id] || '奇';
+      const deck = arcDeck('ganzhi');
+      const stems = (c.def.cards || []).map(x => (deck.cards.find(d => d.id === x) || {}).glyph || '').join('');
+      ground(sanTex(stems), G.p.x, G.p.z, { r: 5, r0: 1.6, life: 2, spin: 0.5, color: col, grow: 0.25, alpha: 0.7 });
+      shadow(G.p.x, G.p.z, chars, col, { size: 3.6, life: 1.6, follow: true });
+      /* 晚一點才射出去的召喚獸彈:出現時再換上大字拖尾 */
+      const tagBeasts = (ch, color, o) => V.aura({ life: 1.2, every: 0.02, fn: () => G.bullets.forEach(b => {
+        if (b.card === id && !b._qi) { b._qi = true; beastTrail(b, color, ch, o); }
+      }) });
+      if (id === 'gzQiHeaven') {
+        V.streak(G.p.x, G.p.z, c.aim, 8, C.wood, { w: 1, life: 0.7 });
+        V.later(0.4, () => {
+          const p = arcTargetPoint(G, c.aim, 4);
+          slam(p.x, p.z, '山', C.earth, { size: 3, r: 2.6, t: 0.01 });
+        });
+        V.later(0.8, () => {
+          V.slash({ x: G.p.x, z: G.p.z, ang: c.aim, r: 5, wide: 2.6, color: C.metal, hot: 0xffffff, thick: 0.55, dur: 0.16, life: 0.6, y: 0.7 });
+          V.sprite(charTex('劍'), G.p.x + Math.sin(c.aim) * 2.5, 1.6, G.p.z + Math.cos(c.aim) * 2.5, { add: true, color: C.metal, w: 2.4, h: 2.4, life: 0.6,
+            update: (k, dt, s, it) => { it.mat.opacity = 1 - k; } });
+        });
+      } else if (id === 'gzQiEarth') {
+        V.sprite(charTex('燭'), G.p.x, 6, G.p.z - 2, { add: true, color: 0xffb040, w: 4, h: 4, life: 4, update: (k, dt, s, it) => { s.position.set(G.p.x, 6, G.p.z - 2); it.mat.opacity = 0.8 * Math.min(1, k / 0.1) * Math.min(1, (1 - k) / 0.15); } });
+        V.light(G.p.x, G.p.z, 0xffa040, 4, 4);
+        m.zones.forEach(z => z.vfxTick = (z, dt) => {
+          if (Math.random() < dt * 10) {
+            const x = rand(-1, 1) * G.W, zz = rand(-1, 1) * G.H;
+            V.emit({ x, y: 0.1, z: zz, vy: rand(1, 2), cell: Math.random() < 0.5 ? 'leaf' : 'flame', rot: 0, color: 0xfff0b0, color1: Math.random() < 0.5 ? C.wood : C.fire, size: 0.5, size1: 0.1, life: 0.7, spin: 3 });
+          }
+        });
+        tagBeasts('烏', 0xffc040, { cell: 'flame', ts: 0.6, size: 1 });
+      } else {
+        V.decal(G.p.x, G.p.z, { tex: 'ring', r: 12, r0: 0.5, color: col, life: 0.8, alpha: 0.9 });
+        V.burst(G.p.x, 0.4, G.p.z, { n: 40, cell: 'drop', color: 0xe0f4ff, color1: col, speed: 12, up: 2, size: 0.5, life: 0.8, grav: -10, rot: 0 });
+        clouds(G.p.x, G.p.z, 8, col, { speed: 6, size: 1.6, life: 1.2 });
+        V.dome(G.p.x, G.p.z, { r: 1.3, color: col, life: 1.2, op: 0.6, follow: true });
+        tagBeasts('劍', C.metal, { cell: 'spark', ts: 0.5, size: 0.9 });
+      }
+      V.light(G.p.x, G.p.z, col, 5, 1.2);
     }
   });
 })();

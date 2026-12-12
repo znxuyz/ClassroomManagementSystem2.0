@@ -506,6 +506,38 @@
           V.emit({ x: x + Math.sin(a) * 0.8, y: 0.3, z: z + Math.cos(a) * 0.8, vy: rand(1.5, 2.5), cell: 'flame', color: 0xffe0a0, color1: 0xff4020, size: 0.6, size1: 0.1, life: 0.5, rot: 0 });
         } });
       }
+    },
+    /* 大業 · 鉛化黃金(大招,v2.9.6):先是灰色的鉛霧壓住全場,齒輪大陣轉一圈,接著金光從天上灑下,金幣四濺 */
+    acOpus(G) {
+      V.decal(G.p.x, G.p.z, { tex: 'disc', r: 16, r0: 6, color: 0x40404a, normal: true, alpha: 0.45, life: 1.2, hold: true });
+      gear(G.p.x, G.p.z, { r: 6, life: 1.6, spin: 1.2, color: 0x9a9aa8, alpha: 0.6 });
+      G.enemies.forEach(e => { if (e.spawn <= 0) V.burst(e.x, 0.6, e.z, { n: 6, cell: 'smoke', color: 0x8a8a98, color1: 0x30303a, speed: 1, size: 0.8, size1: 1.4, life: 0.9, alpha: 0.45, blend: 1 }); });
+      V.later(1, () => {
+        V.flash(G.p.x, 3, G.p.z, 0xffe080, 16, 0.5, 'flare');
+        V.circle(G.p.x, G.p.z, { r: 8, color: GOLD, life: 1.2, school: 'alchemy', spin: 0.8, reveal: 0.2 });
+        G.enemies.forEach(e => {
+          V.pillar(e.x, e.z, { r: 0.7, h: 8, color: GOLD, life: 0.6 });
+          V.burst(e.x, 0.8, e.z, { n: 8, cell: 'coin', color: 0xffe080, speed: 4, up: 3, size: 0.4, life: 0.9, grav: -14, spin: 12, blend: 1 });
+        });
+        V.aura({ life: 1, every: 0.02, fn: (x, z) => V.emit({ x: x + rand(-8, 8), y: 6, z: z + rand(-6, 6), vy: -6, cell: 'twinkle', color: 0xffffff, color1: GOLD, size: 0.45, life: 1 }) });
+        V.light(G.p.x, G.p.z, 0xffd060, 6, 1);
+      });
+    },
+    /* 化學婚禮 · 雌雄同體(大招):金色的日王與銀色的月后繞著身體跳舞,腳下一個日月合一的法陣 */
+    acWedding(G) {
+      V.circle(G.p.x, G.p.z, { r: 2.4, color: GOLD, life: 6, school: 'alchemy', spin: 1, follow: true, op: 0.6 });
+      gear(G.p.x, G.p.z, { r: 1.6, life: 6, spin: -1.4, color: SILVER, follow: true, alpha: 0.4 });
+      const pair = G.orbit.filter(o => o.group === 'alWedding').slice(-2);
+      pair.forEach((o, i) => V.sprite(V.tex('flare'), o.x, 1, o.z, { add: true, color: i ? SILVER : AMBER, w: 1.4, h: 1.4, life: 6, update: (k, dt, s, it) => {
+        s.position.set(o.x, 1 + Math.sin(k * 30 + i * 3) * 0.15, o.z);
+        it.mat.rotation += dt * (i ? -2 : 2);
+        if (o.life <= 0) it.dead = true;
+      } }));
+      V.aura({ life: 6, every: 0.04, fn: () => pair.forEach((o, i) => {
+        if (o.life > 0) V.emit({ x: o.x, y: 1, z: o.z, cell: i ? 'snow' : 'flame', rot: 0, color: 0xffffff, color1: i ? SILVER : AMBER, size: 0.5, size1: 0.1, life: 0.35, spin: i ? 4 : 0 });
+      }) });
+      V.burst(G.p.x, 1, G.p.z, { n: 16, cell: 'heart', color: 0xffffff, color1: GOLD, speed: 3, up: 2, size: 0.4, life: 0.8, grav: -3 });
+      V.light(G.p.x, G.p.z, 0xfff0c0, 4, 0.8);
     }
   });
 })();
