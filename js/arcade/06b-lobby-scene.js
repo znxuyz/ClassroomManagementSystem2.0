@@ -178,6 +178,14 @@ const ArcLobbyScene = {
     this.pet = new T.Sprite(new T.SpriteMaterial({ transparent: true, opacity: 0, depthWrite: false }));
     this.pet.position.set(0, 2.2, 0);
     s.add(this.pet);
+    /* 已經是守護神獸的學生:站在祭壇上的是 3D 模型(房間那一套,見 setPet3d)。
+       這一組放模型;鏡頭方向打一盞燈,模型轉到哪一面都看得清楚 */
+    this.petHold = new T.Group();
+    this.petHold.position.y = 0.2;
+    s.add(this.petHold);
+    this.keyLight = new T.DirectionalLight(0xfff2e0, 0.9);
+    s.add(this.keyLight);
+    s.add(this.keyLight.target);
 
     /* 浮空的符文(跟著流派換字) */
     this.glyphs = [];
@@ -299,7 +307,40 @@ const ArcLobbyScene = {
     this.scene.add(col);
     const top = size.y * k - 0.2;
     this.petY = top + 1.75;
+    this.petHold.position.y = top;
     this.aura.position.y = top + 1.5;
+  },
+
+  /* ---------- 3D 守護神獸 ----------
+     和遊戲裡同一招(ArcGame.loadPlayerLook):用 Object.create(PetRoom) 生一個替身,
+     把它的 scene 換成祭壇上的那一組。模型載好才把 2D 立牌收起來;載不到就一直是立牌。 */
+  SCALE_3D: 2.4,
+  setPet3d(key, src) {
+    if (key === this._pet3d) return;
+    this._pet3d = key;
+    if (this.actor) { this.actor.dropPetModel(); this.actor = null; }
+    this.pet.visible = true;
+    this.aura.scale.set(5.5, 5.5, 1);
+    if (!key) return;
+    const actor = Object.create(PetRoom);
+    Object.assign(actor, {
+      scene: this.petHold, el: null, view: { x: 0, y: -1 },
+      pet: { visible: false, material: {} }, _modelKey: undefined,
+      petModel: null, petFx: null, mixer: null, petActs: {},
+      _swim: null, _bird: null, _quad: null, _petSpec: null,
+      _hop: 0, _walking: false, lowQuality: !!this.low, dirty: false,
+      petRevealSprite: () => {}
+    });
+    const done = actor.usePetModel;
+    actor.usePetModel = (g, spec) => {
+      if (this.actor !== actor) return;
+      done.call(actor, g, spec);
+      this.petHold.scale.setScalar(this.SCALE_3D);
+      this.pet.visible = false;
+      this.aura.scale.set(4, 4, 1);
+    };
+    this.actor = actor;
+    actor.setPetModel(key);
   },
 
   /* 石磚牆的貼圖。shaft = 井裡那一圈(更暗,沒有拱門) */
@@ -410,6 +451,7 @@ const ArcLobbyScene = {
         g.material.needsUpdate = true;
       });
     }
+    this.setPet3d(o.model3d || null, o.guardSrc);
     if (o.guardSrc && o.guardSrc !== this._petSrc) {
       this._petSrc = o.guardSrc;
       new T.TextureLoader().load(o.guardSrc, tex => {
@@ -433,6 +475,8 @@ const ArcLobbyScene = {
     const rr = 10.2, y = 5 + Math.sin(t * 0.21) * 0.6;
     this.camera.position.set(Math.sin(this.ang) * rr, y, Math.cos(this.ang) * rr);
     this.camera.lookAt(0, 2.6, 0);
+    this.keyLight.position.set(this.camera.position.x, this.camera.position.y + 4, this.camera.position.z);
+    this.keyLight.target.position.set(0, this.petHold.position.y + 1, 0);
     /* 火把閃爍 */
     this.torches.forEach(o => {
       const f = 0.85 + Math.sin(t * 9 + o.seed) * 0.08 + Math.sin(t * 23 + o.seed * 3) * 0.06;
@@ -442,6 +486,13 @@ const ArcLobbyScene = {
     });
     /* 守護神獸在井口上浮著 */
     this.pet.position.y = (this.petY || 2.25) + Math.sin(t * 1.4) * 0.18;
+    /* 3D 守護神獸:轉向鏡頭(斜一點,看得到側面),會呼吸、身上的特效會動 */
+    const a = this.actor;
+    if (a && a.petModel) {
+      const look = this.ang + 0.55;
+      a.view = { x: Math.sin(look), y: -Math.cos(look) };
+      a.drawPetModel(t, 0, { x: 0, y: 0 });
+    }
     this.aura.material.opacity = 0.45 + Math.sin(t * 1.4) * 0.1;
     this.pitLight.intensity = 2 + Math.sin(t * 0.9) * 0.4;
     /* 符文繞圈 */
