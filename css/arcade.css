@@ -2,41 +2,14 @@
    遊戲大廳
    ────────────────────────────────────────────
    兩塊:
-   1. 大廳那一頁(學生端的一個分頁)—— 和系統其他頁同一套代幣
+   1. 大廳還沒開啟的那一頁(學生端的一個分頁)—— 和系統其他頁同一套代幣
+   1b. 開啟之後的主畫面:全螢幕的 3D 地城,介面浮在上面
    2. 遊戲畫面(#arcRoot,全螢幕蓋在最上面)—— 深色、沉浸式。
       地城是暗的,介面貼邊、半透明,不搶場地的戲;
       要停下來想的畫面(選遺物、商店、結算)才佔中間。
 ============================================ */
 
 /* ───────── 1. 大廳 ───────── */
-.arc-lobby-tabs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.arc-lobby-tabs button {
-  min-height: var(--control-h-sm);
-  padding: 0 var(--control-px);
-  border: 1px solid var(--paper-shadow);
-  border-radius: var(--r-pill);
-  background: var(--paper);
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
-}
-.arc-lobby-tabs button:hover { background: var(--paper-warm); color: var(--ink); }
-.arc-lobby-tabs button.is-on { background: var(--forest-deep); border-color: var(--forest-deep); color: var(--paper); }
-.arc-lobby-tabs button:focus-visible { box-shadow: 0 0 0 3px var(--gold); outline: none; }
-.arc-lobby-dust {
-  margin-left: auto;
-  color: var(--gold-ink);
-  font-weight: 700;
-  font-size: 14px;
-}
 
 .arc-lobby-hero {
   display: flex;
@@ -92,56 +65,9 @@
   display: inline-block; padding: 2px 8px; margin-right: 6px; border-radius: var(--r-pill);
   background: var(--gold); color: var(--ink); font-size: 12px; font-weight: 700;
 }
-.arc-lobby-stats { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 14px; font-size: 13px; color: var(--on-dark-muted); }
-.arc-lobby-stats strong { color: var(--gold); font-size: 18px; margin: 0 2px; }
-.arc-lobby-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
 .arc-lobby-hero .btn-ghost { color: var(--paper); border-color: var(--on-dark-muted); }
 .arc-lobby-hero .btn-ghost:hover { background: var(--forest); }
-
-.arc-ctrl-row, .arc-school-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
-}
-.arc-ctrl, .arc-school, .arc-talent {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-width: 0;
-  padding: var(--pad-sm);
-  border: 1px solid var(--paper-shadow);
-  border-radius: var(--r-tile);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast), box-shadow var(--dur-fast);
-}
-.arc-ctrl:hover:not([disabled]), .arc-school:hover:not([disabled]), .arc-talent:hover:not([disabled]) {
-  border-color: var(--forest-light);
-  box-shadow: var(--shadow-sm);
-  transform: translateY(-1px);
-}
-.arc-ctrl:focus-visible, .arc-school:focus-visible, .arc-talent:focus-visible { box-shadow: 0 0 0 3px var(--gold); outline: none; }
-.arc-ctrl strong, .arc-school strong, .arc-talent strong { font-size: 16px; }
-.arc-ctrl span, .arc-school span, .arc-talent span { font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
-.arc-ctrl.is-on, .arc-school.is-on { border-color: var(--forest); background: var(--paper-warm); box-shadow: inset 0 0 0 1px var(--forest); }
-.arc-school[disabled], .arc-talent[disabled]:not(.is-have) { cursor: not-allowed; opacity: 0.55; }
-.arc-school.is-on[disabled] { opacity: 1; cursor: default; }
-.arc-school-icon { font-family: serif; font-size: 26px; color: var(--gold-ink); }
-
-.arc-talents { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-.arc-talent-col { display: flex; flex-direction: column; gap: 8px; }
-.arc-talent-head { font-weight: 700; font-size: 14px; color: var(--ink-soft); }
-.arc-talent em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--gold-ink); }
-.arc-talent.is-have { border-color: var(--gold); background: var(--paper-warm); cursor: default; }
-.arc-talent.is-have em { color: var(--healthy-deep); }
-.arc-train-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-.arc-train strong small { font-size: 12px; font-weight: 400; color: var(--ink-muted); }
-.arc-school-note { font-style: normal; font-size: 12px; font-weight: 700; color: var(--gold-ink); }
-.arc-school.is-on .arc-school-note { color: var(--healthy-deep); }
 
 /* ---------- 學生端「成就」頁 ----------
    主角是「我收集了幾個」:左上的大數字。底下照入門/進階/傳說分三段,
@@ -210,11 +136,220 @@
 @media (max-width: 760px) {
   .arc-lobby-hero { flex-direction: column; text-align: center; padding: var(--pad); }
   .arc-lobby-art { flex-basis: 140px; width: 140px; height: 140px; }
-  .arc-lobby-actions, .arc-lobby-stats { justify-content: center; }
+}
+
+/* ───────── 1b. 主畫面(全螢幕的 3D 地城) ─────────
+   整頁就是那座會自己轉的地城(js/arcade/06b-lobby-scene.js)。
+   介面只有三塊,浮在上面:上中「出發」、左下流派、右下升級。
+   左邊選單與右上角照舊在,兩塊面板都讓開它們。
+   面板是半透明深色 —— 後面的地城要看得到,字要讀得到。 */
+.arc-home {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--arc-bg);
+  color: var(--arc-ink);
+}
+.arc-home-stage, .arc-home-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.arc-home-stage {
+  background: radial-gradient(ellipse at 50% 60%, rgba(120, 100, 200, 0.25), transparent 60%), var(--arc-bg);
+}
+/* 上下各壓一層暗,讓浮在上面的字讀得到 */
+.arc-home-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(7, 6, 12, 0.7), transparent 34%, transparent 56%, rgba(7, 6, 12, 0.75));
+}
+
+.arc-home-head {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, calc(100% - 2 * (var(--rail-w, 158px) + 32px)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+.arc-home-kicker { font-size: 13px; letter-spacing: 0.2em; color: var(--arc-muted); }
+.arc-home-floor { margin: 0; font-family: var(--font-display); font-size: 40px; line-height: 1.1; color: var(--arc-ink); }
+.arc-home-floor small { font-size: 18px; color: var(--arc-gold); }
+.arc-home-stats { font-size: 13px; color: var(--arc-muted); }
+.arc-home-stats strong { color: var(--arc-gold); font-size: 16px; }
+.arc-home-go {
+  margin: 8px 0 2px;
+  min-width: 220px;
+  min-height: var(--control-h-lg);
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--arc-accent);
+  color: #10202a;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  box-shadow: 0 0 0 4px rgba(127, 224, 240, 0.18), 0 10px 30px rgba(0, 0, 0, 0.5);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast), background var(--dur-fast);
+}
+.arc-home-go:hover:not([disabled]) { transform: translateY(-2px); background: #a8f0fa; box-shadow: 0 0 0 6px rgba(127, 224, 240, 0.28), 0 14px 34px rgba(0, 0, 0, 0.55); }
+.arc-home-go:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--arc-gold); }
+.arc-home-go[disabled] { background: rgba(255, 255, 255, 0.14); color: var(--arc-muted); cursor: not-allowed; letter-spacing: 0; font-size: 16px; }
+.arc-home-rule { font-size: 12px; color: var(--arc-muted); }
+.arc-home-rule.is-on { color: var(--arc-gold); }
+.arc-home .arc-lobby-series { margin: 0; font-size: 12px; color: var(--arc-ink); }
+.arc-home-mini { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.arc-home-chip {
+  min-height: var(--control-h-sm);
+  padding: 0 12px;
+  border: 1px solid var(--arc-line);
+  border-radius: var(--r-pill);
+  background: rgba(18, 14, 30, 0.6);
+  color: var(--arc-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+.arc-home-chip span { color: var(--arc-muted); margin-left: 4px; }
+.arc-home-chip:hover { background: rgba(60, 48, 96, 0.85); border-color: var(--arc-accent); }
+.arc-home-chip:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--arc-accent); }
+
+.arc-home-panel {
+  position: absolute;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: clamp(260px, 26vw, 340px);
+  max-height: min(56vh, 460px);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad-sm);
+  border-radius: var(--r-card);
+  background: var(--arc-panel);
+  border: 1px solid var(--arc-line);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.arc-home-panel.is-left { left: calc(var(--rail-w, 158px) + 32px + env(safe-area-inset-left)); }
+.arc-home-panel.is-right { right: calc(16px + env(safe-area-inset-right)); }
+.arc-home-panel-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.arc-home-panel-head > strong { font-size: 16px; }
+.arc-home-panel-head > span { flex: 1 1 140px; min-width: 0; font-size: 12px; color: var(--arc-muted); }
+.arc-home-panel-foot { margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: var(--arc-muted); }
+
+.arc-home-schools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.arc-home-school {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: var(--r-tile);
+  border: 1px solid var(--arc-line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--arc-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out);
+}
+.arc-home-school-icon { grid-row: 1 / 3; font-family: serif; font-size: 22px; text-align: center; color: var(--arc-gold); }
+.arc-home-school-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arc-home-school em { font-style: normal; font-size: 11px; color: var(--arc-muted); }
+.arc-home-school:hover:not([disabled]) { background: rgba(60, 48, 96, 0.9); border-color: var(--arc-accent); transform: translateY(-1px); }
+.arc-home-school:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--arc-accent); }
+.arc-home-school.is-on { border-color: var(--arc-gold); background: rgba(255, 208, 96, 0.14); cursor: default; }
+.arc-home-school.is-on em { color: var(--arc-gold); }
+.arc-home-school[disabled] { cursor: default; }
+.arc-home-school.is-locked[disabled] { opacity: 0.5; }
+/* 窄的面板(小筆電):圖示縮小,名字才放得下四個字 */
+@container (max-width: 300px) {
+  .arc-home-school { grid-template-columns: 22px minmax(0, 1fr); column-gap: 6px; padding: 6px 8px; }
+  .arc-home-school-icon { font-size: 18px; }
+  .arc-home-school-name { font-size: 13px; }
+}
+
+.arc-home-tabs { display: flex; gap: 4px; }
+.arc-home-tabs button {
+  min-height: var(--control-h-sm);
+  padding: 0 12px;
+  border: 1px solid var(--arc-line);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--arc-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.arc-home-tabs button:hover { background: rgba(255, 255, 255, 0.1); color: var(--arc-ink); }
+.arc-home-tabs button.is-on { background: var(--arc-ink); border-color: var(--arc-ink); color: var(--arc-bg); }
+.arc-home-tabs button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--arc-accent); }
+.arc-home-panel-head > .arc-home-dust { flex: 0 0 auto; margin-left: auto; font-weight: 800; font-size: 16px; color: var(--arc-gold); }
+
+.arc-home-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+.arc-home-list > * { flex-shrink: 0; }
+.arc-home-group { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--arc-muted); }
+.arc-home-group:first-child { margin-top: 0; }
+.arc-home-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 8px 6px 10px;
+  border-radius: var(--r-tile);
+  background: rgba(255, 255, 255, 0.05);
+}
+.arc-home-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.arc-home-row-text strong { font-size: 14px; }
+.arc-home-row-text strong small { font-size: 11px; font-weight: 400; color: var(--arc-muted); margin-left: 2px; }
+.arc-home-row-text span { font-size: 12px; line-height: 1.4; color: var(--arc-muted); }
+.arc-home-row.is-done { background: rgba(255, 208, 96, 0.1); }
+.arc-home-buy {
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: var(--control-h-sm);
+  padding: 0 10px;
+  border: 1px solid var(--arc-gold);
+  border-radius: var(--r-pill);
+  background: rgba(255, 208, 96, 0.12);
+  color: var(--arc-gold);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.arc-home-buy:hover:not([disabled]) { background: var(--arc-gold); color: var(--arc-bg); }
+.arc-home-buy:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--arc-accent); }
+.arc-home-buy[disabled] { border-color: var(--arc-line); background: transparent; color: var(--arc-muted); cursor: not-allowed; }
+.arc-home-row.is-done .arc-home-buy[disabled] { color: var(--arc-gold); cursor: default; }
+
+/* 手機、直的平板:兩邊放不下兩塊面板,地城留在背後,三塊排成一欄往下捲 */
+@media (max-width: 900px) {
+  .arc-home { overflow-y: auto; padding: calc(12px + env(safe-area-inset-top)) 12px 16px calc(var(--rail-w, 58px) + 20px); }
+  .arc-home-stage, .arc-home-shade { position: fixed; }
+  .arc-home-head, .arc-home-panel { position: relative; inset: auto; transform: none; width: auto; max-height: none; }
+  .arc-home-head { margin: 44px 0 24vh; }
+  .arc-home-floor { font-size: 32px; }
+  .arc-home-panel { margin-top: 12px; }
+  .arc-home-panel.is-left, .arc-home-panel.is-right { left: auto; right: auto; }
+  .arc-home-list { overflow: visible; }
+}
+@media (max-height: 640px) and (min-width: 901px) {
+  .arc-home-floor { font-size: 32px; }
+  .arc-home-rule, .arc-home .arc-lobby-series { display: none; }
+  .arc-home-panel { max-height: 50vh; }
 }
 
 /* ───────── 2. 遊戲畫面 ───────── */
-.arc-root, .arc-intro {
+.arc-root, .arc-intro, .arc-home {
   --arc-ink: #f3eefe;
   --arc-muted: #b8b0d0;
   --arc-panel: rgba(18, 14, 30, 0.88);

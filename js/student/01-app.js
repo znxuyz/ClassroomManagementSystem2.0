@@ -388,6 +388,10 @@ const StudentApp = {
       this.renderRoomPage(pending);
       return;
     }
+    if (this.arcadeFullPage && this.arcadeFullPage()) {
+      this.renderArcadePage(pending);
+      return;
+    }
 
     /* 頁首和**所有**橫向的分頁列都收掉了 —— 班級姓名進了左邊那張
        資訊卡,去別的地方的路進了左邊那條選單,連「挑戰」底下那三項

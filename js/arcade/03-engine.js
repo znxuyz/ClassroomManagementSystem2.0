@@ -29,14 +29,7 @@ const ArcGame = {
     const T = THREE;
     /* 房間量過這台電腦慢,遊戲也跟著用省電畫質(關影子、像素比 1) */
     this.low = !!(PetRoom.savedLow && PetRoom.savedLow());
-    if (!this.renderer) {
-      /* renderer 只建一次:WebGL context 一個分頁只能開十幾個,
-         每局重開的話玩十局就壞了(房間那邊踩過同一個坑) */
-      this.renderer = new T.WebGLRenderer({ antialias: true });
-      this.renderer.outputEncoding = T.sRGBEncoding;
-      this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = T.PCFSoftShadowMap;
-    }
+    this.ensureRenderer();
     this.renderer.shadowMap.enabled = !this.low;
     this.renderer.setPixelRatio(this.low ? 1 : Math.min(1.5, window.devicePixelRatio || 1));
     host.appendChild(this.renderer.domElement);
@@ -59,6 +52,20 @@ const ArcGame = {
       this.draw();
     };
     this._raf = requestAnimationFrame(loop);
+  },
+
+  /* renderer 只建一次,而且和大廳的 3D 地城共用同一個:
+     WebGL context 一個分頁只能開十幾個,每局重開的話玩十局就壞了
+     (房間那邊踩過同一個坑)。大廳與遊戲不會同時在畫。 */
+  ensureRenderer() {
+    if (!this.renderer) {
+      const T = THREE;
+      this.renderer = new T.WebGLRenderer({ antialias: true });
+      this.renderer.outputEncoding = T.sRGBEncoding;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = T.PCFSoftShadowMap;
+    }
+    return this.renderer;
   },
 
   stop() {
@@ -429,8 +436,11 @@ const ArcGame = {
       ArcUI.refresh();
       this.startWave(1);
     };
-    if (owned.length > 1) ArcUI.schoolPick(owned, this.opt.school, go);
-    else go(owned[0] || this.opt.school || 'rune');
+    /* 從大廳進來的第一層已經在大廳左下角選好流派了,不再問一次 */
+    const picked = this.opt.picked && owned.includes(this.opt.school);
+    this.opt.picked = false;
+    if (owned.length > 1 && !picked) ArcUI.schoolPick(owned, this.opt.school, go);
+    else go(picked ? this.opt.school : (owned[0] || this.opt.school || 'rune'));
   },
 
   /* ---------- 存檔 ----------

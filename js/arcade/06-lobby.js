@@ -92,7 +92,24 @@ Object.assign(StudentApp, {
       ArcLobby.load().then(() => { if (this.tab === 'arcade') this.render(); });
       return this.pageEmpty('🎮', '正在打開遊戲大廳', '讀取你的冒險紀錄……');
     }
-    return ArcLobby.html();
+    return '';      // 讀好了就是全螢幕的主畫面(renderArcadePage),不會走到這裡
+  },
+
+  /* 遊戲大廳的主畫面和守護獸房間一樣是全螢幕:整頁是 3D 地城,
+     左邊選單與右上角照舊浮在上面 */
+  arcadeFullPage() {
+    return this.tab === 'arcade' && !!this.student && this.arcadeOwned() && ArcLobby.ready();
+  },
+
+  renderArcadePage(pending) {
+    const s = this.student;
+    document.getElementById('studentView').innerHTML = `
+      <div class="arc-home">
+        ${ArcLobby.pageHtml()}
+        ${this.sideRailHtml(s, pending)}
+        ${this.topRightHtml()}
+      </div>`;
+    ArcLobby.mountScene();
   },
 
   renderArcadeLocked() {
@@ -119,7 +136,6 @@ Object.assign(StudentApp, {
 
 /* 大廳(已開啟)與進出遊戲 */
 const ArcLobby = {
-  view: 'home',          // home / talents(成就搬到學生端左邊的「成就」頁)
   _loaded: null,
 
   key() {
@@ -167,56 +183,60 @@ const ArcLobby = {
       ${escapeHtml(sb.name)}:${escapeHtml(sb.text)}</p>`;
   },
 
-  setView(v) { this.view = v; StudentApp.render(); },
+  /* ---------- 主畫面 ----------
+     整頁就是那座地城(ArcLobbyScene,自己慢慢轉),介面浮在上面:
+     上面中間是標題與「出發」,左下角選流派,右下角是升級(修練/天賦)。
+     學生端的左邊選單與右上角照舊在,所以兩塊面板都要讓開它們。 */
+  upTab: 'train',      // 右下角那一塊:train 基礎修練 / talent 天賦樹
 
-  html() {
-    const m = ArcMeta.data, info = this.petInfo();
-    const tabs = [['home', '冒險'], ['talents', '天賦樹']];
-    const nav = `<div class="arc-lobby-tabs" role="tablist">${tabs.map(([k, n]) =>
-      `<button role="tab" aria-selected="${this.view === k}" class="${this.view === k ? 'is-on' : ''}"
-               onclick="ArcLobby.setView('${k}')">${n}</button>`).join('')}
-      <span class="arc-lobby-dust" title="星塵:每一層結束都會拿到,用來點天賦與基礎修練">✦ ${m.dust} 星塵</span></div>`;
-    if (this.view === 'talents') return nav + this.talentsHtml();
-    const t = m.tower, sv = t.save, owned = this.owned();
-    const starter = !owned.length;
-    const cont = sv && sv.floor === t.floor;
-    return nav + `
-      <section class="arc-lobby-hero">
-        <div class="arc-lobby-art" aria-hidden="true">
-          ${info.guardSrc ? `<img src="${escapeHtml(info.guardSrc)}" alt="">` : '<span>ᚠ</span><span>ᛉ</span><span>ᛋ</span>'}
-        </div>
-        <div class="arc-lobby-copy">
-          <h2>守護神獸 · 秘儀地城</h2>
-          <p>一座往下延伸的塔,每層 10 波,打完一波選一件遺物。第 10 波是 Boss:
-             第 3、8 層小 Boss,第 5 層大 Boss,每 10 層兩階段的守門者。
-             通關後遺物化成星塵,下一層可以換流派。中途離開,下次從那一波接著打。</p>
-          <div class="arc-lobby-stats">
-            <span>目前在第 <strong>${t.floor}</strong> 層</span>
-            <span>已通關 <strong>${m.cleared || 0}</strong> 層</span>
-            <span>挑戰 <strong>${m.attempts || 0}</strong> 次</span>
-          </div>
-          <div class="arc-lobby-actions">
-            <button class="btn btn-accent btn-large" ${starter ? 'disabled' : ''} onclick="ArcLobby.play()">
-              ${starter ? '先在下面選起始流派' : cont ? `繼續第 ${t.floor} 層 · 第 ${sv.wave} 波` : `挑戰第 ${t.floor} 層`}</button>
-            <button class="btn btn-ghost" onclick="ArcLobby.replayIntro()">重看開場動畫</button>
-          </div>
-          ${cont && t.cp ? '<p class="arc-lobby-note">這一層已經到過第 5 波存檔點:力竭的話從第 5 波重來。</p>' : ''}
-          ${this.seriesHtml()}
-          ${info.guardian ? '<p class="arc-lobby-note">✦ 你的守護獸已經是守護神獸:星塵 ×1.2</p>' : ''}
-        </div>
-      </section>
+  setUpTab(k) { this.upTab = k; StudentApp.render(); },
 
-      <section class="student-section">
-        <div class="student-section-title">操作方式</div>
-        <div class="arc-ctrl-row" role="radiogroup" aria-label="操作方式">
-          ${[['keyboard', '⌨️ 鍵盤動作', 'WASD 移動,數字鍵選牌、空白鍵發動;技能自動瞄準最近的怪。'],
-             ['mouse', '🖱️ 滑鼠戰術', '左鍵點地面走過去,點牌選取、右鍵發動;朝面向的方向施放。']].map(([k, n, d]) => `
-            <button class="arc-ctrl ${m.control === k ? 'is-on' : ''}" role="radio" aria-checked="${m.control === k}"
-                    onclick="ArcLobby.setControl('${k}')"><strong>${n}</strong><span>${d}</span></button>`).join('')}
-        </div>
-      </section>
+  /* 這一層打到一半(有存檔)就不能換流派 —— 只有一層最開頭能換 */
+  midFloor() {
+    const t = ArcMeta.data.tower;
+    return t.save && t.save.floor === t.floor ? t.save : null;
+  },
 
-      ${this.schoolsHtml(starter)}`;
+  /* 下一次出發用哪一派 */
+  curSchool() {
+    const m = ArcMeta.data, owned = this.owned(), sv = this.midFloor();
+    if (sv && owned.includes(sv.school)) return sv.school;
+    return owned.includes(m.school) ? m.school : (owned[0] || null);
+  },
+
+  pageHtml() {
+    const m = ArcMeta.data, t = m.tower, sv = this.midFloor(), info = this.petInfo();
+    const starter = !this.owned().length;
+    return `
+      <div class="arc-home-stage" id="arcHomeStage" aria-hidden="true"></div>
+      <div class="arc-home-shade" aria-hidden="true"></div>
+      <header class="arc-home-head">
+        <div class="arc-home-kicker">守護神獸 · 秘儀地城</div>
+        <h2 class="arc-home-floor">第 ${t.floor} 層${sv ? ` <small>第 ${sv.wave} / 10 波</small>` : ''}</h2>
+        <div class="arc-home-stats">已通關 <strong>${m.cleared || 0}</strong> 層 · 挑戰 <strong>${m.attempts || 0}</strong> 次</div>
+        <button class="arc-home-go" ${starter ? 'disabled' : ''} onclick="ArcLobby.play()">
+          ${starter ? '先在左下角選起始流派' : sv ? '繼續冒險' : '出發'}</button>
+        <div class="arc-home-rule">每層 10 波 · 第 5 波是存檔點 · 遺物只在這一層有效,通關換成星塵</div>
+        ${sv && t.cp ? '<div class="arc-home-rule is-on">已經到過第 5 波存檔點:力竭的話從第 5 波重來</div>' : ''}
+        ${info.guardian ? '<div class="arc-home-rule is-on">✦ 你的守護獸已經是守護神獸:星塵 ×1.2</div>' : ''}
+        ${this.seriesHtml()}
+        <div class="arc-home-mini">
+          <button class="arc-home-chip" onclick="ArcLobby.setControl('${m.control === 'mouse' ? 'keyboard' : 'mouse'}')"
+                  title="${m.control === 'mouse' ? '左鍵點地面走過去,點牌選取、右鍵發動' : 'WASD 移動,數字鍵選牌、空白鍵發動'}">
+            操作:${m.control === 'mouse' ? '🖱️ 滑鼠戰術' : '⌨️ 鍵盤動作'} <span>點一下切換</span></button>
+          <button class="arc-home-chip" onclick="ArcLobby.replayIntro()">重看開場動畫</button>
+        </div>
+      </header>
+      ${this.schoolPanel(starter, sv)}
+      ${this.upgradePanel()}`;
+  },
+
+  /* 戰鬥畫面之外,這一頁的 3D 地城要掛上去(學生端每次重畫都會換掉容器) */
+  mountScene() {
+    const el = document.getElementById('arcHomeStage');
+    if (!el || typeof ArcLobbyScene === 'undefined') return;
+    ArcLobbyScene.mount(el, { floor: ArcMeta.data.tower.floor, school: this.curSchool() || 'rune',
+                              guardSrc: this.petInfo().guardSrc });
   },
 
   owned() {
@@ -224,28 +244,41 @@ const ArcLobby = {
     return (ArcMeta.data.schools || []).slice();
   },
 
-  schoolsHtml(starter) {
-    const m = ArcMeta.data, owned = this.owned(), tk = ArcMeta.tickets();
-    const title = starter
-      ? '選一個起始流派 <small>之後每通關 10 層得一張解鎖券,可以再開一派</small>'
-      : `流派 <small>每一層開始時選要用哪一派${tk ? ` · 🎟️ 你有 ${tk} 張解鎖券` : ` · 下一張解鎖券:通關第 ${ArcMeta.nextTicketFloor()} 層`}</small>`;
-    return `<section class="student-section">
-      <div class="student-section-title">${title}</div>
-      <div class="arc-school-row">
+  /* ---------- 左下角:流派 ---------- */
+  schoolPanel(starter, sv) {
+    const owned = this.owned(), tk = ArcMeta.tickets(), cur = this.curSchool();
+    const sub = starter ? '選一個當起始流派;每通關 10 層得一張解鎖券,再開一派'
+      : sv ? `這一層打到一半,通關後下一層才能換`
+      : tk ? `🎟️ 你有 ${tk} 張解鎖券,點沒開的流派就能開`
+      : `下一張解鎖券:通關第 ${ArcMeta.nextTicketFloor()} 層`;
+    const curS = ARC_SCHOOLS.find(s => s.id === cur);
+    return `<section class="arc-home-panel is-left" aria-label="流派">
+      <div class="arc-home-panel-head"><strong>流派</strong><span>${sub}</span></div>
+      <div class="arc-home-schools">
         ${ARC_SCHOOLS.map(s => {
-          const have = owned.includes(s.id);
-          const can = starter || (!have && tk > 0);
-          const note = starter ? '選這個當起始流派' : have ? '已擁有' : tk > 0 ? '用 1 張解鎖券開啟' : '還沒解鎖';
-          return `<button class="arc-school ${have ? 'is-on' : ''}" ${can ? '' : 'disabled'}
-                    onclick="ArcLobby.${starter ? 'pickStarter' : 'unlock'}('${s.id}')">
-              <span class="arc-school-icon">${s.icon}</span>
-              <strong>${s.name}</strong>
-              <span>${escapeHtml(s.blurb)}</span>
-              <em class="arc-school-note">${note}</em>
+          const have = owned.includes(s.id), on = s.id === cur;
+          const act = starter ? 'pickStarter' : have ? 'chooseSchool' : 'unlock';
+          const can = starter || (have ? !sv && !on : tk > 0);
+          const note = starter ? '選這個' : on ? '使用中' : have ? (sv ? '下一層可換' : '換這個')
+            : tk > 0 ? '用解鎖券開啟' : '🔒 還沒解鎖';
+          return `<button class="arc-home-school ${on ? 'is-on' : ''} ${have || starter ? '' : 'is-locked'}"
+                    ${can ? '' : 'disabled'} title="${escapeHtml(s.blurb)}"
+                    onclick="ArcLobby.${act}('${s.id}')">
+              <span class="arc-home-school-icon">${s.icon}</span>
+              <span class="arc-home-school-name">${escapeHtml(s.name)}</span>
+              <em>${note}</em>
             </button>`;
         }).join('')}
       </div>
+      <p class="arc-home-panel-foot">${curS && !starter ? `${curS.icon} ${escapeHtml(curS.name)}:${escapeHtml(curS.blurb)}` : '每一層開始時才能換流派;同一層的 10 波都用同一派。'}</p>
     </section>`;
+  },
+
+  chooseSchool(id) {
+    if (this.midFloor() || !this.owned().includes(id)) return;
+    ArcMeta.data.school = id;
+    ArcMeta.save();
+    StudentApp.render();
   },
 
   pickStarter(id) {
@@ -259,41 +292,48 @@ const ArcLobby = {
     if (ArcMeta.unlockSchool(id)) { toast(`🎟️ ${s.name} 解鎖了!下一層開始就能用`); StudentApp.render(); }
   },
 
-  talentsHtml() {
-    const m = ArcMeta.data;
-    return `<section class="student-section">
-      <div class="student-section-title">天賦樹 <small>每一格永久生效;要先點前一格</small></div>
-      <div class="arc-talents">
-        ${Object.keys(ARC_TALENT_PATHS).map(path => `
-          <div class="arc-talent-col">
-            <div class="arc-talent-head">${ARC_TALENT_PATHS[path]}</div>
-            ${ARC_TALENTS.filter(t => t.path === path).map(t => {
-              const have = ArcMeta.hasTalent(t.id), can = ArcMeta.canBuyTalent(t);
-              const locked = t.need && !ArcMeta.hasTalent(t.need);
-              return `<button class="arc-talent ${have ? 'is-have' : ''}" ${have || !can ? 'disabled' : ''}
-                        onclick="ArcLobby.buyTalent('${t.id}')">
-                  <strong>${escapeHtml(t.name)}</strong><span>${escapeHtml(t.text)}</span>
-                  <em>${have ? '已點亮' : locked ? '先點上一格' : `✦ ${t.cost}`}</em>
-                </button>`;
-            }).join('')}
-          </div>`).join('')}
+  /* ---------- 右下角:升級 ---------- */
+  upgradePanel() {
+    const m = ArcMeta.data, k = this.upTab;
+    const tabs = [['train', '基礎修練'], ['talent', '天賦樹']];
+    return `<section class="arc-home-panel is-right" aria-label="升級">
+      <div class="arc-home-panel-head">
+        <div class="arc-home-tabs" role="tablist">${tabs.map(([id, n]) =>
+          `<button role="tab" aria-selected="${k === id}" class="${k === id ? 'is-on' : ''}"
+                   onclick="ArcLobby.setUpTab('${id}')">${n}</button>`).join('')}</div>
+        <span class="arc-home-dust" title="星塵:每一層結束都會拿到">✦ ${m.dust}</span>
       </div>
-      <p class="arc-lobby-note">你有 ✦ ${m.dust} 星塵。</p>
-    </section>
-    <section class="student-section">
-      <div class="student-section-title">基礎修練 <small>可以一直升級,每一級越來越貴;卡關時多打幾次存星塵就能變強</small></div>
-      <div class="arc-train-row">
-        ${ARC_TRAIN.map(t => {
-          const lv = ArcMeta.trainLv(t.id), cost = ArcMeta.trainCost(t.id), full = lv >= t.max;
-          return `<button class="arc-talent arc-train ${full ? 'is-have' : ''}" ${full || m.dust < cost ? 'disabled' : ''}
-                    onclick="ArcLobby.buyTrain('${t.id}')">
-              <strong>${t.icon} ${escapeHtml(t.name)} <small>Lv ${lv} / ${t.max}</small></strong>
-              <span>每一級 ${escapeHtml(t.text)}</span>
-              <em>${full ? '已練滿' : `✦ ${cost}`}</em>
-            </button>`;
-        }).join('')}
-      </div>
+      <div class="arc-home-list">${k === 'talent' ? this.talentRows() : this.trainRows()}</div>
+      <p class="arc-home-panel-foot">${k === 'talent' ? '天賦一格永久生效,要先點前一格。' : '修練可以一直升級,越來越貴;卡關時多打幾次存星塵就能變強。'}</p>
     </section>`;
+  },
+
+  row(o) {
+    return `<div class="arc-home-row ${o.done ? 'is-done' : ''}">
+      <div class="arc-home-row-text"><strong>${o.name}</strong><span>${escapeHtml(o.text)}</span></div>
+      <button class="arc-home-buy" ${o.can ? '' : 'disabled'} onclick="${o.on}">${o.btn}</button>
+    </div>`;
+  },
+
+  trainRows() {
+    const m = ArcMeta.data;
+    return ARC_TRAIN.map(t => {
+      const lv = ArcMeta.trainLv(t.id), cost = ArcMeta.trainCost(t.id), full = lv >= t.max;
+      return this.row({ name: `${t.icon} ${escapeHtml(t.name)} <small>Lv ${lv}/${t.max}</small>`,
+        text: '每一級 ' + t.text, done: full, can: !full && m.dust >= cost,
+        btn: full ? '練滿' : `✦ ${cost}`, on: `ArcLobby.buyTrain('${t.id}')` });
+    }).join('');
+  },
+
+  talentRows() {
+    return Object.keys(ARC_TALENT_PATHS).map(path => `
+      <div class="arc-home-group">${ARC_TALENT_PATHS[path]}</div>
+      ${ARC_TALENTS.filter(t => t.path === path).map(t => {
+        const have = ArcMeta.hasTalent(t.id), can = ArcMeta.canBuyTalent(t);
+        const locked = t.need && !ArcMeta.hasTalent(t.need);
+        return this.row({ name: escapeHtml(t.name), text: t.text, done: have, can: !have && can,
+          btn: have ? '已點亮' : locked ? '先點上一格' : `✦ ${t.cost}`, on: `ArcLobby.buyTalent('${t.id}')` });
+      }).join('')}`).join('');
   },
   buyTrain(id) { if (ArcMeta.buyTrain(id)) { toast('✦ 修練提升了'); StudentApp.render(); } },
 
@@ -321,6 +361,7 @@ const ArcLobby = {
     const owned = this.owned();
     const t = m.tower;
     const sv = t.save && t.save.floor === t.floor ? t.save : null;
+    if (typeof ArcLobbyScene !== 'undefined') ArcLobbyScene.stop();
     const stage = ArcUI.mount();
     ArcUI.$('arcBanner').innerHTML = '<strong>載入中…</strong>';
     ArcUI.$('arcBanner').classList.add('is-on');
@@ -328,7 +369,7 @@ const ArcLobby = {
       await ArcGame.start(stage, {
         petSrc: info.guardSrc, petName: info.petName, guardian: info.guardian,
         control: m.control || 'keyboard',
-        school: sv ? sv.school : (owned.includes(m.school) ? m.school : owned[0]),
+        school: this.curSchool(), picked: !sv,   // 新的一層:大廳左下角已經選好了
         schools: owned, floor: t.floor, save: sv, cp: sv ? t.cp : null,
         stats: ArcMeta.startStats((StudentApp.student || {}).pet),
         onSave: o => ArcMeta.saveTower(o),
