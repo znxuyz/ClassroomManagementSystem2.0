@@ -109,7 +109,7 @@ const KNOWN_BLOB_KEYS = [
   'schema', 'className', 'teacherName', 'students', 'rules', 'attendance',
   'seatingLayouts', 'groupSets', 'currentGroups', 'contactBook', 'homework',
   'classTasks', 'shopHistory', 'shopItems', 'territoryQuestions', 'quizzes',
-  'skills', 'skillConsumed', 'territoryWeekly', 'tqRev', 'attendanceAward', 'blockTasks', 'arcade'
+  'skills', 'skillConsumed', 'territoryWeekly', 'tqRev', 'attendanceAward', 'blockTasks', 'arcade', 'badgeLog'
 ];
 /* territoryQuestions 還留在上面那張清單裡,但 serializeState() 已經不輸出它
    —— 留著是為了讓舊欄位被「認得」而不被 _carryOver 原封不動帶回去,
@@ -151,7 +151,8 @@ function serializeState() {
     territoryWeekly: state.territoryWeekly, // 蜂巢戰紀每週結算:開關、分數、已結算到第幾週
     attendanceAward: state.attendanceAward,  // 出席分:出席幾分、遲到幾分
     blockTasks: state.blockTasks,            // 積木冒險的題目(參考解答只留在老師這邊)
-    arcade: state.arcade                     // 遊戲大廳:這個班開不開、開啟價
+    arcade: state.arcade,                    // 遊戲大廳:這個班開不開、開啟價
+    badgeLog: state.badgeLog                 // 學園徽章:加分紀錄處理到哪裡(見 feature-badges.js)
   };
 }
 
@@ -285,6 +286,10 @@ function warnStaleVersion() {
 }
 
 function save() {
+  /* 學園徽章要在存檔前算 —— 算出來的東西(student.badges)要一起存上去 */
+  if (typeof Badges !== 'undefined') {
+    try { Badges.sync(); } catch (e) { console.warn('[徽章] 計算失敗:', e.message); }
+  }
   const data = serializeState();
 
   // 本機快取一律立即寫入

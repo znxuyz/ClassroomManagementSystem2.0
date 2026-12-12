@@ -1170,6 +1170,7 @@ const PetRoom = {
 
   poke() {
     this._hop = performance.now();
+    if (this.onPoke) this.onPoke();
   },
 
   /* ---------- 操作 ---------- */
@@ -1182,7 +1183,8 @@ const PetRoom = {
                               -((clientY - r.top) / r.height) * 2 + 1);
     this.ray.setFromCamera(ndc, this.camera);
     const objs = [this.pet, this.screen, this.floor].concat(this.petModel ? [this.petModel] : [],
-      this.mailbox ? [this.mailbox] : [], Object.values(this.itemMeshes));
+      this.mailbox ? [this.mailbox] : [], this.badgeWall ? [this.badgeWall] : [],
+      Object.values(this.itemMeshes));
     const hits = this.ray.intersectObjects(objs, true);
     for (const h of hits) {
       const o = h.object;
@@ -1193,6 +1195,7 @@ const PetRoom = {
       if (o.userData.petPart) return { kind: 'pet' };
       if (o === this.screen) return { kind: 'pc' };
       if (o.userData.mail) return { kind: 'mail' };
+      if (o.userData.badgeWall) return { kind: 'badges' };
       if (o.userData.item) return { kind: 'item', id: o.userData.item, x: h.point.x, y: -h.point.z };
       if (o === this.floor) return { kind: 'floor', x: h.point.x, y: -h.point.z };
     }
@@ -1212,6 +1215,18 @@ const PetRoom = {
 
   onPc: null,         // 點到電腦螢幕(學生端接上去開視窗)
   onMail: null,       // 點到意見回饋信箱
+  onBadgeWall: null,  // 點到徽章牆
+  onPoke: null,       // 點了守護獸一下(學生端拿來算「摸摸頭」)
+  badgeItems: [],     // 徽章牆上掛的:[{ icon, name, tier }]
+
+  /* 換徽章:只重畫那一張畫布 */
+  setBadgeWall(items) {
+    this.badgeItems = items || [];
+    if (!this.badgeCanvas || typeof RoomThemes === 'undefined') return;
+    RoomThemes.drawBadges(this.badgeCanvas, this.badgeItems, this.style);
+    if (this.badgeTex) this.badgeTex.needsUpdate = true;
+    this.dirty = true;
+  },
   _lastTap: -1e9,     // 上一次點地板的時間(判斷是不是點兩下)
 
   wire() {
@@ -1274,6 +1289,7 @@ const PetRoom = {
       if (hit.kind === 'pet') { this.poke(); return; }
       if (hit.kind === 'pc') { if (this.onPc) this.onPc(); return; }
       if (hit.kind === 'mail') { if (this.onMail) this.onMail(); return; }
+      if (hit.kind === 'badges') { if (this.onBadgeWall) this.onBadgeWall(); return; }
       if (hit.kind === 'floor' || hit.kind === 'item') {
         /* 用事件自己的時間(手指按下去的那一刻),不是處理到這裡的時間 ——
            舊筆電畫一幀要好幾百毫秒,兩下之間會被拖長,永遠點不成兩下 */

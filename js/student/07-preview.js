@@ -144,6 +144,7 @@ const StudentPreviewFrame = {
        這裡補載一次,老師才看得到學生真正會看到的畫面。
        load() 自己有快取,所以重畫幾次都只抓一次。 */
     PetRoom.load().then(() => StudentApp.render());
+    StudentApp.initRoomBadges({});
     StudentApp.render();
   }
 };
@@ -182,7 +183,7 @@ const StudentPreview = {
     { id: 'blocks', name: '積木冒險', need: () => (state.blockTasks || [])
                                                    .some(t => t.status === 'open') },
     { id: 'arcade', name: '遊戲大廳', need: () => !!(state.arcade && state.arcade.enabled) },
-    { id: 'achieve', name: '成就', need: () => !!(state.arcade && state.arcade.enabled) },
+    { id: 'achieve', name: '成就' },
     { id: 'help',   name: '說明' }
   ],
 

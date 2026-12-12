@@ -60,6 +60,7 @@ let state = {
   attendanceAward: { ...ATTENDANCE_AWARD_DEFAULTS },
   // 遊戲大廳:{ enabled, price }。預設關閉
   arcade: { ...ARCADE_DEFAULTS },
+  badgeLog: { t: 0, day: '', prev: '', at: '' },
   // 積木冒險的題目 [{ id, name, spec, solution, palette, points, status }]
   blockTasks: []
 };

@@ -190,6 +190,7 @@ const StudentApp = {
       this.myPrivate = p;
       this.mergeMe();
       if (!this.activeQuiz) this.render();
+      this.announceBadges();     // 老師那邊剛算出新徽章的話,跳一句提示
     } catch (e) {
       console.warn('[學生端] 讀取自己的明細失敗:', e.code || e.message);
     }
@@ -309,11 +310,15 @@ const StudentApp = {
       /* 擺完就存。存不起來不要跳錯誤訊息打斷他 —— 這是裝飾,
          下次進來頂多回到上一次存成功的樣子。 */
       PetRoom.onChange = () => {
+        this.checkRoomBadges();
         if (this.preview) return;
         Cloud.saveRoomLayout(classId, Cloud.uid,
           { placed: PetRoom.placed, style: PetRoom.style })
           .catch(e => console.warn('[房間] 存不起來:', e.message));
       };
+      this.initRoomBadges(saved);
+    } else {
+      this.initRoomBadges({});
     }
 
     this.homework = await this.optional('作業',
@@ -444,12 +449,14 @@ const StudentApp = {
           <div class="room-degraded">這些功能暫時讀不到:${
             this.degraded.map(d => `${escapeHtml(d.label)}(${d.why})`).join('、')}</div>` : ''}
         ${this.pcHtml(s)}
+        ${this.badgeWallHtml()}
       </div>`;
     PetRoom.mount();
     /* 房間轉動時電腦要跟著走。PetRoom 不認得學生端的東西,
        所以用一個 hook 掛上去,而不是讓它去呼叫 StudentApp。 */
     PetRoom.onFrame = () => this.syncRoomPc();
     PetRoom.onPc = () => this.openPc();
+    PetRoom.onBadgeWall = () => this.openBadgeWall();
     PetRoom.onMail = () => { if (APP_INFO.feedbackUrl) window.open(APP_INFO.feedbackUrl, '_blank', 'noopener'); };
     this.syncRoomPc();      // 第一次畫完也要擺一次(位置是算出來的,不在 HTML 裡)
     /* 只掛一次。每次重畫都掛一個的話,上一節課的監聽還在,

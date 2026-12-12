@@ -1484,6 +1484,76 @@ const RoomThemes = {
     this.plane(G, 0.8, 1.1, -wy + 0.042, 1.4, 1.65, picMat(this.pic(sp.pics[1], 0.73, 1)), 'left');
     P.box(G, 0.45, 2.4, 0.8, -half + 0.23, -2.6, 0.4, pm.trim);
     P.box(G, 0.47, 2.44, 0.05, -half + 0.23, -2.6, 0.82, pm.woodD);
+
+    /* 徽章牆:矮櫃正上方。點它可以選要掛哪幾個徽章(學生端接 onBadgeWall) */
+    this.badgeBoard(P, G, id, frameMat, picMat);
+  },
+
+  /* ================= 徽章牆 =================
+     一塊木框板子,上面的圖是一張畫布 —— 換徽章只重畫畫布,
+     不用整間房間重蓋。畫布與貼圖掛在 P 上,PetRoom.drawBadgeWall() 會用到。 */
+  BADGE_W: 1.7, BADGE_H: 1.0,
+  badgeBoard(P, G, id, frameMat, picMat) {
+    const T = THREE, wy = P.ROOM / 2 - 0.01;
+    const Y = -2.6, Z = 1.85, w = this.BADGE_W, h = this.BADGE_H;
+    const g = new T.Group();
+    P.box(g, 0.05, w + 0.12, h + 0.12, -wy + 0.025, Y, Z, frameMat, { noCast: true });
+    const [c] = this.cv(680, 400);
+    const tex = this.tex(c);
+    tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
+    this.plane(g, w, h, -wy + 0.052, Y, Z, picMat(tex), 'left');
+    g.traverse(o => { if (o.isMesh) o.userData.badgeWall = true; });
+    g.name = 'badgeWall';
+    G.add(g);
+    P.badgeWall = g;
+    P.badgeCanvas = c;
+    P.badgeTex = tex;
+    this.drawBadges(c, P.badgeItems || [], id);
+  },
+
+  /* 畫徽章牆的畫布。items: [{ icon, name, tier }],最多 6 個(3 × 2) */
+  drawBadges(c, items, id) {
+    const g = c.getContext('2d'), W = c.width, H = c.height;
+    const dark = id === 'night' || id === 'ocean';
+    const bg = { night: '#1d2340', ocean: '#16405a', forest: '#5b4630', sakura: '#efe3cf' }[id] || '#7a5a3a';
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    // 布紋
+    g.globalAlpha = 0.08;
+    g.fillStyle = dark ? '#ffffff' : '#000000';
+    for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2);
+    g.globalAlpha = 1;
+    const ink = id === 'sakura' ? '#3b2a1e' : '#fbf3e4';
+    g.fillStyle = ink;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = 'bold 34px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    g.fillText('我的徽章', W / 2, 40);
+    const tierCol = { 1: '#e0845a', 2: '#5aa6e0', 3: '#f2c14e' };
+    const list = (items || []).slice(0, 6);
+    if (!list.length) {
+      g.globalAlpha = 0.85;
+      g.font = '26px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      g.fillText('點這裡,選要展示的徽章', W / 2, H / 2 + 20);
+      g.globalAlpha = 1;
+      return;
+    }
+    list.forEach((b, i) => {
+      const col = i % 3, row = Math.floor(i / 3);
+      const cx = W / 6 + col * W / 3, cy = 140 + row * 150, r = 50;
+      g.beginPath(); g.arc(cx, cy, r + 6, 0, Math.PI * 2);
+      g.fillStyle = tierCol[b.tier] || tierCol[1]; g.fill();
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fillStyle = '#fffaf0'; g.fill();
+      g.fillStyle = '#000';
+      g.font = '54px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      g.fillText(b.icon || '⭐', cx, cy + 3);
+      g.fillStyle = ink;
+      g.font = 'bold 22px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      let name = b.name || '';
+      while (name.length > 1 && g.measureText(name).width > W / 3 - 16) name = name.slice(0, -1);
+      g.fillText(name, cx, cy + r + 24);
+    });
   },
 
   /* ================= 意見回饋信箱 =================

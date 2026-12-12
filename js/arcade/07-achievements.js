@@ -13,7 +13,8 @@ const ARC_ACH_ART = [];
 const ARC_ACH_TIER = { 1: '入門', 2: '進階', 3: '傳說' };
 
 Object.assign(StudentApp, {
-  renderAchieveTab() {
+  /* 成就頁「遊戲大廳」那一類(分類分頁在 js/student/10-badges.js) */
+  renderArcadeAchieve() {
     const s = this.student;
     if (!s) return this.pageEmpty('🏆', '資料還在讀', '等一下就好。');
     if (!ArcLobby.ready()) {

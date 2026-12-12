@@ -346,6 +346,7 @@ function applyBlobToState(blob) {
   state.attendanceAward = { ...ATTENDANCE_AWARD_DEFAULTS, ...(blob.attendanceAward || {}) };
   state.arcade = { ...ARCADE_DEFAULTS, ...(blob.arcade || {}) };
   state.blockTasks = blob.blockTasks || [];
+  state.badgeLog = blob.badgeLog || { t: 0, day: '', prev: '', at: '' };
   state.selectedStudentId = null;
   state.students.forEach(migrateStudent);
 

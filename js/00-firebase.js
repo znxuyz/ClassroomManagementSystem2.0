@@ -538,7 +538,16 @@ const Cloud = {
     await this.db.collection('classes').doc(classId)
       .collection('rooms').doc(uid)
       .set({ uid, placed: (layout && layout.placed) || [],
-             style: (layout && layout.style) || '', at: Date.now() });
+             style: (layout && layout.style) || '', at: Date.now() }, { merge: true });
+  },
+
+  /* 徽章牆與房間那一類徽章,和擺設存在同一份 rooms/{uid}。
+     一律 merge —— 擺家具的存檔不能把徽章洗掉,反過來也一樣。 */
+  async saveRoomBadges(classId, uid, data) {
+    const d = { uid, at: Date.now() };
+    ['badgeWall', 'badgeGot', 'taps', 'early'].forEach(k => { if (k in (data || {})) d[k] = data[k]; });
+    await this.db.collection('classes').doc(classId)
+      .collection('rooms').doc(uid).set(d, { merge: true });
   },
 
   /* 遊戲大廳的局外資料(星塵、天賦、成就、最佳紀錄)。
@@ -559,7 +568,10 @@ const Cloud = {
     const snap = await this.db.collection('classes').doc(classId)
       .collection('rooms').doc(uid).get();
     const d = snap.exists ? snap.data() : {};
-    return { placed: d.placed || [], style: d.style || '' };
+    return { placed: d.placed || [], style: d.style || '',
+             badgeWall: Array.isArray(d.badgeWall) ? d.badgeWall : [],
+             badgeGot: (d.badgeGot && typeof d.badgeGot === 'object') ? d.badgeGot : {},
+             taps: d.taps || 0, early: d.early || 0 };
   },
 
   /* 送出改名請求。
