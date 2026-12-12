@@ -360,6 +360,7 @@ const ArcGame = {
     this._seed = (Date.now() & 0xffffff) | 1;
     const st = this.opt.stats || ArcMeta.startStats();
     this.base = st;
+    this._tinBoost = false; this._gzLast = null;
     this.p = {
       x: 0, z: 0, r: 0.5, face: Math.PI, hp: st.Max_HP, shield: st.startShield || 0,
       energy: st.startEnergy || 0, gold: 0, buffs: [], iframe: 0, invuln: 0, armorUp: 0,
@@ -842,6 +843,12 @@ const ArcGame = {
     this._pierceCast = this.p.pierceN > 0;
     if (this._pierceCast && --this.p.pierceN <= 0) { this.p.buffs = this.p.buffs.filter(b => b.id !== 'priestess'); ArcUI.refresh(); }
     this._castCtx = ctx;
+    /* 煉金術「錫盾」:下一招範圍 +30% */
+    if (this._tinBoost && rc.def.fx !== 'alTin') {
+      this._tinBoost = false;
+      this.p.buffs = this.p.buffs.filter(b => b.id !== 'tin');
+      this.addBoost({ range: 1.3 });
+    }
     this.emit('preCast', ctx);
     this.castFx(rc.def.fx, ctx);
     this._castCtx = null;
@@ -1494,6 +1501,14 @@ const ArcGame = {
     this.emit('onHurt', amt, o.from, o);
     if (p.hp <= 0) {
       this.emit('onLethal');
+      /* 煉金術「不死鳥」:限時內第一次致命傷改成浴火重生 */
+      if (p.hp <= 0 && p.phoenix > this.time) {
+        p.phoenix = 0;
+        p.hp = Math.min(this.stat('Max_HP'), 30);
+        p.iframe = 1.2;
+        this.puff(p.x, p.z, 0xff7040, 2.4);
+        ArcUI.toast('不死鳥:浴火重生!');
+      }
       if (p.hp <= 0) this.die();
     }
     ArcUI.refresh();

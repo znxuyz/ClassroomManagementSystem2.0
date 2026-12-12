@@ -28,14 +28,15 @@
 - 系統設定 → 遊戲設定 → 「遊戲大廳」:**每個班各自開關**(預設關),通行證價錢 0 = 免費。開了才會在兌換區上架「遊戲大廳通行證」(系統商品,自動交付)。
 - 第一款:守護神獸 · 秘儀地城(俯瞰 roguelike × 牌組)。程式在 `js/arcade/01~07`,樣式 `css/arcade.css`。
   - 01 資料(屬性、盧恩 22 張、組合 15、敵人/Boss、遺物子集、成就、天賦)/ 02 存檔(`arcade/{uid}` + localStorage)/ 03 引擎 / 04 卡片與遺物效果 / 05 遊戲內介面 / 06 大廳與設定
-  - 四派都能玩:牌組在 `01b-decks.js`(ARC_DECKS,引擎只認這個),三派效果在 `04b-schools-fx.js`。易經牌庫有重複牌(組合要乾×2+坤),占星把四象卡拆成 12 星座。**表三 290 項遺物全部都做了**(110 件固定 + 60 組可升級 × 3 階 = 170 組,`code` 對回 xlsx):前 71 組在 01/01b、04/04b,補完的 99 組在 `01c-relics.js` + `04c-relics-fx.js`。可升級遺物每階附帶的屬性(表三「屬性字典變數連動」欄)在 `ARC_RELIC_SMOD`,由 `ArcGame.relicStatMod` 套用。遺物 id 不能重複(`Object.assign(ArcRelicFx, …)` 會蓋掉前面同名的效果)。
+  - 六派都能玩:前四派的牌組在 `01b-decks.js`(ARC_DECKS,引擎只認這個),三派效果在 `04b-schools-fx.js`。易經牌庫有重複牌(組合要乾×2+坤),占星把四象卡拆成 12 星座。**表三 290 項遺物全部都做了**(110 件固定 + 60 組可升級 × 3 階 = 170 組,`code` 對回 xlsx):前 71 組在 01/01b、04/04b,補完的 99 組在 `01c-relics.js` + `04c-relics-fx.js`。可升級遺物每階附帶的屬性(表三「屬性字典變數連動」欄)在 `ARC_RELIC_SMOD`,由 `ArcGame.relicStatMod` 套用。遺物 id 不能重複(`Object.assign(ArcRelicFx, …)` 會蓋掉前面同名的效果)。
+  - 第五、六派:天干地支(`ganzhi`)、煉金術(`alchemy`),資料在 `01d-decks2.js`(直接掛進 ARC_DECKS、ARC_SCHOOLS),效果在 `04d-schools2-fx.js`。天干地支的「五行相生」在 `gzFlow()`(每張牌的效果開頭呼叫,用 `G._gzLast` 記上一次的五行);煉金術的錫盾(下一招範圍 +30%,`G._tinBoost`)與不死鳥(`p.phoenix`,擋一次致命傷)寫在引擎裡。這兩派目前**沒有專屬遺物**,通用遺物都能用。
   - 遺物掛勾(`emit`):tick / onRoom / preCast / onCast / onHit / onKill / onHurt(第 3 個參數是 o,有 elem) / onLethal / onDraw(o) / onDash / onPickup / onZone / onZoneEnd / onCC / onShoot / onAoe / onKnock / onDodge / onShieldAbsorb,加上 dmgMod / hurtMod。遺物自己打的傷害一律 `src:'relic'`;`emitCard` 只在不是遺物觸發時才發(防連鎖)。`G.addBoost({dmg,range,dur})` 是「這一次施法」0.8 秒內的倍率。
   - 深層新怪:霜翼蝠(11 層起)、熔岩蛞蝓(21 層起,留岩漿 hazard)、影刺客(31 層起,瞬移斬)。
   - 修正過的企劃表:`docs/遊戲大廳/基礎設定_修正版.xlsx`。
 - 遊戲結果**不影響**班級積分、守護獸經驗、兌換;只有自己的星塵/天賦/成就。
 - 守護獸系列的開局加成在 `PET_SERIES_GAME`(01-constants.js);選守護獸的畫面只有在該班開了遊戲大廳時才顯示。
 - **成就 25 個(`ARC_ACHIEVEMENTS`)不在遊戲裡顯示**:學生端左邊選單「成就」(`js/arcade/07-achievements.js`,tab key `achieve`,和遊戲大廳同一個開關)。遊戲只在結算時說解鎖了什麼。成就只能加在陣列最後(已拿到的用 id 記)。徽章圖放 `assets/arcade/ach-<id>.png` 後把 id 加進 `ARC_ACH_ART`。
-- 美術 prompt 表:`docs/遊戲大廳/美術prompt表.md`(全遊戲 338 張:遺物 170、成就徽章 25 …;改卡牌、遺物、怪物時要一起改這份。圖都還沒接,做好後放 `assets/arcade/`,找不到圖要退回程式畫的)。
+- 美術 prompt 表:`docs/遊戲大廳/美術prompt表.md`(全遊戲 393 張:卡牌 119、大招 29、遺物 170、流派徽章 6、成就徽章 25 …;每張圖一整段,直接複製;改卡牌、遺物、怪物時要一起改這份。圖都還沒接,做好後放 `assets/arcade/`,找不到圖要退回程式畫的)。
 - 學生模擬裡有「老師試玩(預覽限定)」,只存本機不寫雲端。
 
 ## 1.1.5 3D 守護獸(2026-12-09)

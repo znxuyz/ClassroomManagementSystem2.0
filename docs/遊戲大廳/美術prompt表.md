@@ -1,21 +1,21 @@
 # 秘儀地城 — 全遊戲美術 Prompt 表
 
-這一份是**整個遊戲要的圖一次列完**(四個流派、全部的怪物與 Boss、遺物、場景)。照表生完就不用再補。
+這一份是**整個遊戲要的圖一次列完**(六個流派、全部的怪物與 Boss、遺物、場景)。照表生完就不用再補。
 
 現在遊戲裡的東西都是程式畫的(怪物是幾何體、卡牌只有符號、遺物是 emoji),**沒有一張是「不做就不能玩」**。
 圖丟回來之後,找不到圖的地方會自動退回現在的樣子,所以可以分批交。
 
 ## 總表
 
-| A. 卡牌插畫 | 75 | 手牌、組合表(盧恩 22、塔羅 22、易經 9、占星 22) |
-| B. 大招特寫 | 20 | 放大招時閃過畫面 |
+| A. 卡牌插畫 | 119 | 手牌、組合表(盧恩 22、塔羅 22、易經 9、占星 22、天干地支 22、煉金術 22) |
+| B. 大招特寫 | 29 | 放大招時閃過畫面 |
 | C. 怪物與 Boss(3D 建模用圖) | 11 隻 × 3 視角 = 33 | 地城裡的敵人 |
 | D. 遺物圖示 | 170 | 三選一、商店、畫面上方的遺物列(表三 290 項:可升級的 I/II/III 共用一張) |
-| E. 流派徽章 | 4 | 大廳選流派 |
+| E. 流派徽章 | 6 | 大廳選流派 |
 | F. 開場動畫與大廳 | 7 | 第一次進遊戲的故事、大廳主視覺 |
 | G. 地板材質 | 4 | 每 10 層換一組 |
 | H. 成就徽章 | 25 | 學生端左邊的「成就」頁 |
-| **合計** | **338** | |
+| **合計** | **393** | |
 
 > 易經只有 9 張插畫:牌庫 22 張裡同一張卦會重複出現(組合要「乾 ×2 + 坤」這種),重複的牌共用同一張圖。
 
@@ -28,7 +28,7 @@
 
 ---
 
-## A. 卡牌插畫(75 張,直式 2:3)
+## A. 卡牌插畫(119 張,直式 2:3)
 
 **符號不要讓 AI 畫** —— Midjourney 畫不準盧恩字、羅馬數字、卦象、星座符號,畫錯了會像錯字。
 程式會把正確的符號疊在卡片上方中間,所以每一段都要求「上半部中間留空、不要任何文字符號」。
@@ -521,9 +521,292 @@ a deep blue planet with a giant ocean wave swirling around it, mystical occult c
 a tiny dark purple planet emitting a thin death ray, mystical occult card illustration, dark indigo night background with lavender purple magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
 ```
 
+### A5. 天干地支(22 張)
+
+| 木 | fresh jade green |
+| 火 | vermilion red orange |
+| 土 | warm ochre yellow |
+| 金 | silver white |
+| 水 | deep ocean blue |
+
+
+**`card-ganzhi-jia.png`** 甲 建木
+
+```
+the giant world tree Jianmu rising from the ground up into the clouds, roots bursting through stone tiles, mystical occult card illustration, dark indigo night background with fresh jade green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-yi.png`** 乙 纏龍藤
+
+```
+glowing green vines coiling like a small dragon around the ground, catching shadows, mystical occult card illustration, dark indigo night background with fresh jade green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-bing.png`** 丙 金烏
+
+```
+a three-legged golden crow made of sunlight flying with blazing wings, mystical occult card illustration, dark indigo night background with vermilion red orange magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-ding.png`** 丁 燭龍
+
+```
+the torch dragon Zhulong, a long red serpent dragon holding a candle flame in its mouth, one big glowing eye opening in the dark, mystical occult card illustration, dark indigo night background with vermilion red orange magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-wu.png`** 戊 不周山
+
+```
+the broken heavenly pillar mountain Buzhou falling from the sky, huge rock column with cracks, mystical occult card illustration, dark indigo night background with warm ochre yellow magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-ji.png`** 己 息壤
+
+```
+a magic lump of self-growing soil sprouting little green leaves, glowing warm earth, mystical occult card illustration, dark indigo night background with warm ochre yellow magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-geng.png`** 庚 干將
+
+```
+the legendary male sword Ganjiang, a broad ancient Chinese bronze sword slicing a crescent arc of silver light, mystical occult card illustration, dark indigo night background with silver white magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-xin.png`** 辛 莫邪
+
+```
+the legendary female sword Moye, a slender elegant ancient Chinese sword surrounded by a jade-white shield glow, mystical occult card illustration, dark indigo night background with silver white magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-ren.png`** 壬 北冥
+
+```
+a towering wave from the northern dark sea Beiming with a giant whale shadow underneath, mystical occult card illustration, dark indigo night background with deep ocean blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-gui.png`** 癸 甘霖
+
+```
+gentle magic rain falling from a small cloud onto blooming plants, sparkling raindrops, mystical occult card illustration, dark indigo night background with deep ocean blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-rat.png`** 子 靈鼠
+
+```
+three cute little spirit mice running fast carrying gold coins, mystical occult card illustration, dark indigo night background with deep ocean blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-ox.png`** 丑 鐵牛
+
+```
+a sturdy iron armored ox charging forward with dust behind it, mystical occult card illustration, dark indigo night background with warm ochre yellow magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-tiger.png`** 寅 嘯虎
+
+```
+a fierce cute white-and-orange tiger roaring with visible sound waves, mystical occult card illustration, dark indigo night background with fresh jade green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-rabbit.png`** 卯 月兔
+
+```
+a white moon rabbit hopping in front of a big full moon with a mochi pestle, mystical occult card illustration, dark indigo night background with fresh jade green magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-dragon.png`** 辰 蒼龍
+
+```
+a long azure Chinese dragon coiling with lightning crackling along its body, mystical occult card illustration, dark indigo night background with warm ochre yellow magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-snake.png`** 巳 騰蛇
+
+```
+a flying winged serpent Tengshe with soft green poison mist trailing, mystical occult card illustration, dark indigo night background with vermilion red orange magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-horse.png`** 午 天馬
+
+```
+a heavenly winged horse galloping with flaming hooves, mystical occult card illustration, dark indigo night background with vermilion red orange magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-goat.png`** 未 祥羊
+
+```
+a fluffy auspicious sheep with a gentle golden halo and floating flower petals, mystical occult card illustration, dark indigo night background with warm ochre yellow magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-monkey.png`** 申 靈猴
+
+```
+a clever monkey plucking a hair that turns into copies of itself, holding a peach, mystical occult card illustration, dark indigo night background with silver white magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-rooster.png`** 酉 金雞
+
+```
+a golden rooster crowing on a rooftop at sunrise, rays of dawn light, mystical occult card illustration, dark indigo night background with silver white magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-dog.png`** 戌 天狗
+
+```
+the heavenly dog Tiangou leaping to bite a glowing moon, mystical occult card illustration, dark indigo night background with warm ochre yellow magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-ganzhi-pig.png`** 亥 福豬
+
+```
+a round lucky pig wearing a small golden shield charm, happy and sturdy, mystical occult card illustration, dark indigo night background with deep ocean blue magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+### A6. 煉金術(22 張)
+
+| 三原質 | bright sulfur gold |
+| 七金屬 | cool steel blue grey |
+| 黑化 | dark violet |
+| 白化 | pearl white |
+| 黃化 | golden yellow |
+| 紅化 | crimson red |
+
+
+**`card-alchemy-sulfur.png`** 硫 焚魂硫
+
+```
+a burning yellow sulfur crystal cluster with dancing flames, alchemist flask nearby, mystical occult card illustration, dark indigo night background with bright sulfur gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-azoth.png`** 汞 靈汞
+
+```
+floating silvery liquid mercury droplets swirling out of a glass flask, mystical occult card illustration, dark indigo night background with bright sulfur gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-salt.png`** 鹽 結晶鹽
+
+```
+a large white salt crystal cube with glittering facets forming a protective shell, mystical occult card illustration, dark indigo night background with bright sulfur gold magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-lead.png`** ♄︎ 沉鉛
+
+```
+a heavy dull grey lead ball on a stone floor with a faint Saturn ring shadow, mystical occult card illustration, dark indigo night background with cool steel blue grey magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-tin.png`** ♃︎ 錫盾
+
+```
+a polished tin round shield with a soft blue shine, mystical occult card illustration, dark indigo night background with cool steel blue grey magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-iron.png`** ♂︎ 鐵屑
+
+```
+iron filings and nails flying out like a spray from a blacksmith anvil, mystical occult card illustration, dark indigo night background with cool steel blue grey magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-copper.png`** ♀︎ 赤銅
+
+```
+a warm copper heart-shaped mirror glowing pink, mystical occult card illustration, dark indigo night background with cool steel blue grey magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-quick.png`** ☿︎ 流銀
+
+```
+a silver liquid quicksilver serpent bouncing between droplets, mystical occult card illustration, dark indigo night background with cool steel blue grey magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-silver.png`** ☽︎ 月銀
+
+```
+a crescent moon made of pure silver with frost crystals, mystical occult card illustration, dark indigo night background with cool steel blue grey magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-gold.png`** ☉︎ 太陽金
+
+```
+a radiant gold sun disc ingot shining bright beams, mystical occult card illustration, dark indigo night background with cool steel blue grey magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-calcine.png`** 煅 煅燒
+
+```
+an alchemy crucible in roaring fire turning things to white ash, mystical occult card illustration, dark indigo night background with dark violet magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-dissolve.png`** 溶 溶解
+
+```
+a bubbling green acid bath dissolving a metal bar in a glass basin, mystical occult card illustration, dark indigo night background with dark violet magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-putrefy.png`** 腐 腐化
+
+```
+a black raven over a dark rotting cauldron releasing purple mist, mystical occult card illustration, dark indigo night background with dark violet magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-separate.png`** 離 分離
+
+```
+a glass funnel splitting a liquid into two bright separate streams, light and dark, mystical occult card illustration, dark indigo night background with pearl white magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-distill.png`** 餾 蒸餾
+
+```
+an alembic distillation apparatus dripping pure clear drops with rising steam, mystical occult card illustration, dark indigo night background with pearl white magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-sublime.png`** 昇 昇華
+
+```
+white solid crystals turning directly into rising white vapor like a ghost, mystical occult card illustration, dark indigo night background with pearl white magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-conjoin.png`** 合 結合
+
+```
+a sun and a moon merging together inside a glass vessel, golden glow, mystical occult card illustration, dark indigo night background with golden yellow magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-ferment.png`** 酵 發酵
+
+```
+a round flask full of swelling golden bubbles about to overflow, mystical occult card illustration, dark indigo night background with golden yellow magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-coagulate.png`** 凝 凝結
+
+```
+golden liquid freezing into a solid crystal shape mid-splash, mystical occult card illustration, dark indigo night background with golden yellow magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-fixate.png`** 固 固定
+
+```
+a red alchemy circle pinning a floating stone in place with chains of light, mystical occult card illustration, dark indigo night background with crimson red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-multiply.png`** 殖 增殖
+
+```
+one red elixir drop splitting into many glowing red pills, mystical occult card illustration, dark indigo night background with crimson red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
+**`card-alchemy-project.png`** 投 投射
+
+```
+a hand-less glass vial of red tincture thrown through the air leaving a fiery trail, mystical occult card illustration, dark indigo night background with crimson red magical glow, ornate thin gold card frame, the upper center area left clean and empty, painterly fantasy game card art, cute but mysterious, no text, no letters, no numbers, no symbols --niji 6 --ar 2:3
+```
+
 ---
 
-## B. 大招特寫(20 張,16:9)
+## B. 大招特寫(29 張,16:9)
 
 放大招時從畫面中間閃過約 1 秒,所以構圖要**集中、一眼看懂**。畫面裡不要角色(守護獸由程式疊上去)。
 
@@ -658,6 +941,66 @@ an earthquake splitting the arena with rock pillars bursting up, dramatic magic 
 
 ```
 nine planets aligned in a straight line firing one massive golden zodiac beam, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9
+```
+
+### 天干地支
+
+
+**`ult-gzSanWater.png`** 申子辰・三合水局 · 北冥大潮
+
+```
+a colossal tide from the dark northern sea flooding the whole arena with a whale shadow beneath, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9
+```
+
+**`ult-gzSanWood.png`** 亥卯未・三合木局 · 建木森羅
+
+```
+a forest of giant wooden spikes and the world tree erupting across the whole arena, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9
+```
+
+**`ult-gzSanFire.png`** 寅午戌・三合火局 · 金烏焚天
+
+```
+ten three-legged golden sun crows diving from the sky like burning meteors, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9
+```
+
+**`ult-gzSanMetal.png`** 巳酉丑・三合金局 · 干將莫邪劍陣
+
+```
+a ring of twelve ancient Chinese swords spinning in a circle then firing outward, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9
+```
+
+### 煉金術
+
+
+**`ult-alStone.png`** 賢者之石
+
+```
+the red philosopher stone glowing inside a golden alchemy circle, releasing a golden nova, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9
+```
+
+**`ult-alNigredo3.png`** 黑化大成 · 渡鴉之夜
+
+```
+a giant black raven spreading wings over a purple poison night sky, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9
+```
+
+**`ult-alAlbedo3.png`** 白化大成 · 白鴿聖光
+
+```
+a white dove made of pure light with blinding white rays and ice sparkles, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9
+```
+
+**`ult-alCitrin3.png`** 黃化大成 · 黃金日輪
+
+```
+a giant golden sun wheel with eight blades spinning, gold coins scattering, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9
+```
+
+**`ult-alRubedo3.png`** 紅化大成 · 不死鳥
+
+```
+a blazing red phoenix rising from flames and sweeping across the screen, dramatic magic spell splash art, centered composition, bold shapes, glowing energy, dark background, fantasy anime game ultimate skill cut-in, no characters, no text --niji 6 --ar 16:9
 ```
 
 ---
@@ -910,163 +1253,163 @@ nine planets aligned in a straight line firing one massive golden zodiac beam, d
 **`relic-dawnStone.png`** 破曉生命石
 
 ```
-a rose pink crystal heart-shaped gemstone glowing like dawn, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a rose pink crystal heart-shaped gemstone glowing like dawn, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-turtle.png`** 玄武龜甲
 
 ```
-a dark green turtle shell plate with gold hexagon engravings, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a dark green turtle shell plate with gold hexagon engravings, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-eclipse.png`** 月蝕鏡片
 
 ```
-a round dark lens showing a crescent eclipse, silver rim, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a round dark lens showing a crescent eclipse, silver rim, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-echoFlute.png`** 回聲骨笛
 
 ```
-a carved white bone flute with small holes and a blue ribbon, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a carved white bone flute with small holes and a blue ribbon, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-ashHeart.png`** 灰燼心臟
 
 ```
-a charcoal black heart with glowing orange ember cracks, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a charcoal black heart with glowing orange ember cracks, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-dreamNet.png`** 琥珀捕夢網
 
 ```
-a dreamcatcher with an amber bead center and feathers, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a dreamcatcher with an amber bead center and feathers, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-quiver.png`** 獵星者箭袋
 
 ```
-a leather quiver with star-tipped arrows, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a leather quiver with star-tipped arrows, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-bell.png`** 銅鐘碎片
 
 ```
-a broken piece of an ancient bronze bell with engraved lines, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a broken piece of an ancient bronze bell with engraved lines, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-mask.png`** 靜默面具
 
 ```
-a plain white porcelain mask with a single finger-to-lips mark, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a plain white porcelain mask with a single finger-to-lips mark, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-thunderRing.png`** 雷鳴指環
 
 ```
-a silver ring set with a yellow lightning-shaped gem, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a silver ring set with a yellow lightning-shaped gem, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-mirror.png`** 鏡面甲片
 
 ```
-a polished mirror-like armor plate reflecting light, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a polished mirror-like armor plate reflecting light, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-frostCompass.png`** 寒霜羅盤
 
 ```
-an icy blue compass with frost covering its edges, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+an icy blue compass with frost covering its edges, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-greedPurse.png`** 貪婪錢袋
 
 ```
-a bulging purple coin purse with gold coins spilling out, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a bulging purple coin purse with gold coins spilling out, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-warHorn.png`** 戰場號角
 
 ```
-a curved horn war trumpet wrapped in red cloth, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a curved horn war trumpet wrapped in red cloth, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-candle.png`** 守夜燭台
 
 ```
-a small brass candlestick holder with a calm blue flame, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a small brass candlestick holder with a calm blue flame, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-odinEye.png`** 奧丁的殘缺眼罩(可升級 I/II/III)
 
 ```
-a worn leather eyepatch with a tiny golden rune stud, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a worn leather eyepatch with a tiny golden rune stud, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-norns.png`** 命運的三女神之線(可升級 I/II/III)
 
 ```
-a spindle wound with three threads of gold, silver and red, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a spindle wound with three threads of gold, silver and red, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-ouroboros.png`** 銜尾蛇之環(可升級 I/II/III)
 
 ```
-a green serpent biting its own tail forming a perfect ring, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a green serpent biting its own tail forming a perfect ring, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-yggFruit.png`** 世界樹之果(可升級 I/II/III)
 
 ```
-a glowing golden apple with a small leaf, sacred tree fruit, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a glowing golden apple with a small leaf, sacred tree fruit, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-drum.png`** 英靈殿的戰鼓(可升級 I/II/III)
 
 ```
-a viking war drum with leather top and iron studs, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a viking war drum with leather top and iron studs, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-thorBelt.png`** 雷神索爾的腰帶(可升級 I/II/III)
 
 ```
-a thick leather belt with a big gold buckle and lightning marks, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a thick leather belt with a big gold buckle and lightning marks, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-freyaRobe.png`** 芙蕾雅的羽衣(可升級 I/II/III)
 
 ```
-a folded feather cloak in soft white and gold feathers, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a folded feather cloak in soft white and gold feathers, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-cyclops.png`** 獨眼巨人的鍛錘(可升級 I/II/III)
 
 ```
-a heavy blacksmith hammer with a single eye carved on the head, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a heavy blacksmith hammer with a single eye carved on the head, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-hourglass.png`** 命運之神的時間沙漏(可升級 I/II/III)
 
 ```
-an ornate gold hourglass with glowing blue sand, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+an ornate gold hourglass with glowing blue sand, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-urdWell.png`** 命運泉水的容器(可升級 I/II/III)
 
 ```
-a clay amphora vase with water shimmering at the top, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a clay amphora vase with water shimmering at the top, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-serpent.png`** 塵世巨蟒的鱗片(可升級 I/II/III)
 
 ```
-a single large teal sea serpent scale with iridescent sheen, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a single large teal sea serpent scale with iridescent sheen, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-helVeil.png`** 死之國的黑紗(可升級 I/II/III)
 
 ```
-a floating translucent black veil with silver embroidered edges, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a floating translucent black veil with silver embroidered edges, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-compass.png`** 旅者羅盤
@@ -1213,85 +1556,85 @@ a heavy dark chain with a broken wolf head shaped link, single fantasy game item
 **`relic-fehuCoin.png`** Fehu 豐饒金幣
 
 ```
-a large gold coin engraved with cattle horns, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a large gold coin engraved with cattle horns, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-isaNotch.png`** Isa 永凍刻痕
 
 ```
-an ice shard with a single deep straight notch carved in it, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+an ice shard with a single deep straight notch carved in it, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-hailCore.png`** Hagalaz 冰雹核心
 
 ```
-a round hailstone with a glowing white core inside, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a round hailstone with a glowing white core inside, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-kenazWick.png`** Kenaz 火炬芯
 
 ```
-a thick braided torch wick burning with a bright orange flame, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a thick braided torch wick burning with a bright orange flame, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-uruzHorn.png`** Uruz 野牛角
 
 ```
-a single big curved wild ox horn with leather wrap, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a single big curved wild ox horn with leather wrap, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-iceFire.png`** 冰火雙生環
 
 ```
-a ring half blue ice and half red fire swirling together, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a ring half blue ice and half red fire swirling together, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-stag.png`** 雷霆鹿角
 
 ```
-a pair of deer antlers crackling with yellow lightning, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a pair of deer antlers crackling with yellow lightning, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-warBanner.png`** 諸神戰旗
 
 ```
-a tattered war banner on a pole with a gold sun emblem, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a tattered war banner on a pole with a gold sun emblem, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-raven.png`** 奧丁渡鴉羽
 
 ```
-a single glossy black raven feather with a blue sheen, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a single glossy black raven feather with a blue sheen, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-cornucopia.png`** 豐饒之角(可升級 I/II/III)
 
 ```
-a horn of plenty overflowing with fruit and gold coins, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a horn of plenty overflowing with fruit and gold coins, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-thorHammer.png`** 索爾的風暴雷錘(可升級 I/II/III)
 
 ```
-a short stout war hammer surrounded by small storm clouds, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a short stout war hammer surrounded by small storm clouds, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-runeStele.png`** 奧丁的盧恩石碑(可升級 I/II/III)
 
 ```
-an upright grey standing stone with carved glowing lines, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+an upright grey standing stone with carved glowing lines, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-fimbul.png`** 芬布爾之冬的寒流(可升級 I/II/III)
 
 ```
-a swirling snowflake tornado in a small orb, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a swirling snowflake tornado in a small orb, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-surtr.png`** 蘇爾特的烈焰巨劍(可升級 I/II/III)
 
 ```
-a huge flaming sword with a black blade and lava edge, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+a huge flaming sword with a black blade and lava edge, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 **`relic-jeraRing.png`** Jera 四季荊環
@@ -1943,7 +2286,7 @@ a dark violet crystal skull gem with a ghostly flame, single fantasy game item i
 
 ---
 
-## E. 流派徽章(4 張,綠幕 1:1)
+## E. 流派徽章(6 張,綠幕 1:1)
 
 大廳選流派的卡片上用。結尾和遺物那一組一樣。
 
@@ -1970,6 +2313,18 @@ a bronze bagua disc with yin yang in the middle, single fantasy game item icon c
 
 ```
 a golden astrolabe with zodiac rings and a small sun, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+```
+
+**`school-ganzhi.png`** 天干地支
+
+```
+a round jade disc carved with a ring of the twelve zodiac animals and five colored gems, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
+```
+
+**`school-alchemy.png`** 煉金術
+
+```
+a glass alchemy flask with a red philosopher stone inside and a golden ouroboros snake around it, single fantasy game item icon centered, chunky simple shape readable at small size, thick dark outline, soft cel shading, slight top-left light, no frame, no border, no text, solid flat pure green #00FF00 background, no gradient, no shadow on background --niji 6 --ar 1:1
 ```
 
 ---
