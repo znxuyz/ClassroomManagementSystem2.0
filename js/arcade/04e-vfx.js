@@ -1125,6 +1125,13 @@ const ArcVfx = {
     L.l.intensity = intensity;
   },
 
+  /* 晚一點再做(特效出錯不能拖垮遊戲迴圈,所以包起來) */
+  later(t, fn) {
+    if (!this.G) return;
+    this.G.later.push({ t, fn: () => { try { fn(); } catch (e) { console.warn('vfx', e); } } });
+  },
+  soon(o) { this.later(o.t, o.fn); },
+
   /* 一段時間內一直噴東西(跟著主角或固定一點)。fn(x, z, dt, k) */
   aura(o) {
     const G = this.G, holder = new THREE.Object3D();
@@ -1324,3 +1331,12 @@ const ArcVfx = {
     }
   }
 };
+
+/* 特效只是畫面:任何一個出錯都不能讓遊戲卡住,所以引擎會呼叫的入口都包一層 */
+['castMark', 'hit', 'death', 'bullet', 'trail', 'bulletEnd', 'zoneTick', 'spike', 'update', 'puff', 'shock', 'zap', 'slash'].forEach(k => {
+  const f = ArcVfx[k];
+  ArcVfx[k] = function () {
+    try { return f.apply(this, arguments); }
+    catch (e) { if (!this._warned) { this._warned = true; console.warn('vfx', k, e); } }
+  };
+});

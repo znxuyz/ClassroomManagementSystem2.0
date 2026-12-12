@@ -184,7 +184,7 @@
           V.emit({ x: sx, y: 0.2, z: sz, vx: -Math.sin(c.aim) * 6 + rand(-1, 1), vy: rand(1, 3), vz: -Math.cos(c.aim) * 6 + rand(-1, 1), cell: 'spark', stretch: true, color: 0xffffff, color1: GOLD, size: 0.5, life: 0.3, grav: -8 });
         }
       } });
-      G.later.push({ t: 0.32, fn: () => V.shock(G.p.x, G.p.z, 1.8, GOLD) });
+      V.soon({ t: 0.32, fn: () => V.shock(G.p.x, G.p.z, 1.8, GOLD) });
     },
     /* 正義:天秤的一劍,從天上直直刺在目標身上 */
     tJustice(G, c) {
@@ -205,7 +205,7 @@
     /* 命運之輪:一圈牌繞著身體飛快轉一圈,洗成新的一手 */
     tWheel(G) {
       cardRing(G.p.x, G.p.z, 8, 1.6, { life: 0.9, turns: 2.5, close: true, track: () => G.p });
-      G.later.push({ t: 0.85, fn: () => V.burst(G.p.x, 1.2, G.p.z, { n: 20, cell: 'star', color: 0xffffff, color1: GOLD, speed: 4, size: 0.35, life: 0.6 }) });
+      V.soon({ t: 0.85, fn: () => V.burst(G.p.x, 1.2, G.p.z, { n: 20, cell: 'star', color: 0xffffff, color1: GOLD, speed: 4, size: 0.35, life: 0.6 }) });
     },
     /* 力量:獅子的鬃毛 —— 紅金色的焰在身上燃 4 秒 */
     tStrength(G) {
@@ -232,7 +232,7 @@
         const a = i / 20 * Math.PI * 2, d = 1.6;
         V.emit({ x: G.p.x + Math.sin(a) * d, y: 1.8, z: G.p.z + Math.cos(a) * d, vx: -Math.sin(a) * d * 2.5, vy: -1.5, vz: -Math.cos(a) * d * 2.5, cell: 'drop', color: 0x8fdcff, color1: 0x7ad860, size: 0.35, life: 0.4, rot: 0 });
       }
-      G.later.push({ t: 0.4, fn: () => { V.pillar(G.p.x, G.p.z, { r: 0.8, h: 3, color: 0x9fe07a, life: 0.6 }); } });
+      V.soon({ t: 0.4, fn: () => { V.pillar(G.p.x, G.p.z, { r: 0.8, h: 3, color: 0x9fe07a, life: 0.6 }); } });
     },
     /* 惡魔:紅色的鍊子勾住目標,血一路流回自己身上 */
     tDevil(G, c) {
@@ -250,7 +250,7 @@
     tTower(G) {
       V.flash(G.p.x, 6, G.p.z, 0xc8d8ff, 14, 0.25);
       G.enemies.forEach(e => {
-        G.later.push({ t: rand(0.05, 0.3), fn: () => V.burst(e.x, 2.5, e.z, { n: 5, cell: 'hex', color: 0xd8d0ff, color1: 0x6050a0, speed: 2, up: 0, size: 0.35, life: 0.7, grav: -14, spin: 6, blend: 1 }) });
+        V.soon({ t: rand(0.05, 0.3), fn: () => V.burst(e.x, 2.5, e.z, { n: 5, cell: 'hex', color: 0xd8d0ff, color1: 0x6050a0, speed: 2, up: 0, size: 0.35, life: 0.7, grav: -14, spin: 6, blend: 1 }) });
       });
     },
     /* 星星:一顆流星從天上斜斜砸下來 */
@@ -258,7 +258,7 @@
       m.fx.forEach(f => {
         const p = f.mesh.position, t = f.life;
         meteor(p.x, p.z, t, SKY, 1);
-        G.later.push({ t, fn: () => impact(p.x, p.z, 1.6, SKY) });
+        V.soon({ t, fn: () => impact(p.x, p.z, 1.6, SKY) });
       });
     },
     /* 月亮:大大的月亮升起來,藍色的迷霧鋪滿整個場地 */
@@ -307,7 +307,7 @@
     tcGarden(G) {
       for (let i = 0; i < 16; i++) {
         const a = i / 16 * Math.PI * 2, d = rand(1.5, 3.4);
-        G.later.push({ t: i * 0.025, fn: () => V.emit({ x: G.p.x + Math.sin(a) * d, y: 0.3, z: G.p.z + Math.cos(a) * d, vy: 0.5, cell: 'rose', color: i % 2 ? 0xffb0d0 : 0xfff0a0, size: 0.1, size1: 0.8, life: 1.6, blend: 1 }) });
+        V.soon({ t: i * 0.025, fn: () => V.emit({ x: G.p.x + Math.sin(a) * d, y: 0.3, z: G.p.z + Math.cos(a) * d, vy: 0.5, cell: 'rose', color: i % 2 ? 0xffb0d0 : 0xfff0a0, size: 0.1, size1: 0.8, life: 1.6, blend: 1 }) });
       }
       V.burst(G.p.x, 0.5, G.p.z, { n: 16, cell: 'leaf', color: 0xd8ffb0, color1: 0x5aa040, speed: 4, flat: true, size: 0.4, life: 1, spin: 4, blend: 1 });
     },
@@ -321,12 +321,12 @@
       V.dome(G.p.x, G.p.z, { r: 1.1, color: 0xd0d8f0, life: 0.7, follow: true });
       V.streak(m.from.x, m.from.z, c.aim, 7, 0xd0d8f0, { w: 1.8, life: 0.7 });
       V.aura({ life: 0.28, every: 0.012, fn: (x, z) => V.emit({ x, y: 0.4, z, vx: -Math.sin(c.aim) * 10 + rand(-2, 2), vy: rand(1, 3), vz: -Math.cos(c.aim) * 10 + rand(-2, 2), cell: 'spark', stretch: true, color: 0xffffff, color1: 0xa0b0ff, size: 0.6, life: 0.3, grav: -8 }) });
-      G.later.push({ t: 0.27, fn: () => V.shock(G.p.x, G.p.z, 2.5, 0xd0d8f0) });
+      V.soon({ t: 0.27, fn: () => V.shock(G.p.x, G.p.z, 2.5, 0xd0d8f0) });
     },
     /* 隱密之輪:化進霧裡,出來時一把牌洗開 */
     tcHidden(G) {
       ArcVfxSkill.tHermit(G);
-      G.later.push({ t: 2, fn: () => cardRing(G.p.x, G.p.z, 8, 1.6, { life: 0.8, turns: 2, close: true, track: () => G.p }) });
+      V.soon({ t: 2, fn: () => cardRing(G.p.x, G.p.z, 8, 1.6, { life: 0.8, turns: 2, close: true, track: () => G.p }) });
     },
     /* 審判日的因果報應(大招):一圈牌升起來,因果的紅光纏著自己 5 秒 */
     tcKarma(G) {
@@ -339,7 +339,7 @@
     tcReaper(G, c) {
       ArcVfxSkill.tDeath(G, c);
       V.slash({ x: G.p.x, z: G.p.z, ang: c.aim, r: 3.6, wide: 2.6, color: 0x8030a0, hot: 0xffc0e0, thick: 0.3, flip: true, life: 0.5 });
-      G.later.push({ t: 0.1, fn: () => G.enemies.length >= 0 && V.burst(G.p.x + Math.sin(c.aim) * 2.5, 1, G.p.z + Math.cos(c.aim) * 2.5, { n: 8, cell: 'wisp', color: 0xffc0e0, color1: 0xc04080, speed: 2, up: 3, size: 0.8, life: 1, spread: 2 }) });
+      V.soon({ t: 0.1, fn: () => G.enemies.length >= 0 && V.burst(G.p.x + Math.sin(c.aim) * 2.5, 1, G.p.z + Math.cos(c.aim) * 2.5, { n: 8, cell: 'wisp', color: 0xffc0e0, color1: 0xc04080, speed: 2, up: 3, size: 0.8, life: 1, spread: 2 }) });
     },
     /* 節制天平之塔:護盾罩住,六道雷從身上劈出去 */
     tcBalance(G) {
@@ -351,7 +351,7 @@
       V.pillar(G.p.x, G.p.z, { r: 1.6, h: 12, color: 0x8030ff, life: 1.4 });
       for (let i = 0; i < 26; i++) {
         const x = G.p.x + rand(-11, 11), z = G.p.z + rand(-7, 7), t = rand(0, 0.6);
-        G.later.push({ t, fn: () => {
+        V.soon({ t, fn: () => {
           V.burst(x, 0.2, z, { n: 6, cell: 'flame', rot: 0, color: 0xe0a0ff, color1: 0x6010c0, speed: 1.5, up: 3, size: 1.2, size1: 0.2, life: 0.8, grav: 3 });
           V.burst(x, 5, z, { n: 2, cell: 'hex', color: 0xd0c0ff, color1: 0x402080, speed: 1, size: 0.5, life: 0.9, grav: -12, spin: 6, blend: 1 });
         } });
@@ -368,7 +368,7 @@
       m.fx.forEach(f => {
         const p = f.mesh.position, t = f.life;
         meteor(p.x, p.z, t, SKY, 1.8);
-        G.later.push({ t, fn: () => { impact(p.x, p.z, 2.8, SKY); V.pillar(p.x, p.z, { r: 2, h: 8, color: SKY, life: 0.6 }); } });
+        V.soon({ t, fn: () => { impact(p.x, p.z, 2.8, SKY); V.pillar(p.x, p.z, { r: 2, h: 8, color: SKY, life: 0.6 }); } });
       });
     },
     /* 宇宙超新星大爆炸(大招):時間停住時光往身上收,結束時整片炸開 */
@@ -377,7 +377,7 @@
         const a = rand(0, 6.28), d = rand(4, 8);
         V.emit({ x: x + Math.sin(a) * d, y: rand(0.5, 3), z: z + Math.cos(a) * d, vx: -Math.sin(a) * d / 0.5, vz: -Math.cos(a) * d / 0.5, cell: 'spark', stretch: true, color: 0xffffff, color1: 0xfff0b0, size: 0.6, life: 0.5 });
       } });
-      G.later.push({ t: 1.5, fn: () => {
+      V.soon({ t: 1.5, fn: () => {
         V.flash(G.p.x, 1.5, G.p.z, 0xfff0c0, 14, 0.45, 'flare');
         V.decal(G.p.x, G.p.z, { tex: 'ring', r: 14, r0: 1, color: 0xfff0b0, life: 0.8 });
         V.decal(G.p.x, G.p.z, { tex: 'ring', r: 9, r0: 0.5, color: 0xa98cff, life: 1 });

@@ -87,7 +87,7 @@ const ArcVfxSkill = {};
       m.fx.forEach(f => {
         const p = f.mesh.position, t = f.life;
         drop(p.x, p.z, t, { cell: 'shard', color: 0xf0fcff, color1: ICE, size: 1.1, rot: Math.PI / 2, trail: ICE });
-        G.later.push({ t, fn: () => {
+        V.soon({ t, fn: () => {
           V.elemBurst(p.x, 0.5, p.z, 'ice', 1.6);
           V.burst(p.x, 0.4, p.z, { n: 10, cell: 'shard', color: 0xffffff, color1: ICE, speed: 5, up: 1.5, size: 0.4, life: 0.7, grav: -14, spin: 10, blend: 1 });
           V.burst(p.x, 0.2, p.z, { n: 6, cell: 'smoke', color: 0xd8f4ff, speed: 1.6, size: 0.8, size1: 1.6, life: 0.7, alpha: 0.35, flat: true });
@@ -138,7 +138,7 @@ const ArcVfxSkill = {};
           cell: 'smoke', color: 0x8a7458, size: 0.7, size1: 1.5, life: 0.6, alpha: 0.5, blend: 1, drag: 2 });
         V.emit({ x, y: 0.6, z, vx: -Math.sin(c.aim) * 8, vz: -Math.cos(c.aim) * 8, cell: 'spark', stretch: true, color: 0xfff0d0, color1: 0xc8a070, size: 0.45, life: 0.18, alpha: 0.6 });
       } });
-      G.later.push({ t: 0.33, fn: () => V.shock(G.p.x, G.p.z, 2, 0xffd8a0) });
+      V.soon({ t: 0.33, fn: () => V.shock(G.p.x, G.p.z, 2, 0xffd8a0) });
     },
     /* 火炬:一顆會燒的火球,噴著火舌飛;打中時炸開、留下餘燼與黑煙 */
     fireball(G, c, m) {
@@ -169,7 +169,7 @@ const ArcVfxSkill = {};
     },
     /* 戰神:兩道交錯的重斬,第二刀更亮 */
     slash(G, c) {
-      G.later.push({ t: 0.07, fn: () => V.slash({ x: G.p.x, z: G.p.z, ang: c.aim, r: 2.5, wide: 1.9, color: 0xffb040, hot: 0xfff4d0, thick: 0.3, flip: true, tilt: 0.25 }) });
+      V.soon({ t: 0.07, fn: () => V.slash({ x: G.p.x, z: G.p.z, ang: c.aim, r: 2.5, wide: 1.9, color: 0xffb040, hot: 0xfff4d0, thick: 0.3, flip: true, tilt: 0.25 }) });
       V.light(G.p.x + Math.sin(c.aim) * 1.5, G.p.z + Math.cos(c.aim) * 1.5, 0xffe0b0, 3, 0.3);
     },
     /* 太陽:腳下一輪轉動的太陽,往外放光、往上冒火星 */
@@ -247,7 +247,7 @@ const ArcVfxSkill = {};
         const a = rand(0, 6.28), d = rand(1.6, 2.4);
         V.emit({ x: G.p.x + Math.sin(a) * d, y: rand(0.3, 1.4), z: G.p.z + Math.cos(a) * d, vx: -Math.sin(a) * d * 2.4, vz: -Math.cos(a) * d * 2.4, cell: 'dot', color: 0xff9090, color1: 0x900020, size: 0.3, life: 0.42 });
       }
-      G.later.push({ t: 0.4, fn: () => V.emit({ x: G.p.x, y: 1.5, z: G.p.z, cell: 'flare', color: 0xfff0f0, size: 2, size1: 0.5, life: 0.3 }) });
+      V.soon({ t: 0.4, fn: () => V.emit({ x: G.p.x, y: 1.5, z: G.p.z, cell: 'flare', color: 0xfff0f0, size: 2, size1: 0.5, life: 0.3 }) });
     },
     /* 馬:化成一道紫光閃過去,原地留下殘影 */
     blink(G, c, m) {
@@ -282,7 +282,7 @@ const ArcVfxSkill = {};
           for (let i = 0; i < 2; i++) if (Math.random() < dt * 30) {
             const x = z.x + rand(-2.2, 2.2), zz = z.z + rand(-2.2, 2.2);
             drop(x, zz, 0.35, { cell: 'coin', color: 0xffe080, size: 0.5, spin: 10, blend: true, h: 6 });
-            G.later.push({ t: 0.35, fn: () => V.burst(x, 0.2, zz, { n: 3, cell: 'twinkle', color: 0xffffff, color1: GOLD, speed: 2, up: 2, size: 0.3, life: 0.35 }) });
+            V.soon({ t: 0.35, fn: () => V.burst(x, 0.2, zz, { n: 3, cell: 'twinkle', color: 0xffffff, color1: GOLD, speed: 2, up: 2, size: 0.3, life: 0.35 }) });
           }
         };
       });
@@ -357,7 +357,7 @@ const ArcVfxSkill = {};
         V.emit({ x: x + rand(-0.5, 0.5), y: rand(0.2, 1), z: z + rand(-0.5, 0.5), vy: rand(1, 2.5), cell: 'flame', rot: 0, color: 0xfff0b0, color1: FIRE, size: rand(0.8, 1.3), size1: 0.1, life: 0.45 });
       } });
       m.zones.forEach(z => { z.vfxTick = (z, dt) => { if (Math.random() < dt * 8) V.emit({ x: z.x + rand(-0.5, 0.5), y: 0.1, z: z.z + rand(-0.5, 0.5), vy: 1.5, cell: 'flame', rot: 0, color: 0xffd080, color1: FIRE, size: 0.7, size1: 0.05, life: 0.6 }); }; });
-      G.later.push({ t: 0.38, fn: () => V.shock(G.p.x, G.p.z, 2.2, FIRE) });
+      V.soon({ t: 0.38, fn: () => V.shock(G.p.x, G.p.z, 2.2, FIRE) });
     },
     /* 曜日護盾:太陽的光罩,一亮讓周圍的怪睜不開眼 */
     sunShield(G) {
@@ -370,7 +370,7 @@ const ArcVfxSkill = {};
       const p = ahead(G, c.aim, 3);
       V.pillar(p.x, p.z, { r: 2.2, h: 10, color: FIRE, life: 0.8 });
       V.slash({ x: G.p.x, z: G.p.z, ang: c.aim, r: 6, wide: 2.6, color: 0xff7a2a, hot: 0xfff0c0, thick: 0.55, dur: 0.18, life: 0.7, y: 0.6 });
-      G.later.push({ t: 0.12, fn: () => {
+      V.soon({ t: 0.12, fn: () => {
         V.burst(p.x, 0.5, p.z, { n: 40, cell: 'flame', rot: 0, color: 0xfff0b0, color1: FIRE, speed: 6, up: 1.2, size: 1.3, size1: 0.1, life: 0.8, grav: 2 });
         V.burst(p.x, 0.5, p.z, { n: 40, cell: 'spark', stretch: true, color: 0xffffff, color1: FIRE, speed: 14, size: 0.8, life: 0.6, grav: -8, drag: 2 });
         V.burst(p.x, 0.4, p.z, { n: 12, cell: 'smoke', color: 0x2a1810, speed: 2, up: 1, size: 2, size1: 3.6, life: 1.6, alpha: 0.5, blend: 1, grav: 0.6 });
@@ -396,7 +396,7 @@ const ArcVfxSkill = {};
     /* 連鎖風暴交響曲(大招):雷雲在頭上亮起,閃電一條接一條 */
     stormSym(G) {
       V.circle(G.p.x, G.p.z, { r: 3, color: 0x9ab8ff, life: 1.2, spin: 2 });
-      for (let k = 0; k < 3; k++) G.later.push({ t: k * 0.18, fn: () => {
+      for (let k = 0; k < 3; k++) V.soon({ t: k * 0.18, fn: () => {
         V.flash(G.p.x, 5, G.p.z, 0xc8d8ff, 9, 0.2);
         V.zap(G.p.x + rand(-1, 1), 7, G.p.z + rand(-1, 1), G.p.x, 0.9, G.p.z, 0x9ab8ff, { w: 0.4, branches: 3 });
       } });
